@@ -24,9 +24,10 @@
   --warn:#c9741a; --warn-wash:rgba(226,144,47,.16);
   --cau:#a98a09; --cau-wash:rgba(217,181,40,.18);
   --ok:#2f8a59; --ok-wash:rgba(60,154,104,.12);
-  --unknown:#93a4ae;
+  --unknown:#93a4ae; --dot:#33464f;
   --shadow:0 8px 28px rgba(16,36,48,.16),0 1px 2px rgba(16,36,48,.10);
-  --font:Georgia,"Times New Roman",serif;
+  --font:Inter,"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
   --hdrh:58px; --railw:384px; --leftw:398px; --rightw:0px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -38,7 +39,7 @@
   --crit:#f0695a; --crit-wash:rgba(240,105,90,.16);
   --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.16);
   --ok:#52b681; --ok-wash:rgba(82,182,129,.16);
-  --unknown:#5f7580;
+  --unknown:#5f7580; --dot:#d7e2e6;
   --shadow:0 10px 34px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }}
@@ -51,7 +52,7 @@
   --crit:#f0695a; --crit-wash:rgba(240,105,90,.16);
   --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.16);
   --ok:#52b681; --ok-wash:rgba(82,182,129,.16);
-  --unknown:#5f7580;
+  --unknown:#5f7580; --dot:#d7e2e6;
   --shadow:0 10px 34px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }
@@ -59,6 +60,7 @@
 html,body{height:100%;overflow:hidden}
 /* One serif face across the whole page, the same as the chat's welcome heading. */
 html,body,body *{font-family:var(--font)}
+.filt label,.d-eye,.legendbox .cap,.legendbox .ends,.rm-t{font-family:var(--mono)}
 body{margin:0;background:var(--map-bg);color:var(--fg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
 h1,h2,h3,h4{font-weight:400;margin:0}
 button,select,input,textarea{font:inherit;color:inherit}
@@ -86,12 +88,16 @@ header h1{font-size:19px;white-space:nowrap}
 .leaflet-interactive:focus{outline:none}
 .leaflet-right{right:var(--rightw)}
 .leaflet-tooltip{font-size:12px}
-.legendbox{position:fixed;left:calc(var(--leftw) + 14px);bottom:14px;z-index:500;background:var(--surface);border:1px solid var(--line);
-  border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:11.5px;max-width:250px;transition:left .2s}
+.legendbox{position:fixed;left:calc(var(--leftw) + 14px);top:calc(var(--hdrh) + 14px);z-index:500;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:12px 14px;font-size:12px;line-height:1.4;width:270px;max-width:calc(100vw - var(--leftw) - var(--rightw) - 28px);box-shadow:var(--shadow,0 6px 24px rgba(0,0,0,.18))}
+.legendbox .lt{font-size:13.5px;font-weight:600;color:var(--fg)}
+.legendbox .bar{height:9px;border-radius:5px;margin-top:8px}
+.legendbox .ln{color:var(--muted);font-size:11.5px;margin-top:6px}
+.legendbox .cap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.legendbox .lchk{display:flex;align-items:center;gap:7px;margin-top:6px;color:var(--muted);cursor:pointer}
+.legendbox .lchk input{accent-color:var(--accent);margin:0}
 .legendbox .lrow{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--muted)}
 .legendbox .key{width:12px;height:12px;border-radius:50%;flex:none}
-.legendbox .swatches{display:flex;gap:2px;margin-top:4px}
-.legendbox .swatches i{height:9px;flex:1;border-radius:2px}
 .legendbox b{color:var(--fg)}
 .legendbox .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:2px}
 
@@ -101,7 +107,7 @@ header h1{font-size:19px;white-space:nowrap}
   display:flex;flex-direction:column;overflow:hidden}
 #rail>.inner{flex:1;min-height:0;display:flex;flex-direction:column}
 .railtop{padding:16px 16px 0;flex:none}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filters{display:grid;grid-template-columns:1fr;gap:10px}
 .filt label,.rankby label{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
 .sel{appearance:none;-webkit-appearance:none;width:100%;background-color:var(--fill);border:1px solid var(--line);border-radius:9px;
   padding:8px 28px 8px 11px;font-size:14.5px;font-weight:700;cursor:pointer;text-overflow:ellipsis;
@@ -109,6 +115,7 @@ header h1{font-size:19px;white-space:nowrap}
   background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
 .sel:hover,.sel:focus{border-color:var(--accent);outline:none}
 .sel option,.sel optgroup{background:var(--surface);color:var(--fg);font-weight:400}
+.stbadge .badge{white-space:nowrap;flex:none}
 .stbadge{margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
 .badge{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;flex:none}
 .badge.active{background:var(--accent-wash);color:var(--accent-ink);border:1px solid var(--accent)}
@@ -328,7 +335,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
   #detail{left:0;right:0;width:auto;top:auto;bottom:0;height:74%;border-radius:16px 16px 0 0;border-left:1px solid var(--line);
     transform:translateY(104%);z-index:670}
   #detail.open{transform:none}
-  .legendbox{left:10px;bottom:10px;max-width:200px;font-size:10.5px}
+  .legendbox{left:10px;top:calc(var(--hdrh) + 10px);width:220px;max-width:none}
   body.dw-open .legendbox{display:none}
 }
 @media (max-width:640px){
@@ -360,30 +367,18 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
   <button class="iconbtn" id="themeBtn" title="Light or dark">◐</button>
 </header>
 
-<!-- LEFT LIST: state + doctor filter, three tabs, ranked rows -->
+<!-- LEFT LIST: state, one "Rank by" picker, ranked rows -->
 <aside id="rail" class="card">
   <button type="button" id="railMini" title="Show the list"><span class="rm-ic">&#9776;</span><span class="rm-t" id="railMiniT">Counties</span><span class="rm-ic">&rsaquo;</span></button>
   <div class="inner">
     <div class="railtop">
       <div class="filters">
         <div class="filt"><label for="stateSelect">State</label><select id="stateSelect" class="sel"></select></div>
-        <div class="filt"><label for="statusSelect">Doctors shown</label>
-          <select id="statusSelect" class="sel">
-            <option value="all">All age 66+</option>
-            <option value="wd">Winding down</option>
-            <option value="steep">Steep drop or stopped</option>
-            <option value="thin">Winding down, thin supply</option>
-          </select></div>
+        <div class="filt"><label for="viewSelect">Rank by</label><select id="viewSelect" class="sel"></select></div>
       </div>
       <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span></div>
-      <div class="tabs" role="tablist">
-        <button role="tab" data-tab="counties" id="tabCounties">Counties</button>
-        <button role="tab" data-tab="doctors" id="tabDoctors">Doctors</button>
-        <button role="tab" data-tab="insurers" id="tabInsurers">Insurers</button>
-      </div>
       <div class="tabnote" id="tabNote"></div>
       <div class="listhead"><h2 id="listTitle"></h2><span id="listCount"></span></div>
-      <div class="rankby"><label for="rankSelect">Rank by</label><select id="rankSelect" class="sel"></select></div>
       <input id="railSearch" class="railsearch" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false">
     </div>
     <div class="list" id="list"></div>
@@ -396,15 +391,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
   <div class="dscroll" id="detailInner"></div>
 </section>
 
-<div class="legendbox" id="legend">
-  <div><b>Dots</b> = solo doctors age 66+ &middot; size = Medicare patients &middot; colour = patient loss</div>
-  <div class="lrow"><span class="key" style="background:var(--crit)"></span>Steep drop or stopped (40%+ fewer, or none)</div>
-  <div class="lrow"><span class="key" style="background:var(--warn)"></span>Declining (20&ndash;40% fewer)</div>
-  <div class="lrow"><span class="key" style="background:var(--cau)"></span>Slight decline or stable (under 20%)</div>
-  <div class="lrow" style="margin-top:7px"><b>County shade</b> = primary-care supply</div>
-  <div class="swatches" id="supplySwatches"></div>
-  <div class="ends"><span>few doctors</span><span>well served</span></div>
-</div>
+<div class="legendbox" id="legend"></div>
 
 <div id="loading"><div class="box"><div class="spin"></div><div>Loading CMS &amp; Census data…</div></div></div>
 <div id="toast"></div>
@@ -468,24 +455,62 @@ const LS={
 
 let SUMMARY=null, STATE=null, D=null;          // D = derived lists for the state on screen
 const STATES=new Map();                        // state code -> promise of its derived data
-let TAB=LS.get('tab','counties'), OPEN=null, railKeep=false, shownRows=60;
-const F={status:'all'};
-const RANK={
-  counties:[['wd','Solo doctors winding down'],['risk','Solo doctors age 66+'],['supply','Fewest PCPs per 10k residents'],['pat','Medicare patients attached']],
-  doctors:[['loss','Steepest loss of Medicare patients'],['panel','Most Medicare patients'],['near','Fewest PCPs within 4 miles'],['age','Oldest (estimated)']],
-  insurers:[['exp','Members in counties with doctors winding down'],['mem','Members in the state']]
-};
-const rankOf={counties:'wd',doctors:'loss',insurers:'exp'};
-const TABMETA={
-  counties:{title:'Counties in need',mini:'Counties',note:'Where solo doctors age 66+ are winding down, by county.'},
-  doctors:{title:'Solo doctors',mini:'Doctors',note:'Solo primary-care doctors, estimated age 66+, and what happened to their Medicare patients.'},
-  insurers:{title:'Insurer exposure',mini:'Insurers',note:'Medicare Advantage insurers and how many of their members live where solo doctors are winding down.'}
-};
-
+let VIEW=LS.get('view','c_wd'), OPEN=null, railKeep=false, shownRows=60;
 // county shade = active PCPs per 10k residents (amber = few, teal = many)
 const SUPPLY_STOPS=[{max:3,c:'#e0954a'},{max:6,c:'#edc793'},{max:9,c:'#cdd6cf'},{max:14,c:'#8fc0b0'},{max:1e9,c:'#4e9e8a'}];
 const supplyColor=v=>{if(v==null)return gv('--county');for(const s of SUPPLY_STOPS)if(v<=s.max)return s.c;return '#4e9e8a';};
-const countyStyle=f=>({color:gv('--county-line'),weight:.6,fillColor:supplyColor(f.properties.supply_per_10k),fillOpacity:.5});
+const NEUTRAL=()=>gv('--county');
+const RAMP=[[233,196,106],[231,111,81],[168,32,26]];               // yellow -> orange -> red
+const rampColor=t=>{ t=Math.max(0,Math.min(1,t))*2; const i=t>=1?1:0, f=t-i, a=RAMP[i], b=RAMP[i+1];
+  return 'rgb('+a.map((x,k)=>Math.round(x+(b[k]-x)*f)).join(',')+')'; };
+// Position of each item among the distinct values on screen: 0 = lowest, 1 = highest.
+// With `low` set, the lowest value is the top of the list, so it gets the reddest colour.
+function scaleOf(items,val,low,skipZero){
+  const vs=[...new Set(items.map(val).filter(v=>v!=null&&!(skipZero&&v===0)))].sort((a,b)=>a-b), pos=new Map(vs.map((v,i)=>[v,vs.length>1?i/(vs.length-1):1]));
+  return x=>{ const v=val(x); if(v==null||!pos.has(v)) return null; const t=pos.get(v); return rampColor(low?1-t:t); };
+}
+let SHADE=null, SHOWDOTS=LS.get('dots',true);
+const isWd=p=>!!p.is_winddown;
+/* Every view is one fact pattern: what the list ranks, what the county shade means and
+   what the dots mean. The legend is written from the same definition. */
+const VIEWS={
+  c_wd:{kind:'counties',group:'Counties',label:'Solo doctors winding down',title:'Solo doctors winding down',
+    note:'Counties ranked by the number of solo doctors age 66+ whose Medicare patients fell 20% or more, or who stopped billing Medicare.',
+    rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.winding_down-a.winding_down||b.at_risk-a.at_risk,
+    big:c=>`<b>${fmt(c.winding_down)}</b><span>of ${fmt(c.at_risk)} solo doctors age 66+</span>`,
+    shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_pat:{kind:'counties',group:'Counties',label:'Medicare patients with those doctors',title:'Medicare patients with doctors winding down',
+    note:'Counties ranked by the Medicare patients (latest year, fee-for-service) still with solo doctors who are winding down.',
+    rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down,
+    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'doctor')} winding down</span>`,
+    shade:{val:c=>c.patients,zero:true,what:'Medicare patients with doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_supply:{kind:'counties',group:'Counties',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
+    note:'Every county, fewest active primary-care doctors (PCPs) per 10,000 residents first.',
+    rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
+    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
+    shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
+  d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
+    note:'Every solo doctor age 66+, largest fall in Medicare patients first.',
+    rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
+    big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`,
+    dots:{show:()=>true,size:true,val:p=>p.decline_band==='nodata'||(p.decline_band!=='stopped'&&p.benes_pct_change==null)?null:lossKey(p),low:true,what:'Change in Medicare patients',lo:'grew or held',hi:'largest fall'}},
+  d_near:{kind:'doctors',group:'Doctors',label:'Other doctors within 4 miles',title:'Other doctors within 4 miles',
+    note:'Solo doctors winding down, fewest active primary-care doctors (PCPs) within 4 miles first.',
+    rows:D=>D.doctors.filter(isWd), sort:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b),
+    big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>active PCPs within 4 miles</span>`,
+    dots:{show:isWd,val:p=>p.nearby_active_pcps,low:true,what:'Other doctors within 4 miles',lo:'more nearby',hi:'fewer nearby'}},
+  i_exp:{kind:'insurers',group:'Insurers',label:'Members where doctors are winding down',title:'Insurer members where doctors are winding down',
+    note:'Medicare Advantage insurers ranked by members living in counties that have a solo doctor winding down.',
+    rows:D=>D.insurers, sort:(a,b)=>b.exposed-a.exposed,
+    big:i=>`<b>${short(i.exposed)}</b><span>members in counties with doctors winding down</span>`,
+    shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}}
+};
+const KIND={counties:['county','counties','Counties'],doctors:['doctor','doctors','Doctors'],insurers:['insurer','insurers','Insurers']};
+const view=()=>VIEWS[VIEW]||VIEWS.c_wd;
+const countyStyle=f=>{
+  const c=SHADE&&D?D.byFips.get(f.properties.GEOID):null, col=c?SHADE(c):null;
+  return {color:gv('--county-line'),weight:.6,fillColor:col||NEUTRAL(),fillOpacity:col?.72:.35};
+};
 const BAND_VAR={stopped:'--crit',steep:'--crit',declining:'--warn',slight:'--cau',stable:'--cau',nodata:'--unknown'};
 const BAND_CLS={stopped:'crit',steep:'crit',declining:'warn',slight:'cau',stable:'cau',nodata:''};
 const bandColor=b=>gv(BAND_VAR[b]||'--unknown');
@@ -528,7 +553,7 @@ function derive(S){
       insurers:insurers.map(i=>{const c=i.counties.find(x=>x.fips===q.GEOID);return c?{name:i.name,_id:i._id,members:c.members,share:c.share}:null;})
         .filter(Boolean).sort((a,b)=>b.members-a.members)};
   });
-  return {state:st,name,raw:S,doctors,counties,insurers,sum:SUMMARY.states[st]};
+  return {state:st,name,raw:S,doctors,counties,insurers,byFips:new Map(counties.map(c=>[c.fips,c])),sum:SUMMARY.states[st]};
 }
 function loadState(st){
   if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive));
@@ -543,16 +568,8 @@ const SORTS={
     near:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b), age:(a,b)=>(b.est_age||0)-(a.est_age||0)},
   insurers:{exp:(a,b)=>b.exposed-a.exposed, mem:(a,b)=>b.members-a.members}
 };
-function passes(p){
-  if(F.status==='wd')return !!p.is_winddown;
-  if(F.status==='steep')return p.decline_band==='steep'||p.decline_band==='stopped';
-  if(F.status==='thin')return !!p.is_winddown&&!!p.thin_local_supply;
-  return true;
-}
-
 async function boot(){
   SUMMARY=await j('summary.json');
-  el('supplySwatches').innerHTML=SUPPLY_STOPS.map(x=>`<i style="background:${x.c}"></i>`).join('');
   buildSelect(); wire(); initChat(); dock();
   const saved=LS.get('state',''), def=SUMMARY.states[saved]?saved:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]);
   await selectState(def);
@@ -587,9 +604,9 @@ async function selectState(st,keepOpen){
   el('stBadge').innerHTML=`<span class="badge ${m.cls}">${m.label}</span>`;
   el('stSub').textContent=m.sub;
   const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
-  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients losing their doctor`+
+  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients in those practices (estimate)`+
     `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors age 66+</span>`;
-  drawLayers(); applyFilter(); renderRail(); fitState();
+  drawLayers(); applyFilter(); renderRail(); renderLegend(); fitState();
   if(typeof chatWelcomeRefresh==='function') chatWelcomeRefresh();
 }
 function fitState(){
@@ -612,22 +629,39 @@ function drawLayers(){
   ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:true,style:countyStyle,
     onEachFeature:(f,l)=>{
       const q=f.properties;
-      l.bindTooltip(()=>`<b>${esc(q.NAME)}</b><br>${plu(q.winddown||0,'solo doctor')} winding down · ${q.supply_per_10k??'—'} PCPs per 10k residents`,{sticky:true});
+      l.bindTooltip(()=>{const c=D.byFips.get(q.GEOID)||{};return `<b>${esc(q.NAME)}</b><br>${plu(c.winding_down||0,'solo doctor')} winding down · ${fmt(c.patients||0)} Medicare patients with them<br>${q.supply_per_10k??'—'} PCPs per 10k residents`;},{sticky:true});
       l.on('click',()=>openRec('c|'+D.state+'|'+q.GEOID));
     }}).addTo(map);
   pinLayer=L.layerGroup([],{pane:'pins'}).addTo(map);
 }
 function applyFilter(){
   pinLayer.clearLayers(); pinById.clear();
-  for(const p of D.doctors){
-    if(!passes(p))continue;
-    const m=L.circleMarker(p._ll,{pane:'pins',radius:pinRadius(p.benes_base),fillColor:bandColor(p.decline_band),
-      fillOpacity:.9,color:'rgba(255,255,255,.85)',weight:1.1});
+  const v=view(), d=v.dots, shown=D.doctors.filter(d.show);
+  SHADE=v.shade?scaleOf(D.counties,v.shade.val,v.shade.low,v.shade.zero):null;
+  const dotCol=d.val?scaleOf(shown,d.val,d.low):null;
+  if(SHOWDOTS) for(const p of shown){
+    const m=L.circleMarker(p._ll,{pane:'pins',radius:d.size?pinRadius(p.benes_base):d.val?6.5:4.5,
+      fillColor:dotCol?(dotCol(p)||gv('--unknown')):gv('--dot'),fillOpacity:.92,color:'rgba(255,255,255,.85)',weight:1.1});
     m.on('click',e=>{L.DomEvent.stopPropagation(e);openRec(p._id);});
     m.bindTooltip(`${esc(p.name)} · ${esc(p.city)}`,{direction:'top',offset:[0,-4]});
     pinLayer.addLayer(m); pinById.set(p._id,m);
   }
   markOpen();
+}
+// The legend is written from the "Rank by" choice: what the colour means, then what the dots are.
+function renderLegend(){
+  const v=view(), dy=SUMMARY.data_years||{}, k=v.shade||v.dots, onDots=!v.shade;
+  const bar=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(rampColor).join(',')})`;
+  el('legend').innerHTML=`<div class="lt">${esc(k.what)}</div><div class="bar" style="background:${bar}"></div>`+
+    `<div class="ends"><span>${esc(k.lo)}</span><span>${esc(k.hi)}</span></div>`+
+    `<div class="ln">${onDots?'Dot colour':'County colour'} follows the &ldquo;Rank by&rdquo; choice; redder is nearer the top of the list.${onDots&&v.dots.size?` Dot size = Medicare patients in ${dy.partb_base||''}; grey = no Medicare count on file.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':''}</div>`+
+    `<div class="cap">Show on map</div><label class="lchk"><input type="checkbox" id="dotsChk"${SHOWDOTS?' checked':''}>`+
+    `<span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Solo doctors winding down':'Solo doctors age 66+'}</label>`;
+  el('dotsChk').onchange=e=>{SHOWDOTS=e.target.checked;LS.set('dots',SHOWDOTS);applyFilter();};
+}
+function setView(k){
+  VIEW=VIEWS[k]?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
+  applyFilter(); renderRail(); renderLegend();
 }
 // Outline whatever is open: one county, an insurer's listed counties, or a doctor's dot.
 function markOpen(){
@@ -645,57 +679,40 @@ function markOpen(){
 }
 
 /* ---------- the ranked list ---------- */
-function rowsFor(tab){
-  const q=(el('railSearch').value||'').trim().toLowerCase();
-  let rows=tab==='doctors'?D.doctors.filter(passes):tab==='counties'?D.counties.filter(c=>c.at_risk>0||q):D.insurers;
-  if(q) rows=rows.filter(r=>tab==='doctors'?(r.name+' '+r.city+' '+r.zip+' '+r.county+' '+r.npi).toLowerCase().includes(q):r.name.toLowerCase().includes(q));
-  return rows.slice().sort(SORTS[tab][rankOf[tab]]);
+function rowsFor(){
+  const v=view(), q=(el('railSearch').value||'').trim().toLowerCase();
+  let rows=v.rows(D);
+  if(q) rows=rows.filter(r=>v.kind==='doctors'?(r.name+' '+r.city+' '+r.zip+' '+r.county+' '+r.npi).toLowerCase().includes(q):r.name.toLowerCase().includes(q));
+  return rows.slice().sort(v.sort);
 }
-function rowHtml(tab,r,i){
+function rowHtml(v,r,i){
   const dy=SUMMARY.data_years||{};
-  let sub,chips,big;
-  if(tab==='counties'){
-    sub=`${r.per10k??'—'} PCPs per 10k residents · ${fmt(r.residents)} residents`;
-    chips=(r.steep?`<span class="chip crit">${r.steep} steep drop or stopped</span>`:'')+
-      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with thin local supply</span>`:'')+
-      (r.per10k!=null&&r.per10k<SHORTAGE?'<span class="chip warn">below the shortage line</span>':'');
-    big=rankOf.counties==='supply'?`<b>${r.per10k??'—'}</b><span>PCPs per 10k residents</span>`
-      :rankOf.counties==='pat'?`<b>${fmt(r.patients)}</b><span>Medicare patients with doctors winding down</span>`
-      :rankOf.counties==='risk'?`<b>${fmt(r.at_risk)}</b><span>solo doctors age 66+</span>`
-      :`<b>${fmt(r.winding_down)}</b><span>of ${fmt(r.at_risk)} solo doctors age 66+ winding down</span>`;
-  }else if(tab==='doctors'){
+  let sub,chips;
+  if(v.kind==='counties'){
+    sub=`${fmt(r.residents)} residents · ${r.per10k??'—'} PCPs per 10k`;
+    chips=(r.steep?`<span class="chip crit">${r.steep} down 40%+ or stopped</span>`:'')+
+      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with under 20 PCPs within 4 mi</span>`:'');
+  }else if(v.kind==='doctors'){
     sub=`${esc(r.city)} · ${esc(r.specialty)}`;
     chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(r.band_label||'No Medicare data')}</span>`+
-      (r.thin_local_supply?'<span class="chip warn">thin local supply</span>':'');
-    big=rankOf.doctors==='panel'?`<b>${fmt(r.benes_base)}</b><span>Medicare patients, ${dy.partb_base||''}</span>`
-      :rankOf.doctors==='near'?`<b>${fmt(r.nearby_active_pcps)}</b><span>PCPs within 4 miles</span>`
-      :rankOf.doctors==='age'?`<b>${r.est_age??'—'}</b><span>estimated age</span>`
-      :`<b>${r.decline_band==='stopped'?'Stopped':pct(r.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`;
+      (r.thin_local_supply?'<span class="chip warn">under 20 PCPs within 4 mi</span>':'');
   }else{
     sub=`${fmt(r.members)} Medicare Advantage members in ${esc(D.name)}`;
     chips=r.counties.length?`<span class="chip ok">${esc(r.counties[0].county.replace(/ County$/,''))}: ${fmt(r.counties[0].members)} members</span>`:'';
-    big=rankOf.insurers==='mem'?`<b>${short(r.members)}</b><span>members in the state</span>`
-      :`<b>${short(r.exposed)}</b><span>members in counties with doctors winding down</span>`;
   }
   return `<button type="button" class="row${OPEN&&OPEN._id===r._id?' on':''}" data-id="${esc(r._id)}"><span class="rk">${i+1}</span>`+
     `<span><span class="nm">${esc(r.name)}</span><span class="sub" style="display:block">${sub}</span>${chips?`<span class="chips">${chips}</span>`:''}</span>`+
-    `<span class="big">${big}</span></button>`;
+    `<span class="big">${v.big(r,dy)}</span></button>`;
 }
 function renderRail(){
   if(!D)return;
-  const meta=TABMETA[TAB];
-  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));
-  el('tabCounties').textContent=`Counties (${D.counties.filter(c=>c.at_risk>0).length})`;
-  el('tabDoctors').textContent=`Doctors (${D.doctors.filter(passes).length})`;
-  el('tabInsurers').textContent=`Insurers (${D.insurers.length})`;
-  el('tabNote').textContent=meta.note; el('listTitle').textContent=meta.title; el('railMiniT').textContent=meta.mini;
-  const rs=el('rankSelect');
-  rs.innerHTML=RANK[TAB].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); rs.value=rankOf[TAB];
-  const rows=rowsFor(TAB);
-  el('listCount').textContent=plu(rows.length,TAB==='counties'?'county':TAB==='doctors'?'doctor':'insurer').replace('countys','counties');
-  el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(TAB,r,i)).join('')+
+  const v=view(), kd=KIND[v.kind];
+  el('tabNote').textContent=v.note; el('listTitle').textContent=v.title; el('railMiniT').textContent=kd[2];
+  const rows=rowsFor();
+  el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1]);
+  el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
       (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')
-    :`<div class="empty">${TAB==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search or change “Doctors shown”.'}</div>`;
+    :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
 }
 
 /* ---------- open record ---------- */
@@ -746,11 +763,11 @@ function countyHtml(c){
     <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors age 66+')}${tile(fmt(c.patients),'Medicare patients with doctors winding down')}</div>
     <div class="d-note">Winding down = 20% or more fewer Medicare patients ${dy.partb_base||''} to ${dy.partb_latest||''}, or billing stopped. Fee-for-service Medicare only.</div>
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button>
-    <div class="sec"><h4>Where to act</h4>${opps([
+    <div class="sec"><h4>What the data shows</h4>${opps([
       wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
-        :(c.at_risk?`No solo doctor here shows a 20% drop yet. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ to watch. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
+        :(c.at_risk?`No solo doctor here shows a 20% drop. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ in the county. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
       c.zips.length?`<b>ZIP codes with two or more winding down at once:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
-      `<b>Local supply:</b> ${c.per10k??'—'} PCPs per 10k residents${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
+      `<b>Local supply:</b> ${c.per10k??'—'} PCPs per 10k residents${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} federal shortage line</span>`:`, above the ${SHORTAGE} federal shortage line`):''}.`+
         (wd.length?` ${c.wd_thin} of the ${wd.length} winding down ${c.wd_thin===1?'has':'have'} fewer than 20 PCPs within 4 miles.`:''),
       c.insurers.length?`<b>Insurers with members here:</b> ${c.insurers.slice(0,3).map(i=>`${lk(i._id,i.name)} (${fmt(i.members)} members, ${i.share}% of county Medicare Advantage)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
     ])}</div>`;
@@ -767,10 +784,10 @@ function doctorHtml(p){
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button>
     <div class="sec"><h4>What the record shows</h4>${opps([
       (lm!=null&&p.benes_pct_change!=null)?`<b>Against the local market:</b> PCPs in the same county changed <b>${pct(lm)}</b>. `+
-        (p.provider_specific?'This practice fell <span class="hi">far faster than its market</span>, which is consistent with winding down.':'This is in line with the local market, so the drop may be area-wide, for example patients moving to Medicare Advantage. Verify before outreach.')
-        :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b> The strongest sign of winding down that I hold.`:''),
+        (p.provider_specific?'This practice fell <span class="hi">further than its county</span>.':'This practice is close to its county. Fee-for-service counts also fall when patients move to Medicare Advantage.')
+        :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b>`:''),
       `<b>Local supply:</b> ${fmt(p.nearby_active_pcps)} active PCPs within 4 miles${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k residents`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}. `+
-        (p.thin_local_supply?'<span class="hi">Thin local supply</span>: few doctors nearby to absorb these patients.':'Ample supply nearby.'),
+        (p.thin_local_supply?'<span class="hi">Fewer than 20 within 4 miles.</span>':'20 or more within 4 miles.'),
       c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:'')
     ])}</div>
     <div class="sec"><h4>Practice</h4><dl class="kv">
@@ -784,11 +801,10 @@ function insurerHtml(i){
   const cpsc=(SUMMARY.sources.find(s=>/Advantage/.test(s.name))||{}).modified||'';
   return `<div class="d-eye">Medicare Advantage insurer &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(i.name)}</h2>
     <div class="d-line">CMS enrollment by county${cpsc?`, ${esc(cpsc)}`:''}</div>
-    <div class="tiles">${tile(short(i.members),`Medicare Advantage members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties with doctors winding down','crit')}${tile(i.counties.length,'most exposed counties I hold')}</div>
+    <div class="tiles">${tile(short(i.members),`Medicare Advantage members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties with doctors winding down','crit')}${tile(i.counties.length,'counties listed below')}</div>
     <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
-    <div class="sec"><h4>Points to make</h4>${opps(i.tps.map((t,k)=>boldmd(sitewords(t))+(k===1&&i.counties.length?' '+seeChat('insurer_counties'):'')))||'<div class="d-note">I hold no talking points for this insurer.</div>'}</div>
-    ${i.counties.length?`<div class="sec"><h4>Most exposed counties</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}</div>`:''}`;
+    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
 }
 
 /* ---------- layout: list on the left, record attached to it, chat on the right ---------- */
@@ -821,12 +837,12 @@ function toggleTheme(){
 }
 function wire(){
   const th=LS.get('theme',''); if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);
-  if(!RANK[TAB])TAB='counties';
+  if(!VIEWS[VIEW])VIEW='c_wd';
+  { const vs=el('viewSelect'); let g='';
+    vs.innerHTML=Object.entries(VIEWS).map(([k,v])=>(v.group!==g?(g?'</optgroup>':'')+`<optgroup label="${(g=v.group)}">`:'')+`<option value="${k}">${v.label}</option>`).join('')+'</optgroup>';
+    vs.value=VIEW; vs.onchange=e=>setView(e.target.value); }
   el('stateSelect').onchange=e=>selectState(e.target.value);
-  el('statusSelect').onchange=e=>{F.status=e.target.value;shownRows=60;applyFilter();renderRail();};
-  el('rankSelect').onchange=e=>{rankOf[TAB]=e.target.value;shownRows=60;renderRail();};
   el('railSearch').oninput=()=>{shownRows=60;renderRail();};
-  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('tab',TAB);shownRows=60;el('railSearch').value='';renderRail();});
   el('list').addEventListener('click',e=>{
     if(e.target.closest('#moreRows')){shownRows+=60;renderRail();return;}
     const r=e.target.closest('.row'); if(r)openRec(r.dataset.id);
@@ -967,7 +983,7 @@ Known limits. State a limit once, the first time it bears directly on the answer
 - Patient counts are fee-for-service Medicare only, so a drop can also mean patients moved to Medicare Advantage. Mention it when you explain why a doctor's count fell.
 - CMS withholds counts under 11, so a doctor can show no figure without having stopped.
 - Age is estimated from medical-school graduation year. Always write "estimated age".
-- "Patients losing their doctor" is an estimate of 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
+- "Patients in those practices (estimate)" is an estimate of 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
 - Insurer figures show where an insurer's Medicare Advantage members live by county. They do not show whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down. Mention this when you tie an insurer to doctors.
 - PCPs per 10k residents is approximate in sparse rural areas, and active PCPs are physicians only: nurse practitioners and physician assistants are not counted.
 - Which states let a nurse practitioner own a clinic comes from a 2025 list and laws change. Say "verify before acting" when a recommendation depends on it.

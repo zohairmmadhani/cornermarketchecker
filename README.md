@@ -116,10 +116,12 @@ the pipeline uses the keyless Summary File and relationship files instead).
 
 ## The app (layout and "Ask the data" chat)
 
-- **Left list** — pick a state and which doctors to show, then three tabs
-  (Counties / Doctors / Insurers), each ranked and searchable. Clicking a row
-  opens its record beside the list; the list folds to a narrow ribbon.
-- **Record** — headline numbers, numbered "where to act" cards, and an
+- **Left list** — pick a state, then one **Rank by** choice (solo doctors
+  winding down, Medicare patients with them, primary-care doctors per 10k
+  residents, change in Medicare patients, other doctors within 4 miles, insurer
+  members). The list, the map colours and the legend all follow that choice.
+  Clicking a row opens its record beside the list; the list folds to a ribbon.
+- **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
 - **Ask the data** (right-hand panel) — plain-English questions answered from
   the data loaded in the page. The model never sees the whole dataset: it calls
