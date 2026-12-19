@@ -137,6 +137,16 @@ the pipeline uses the keyless Summary File and relationship files instead).
   small lookups that run in the browser (`search_counties`, `get_doctor`,
   `make_doctors_file`, …) and writes the answer from what they return.
   Conversations are saved in the browser only.
+  It also reasons from the data: pros and cons, "should we open here", what-ifs.
+  Three lookups support that: `get_market_patterns` (the whole dataset in one
+  result, for broad questions), `calculate` (exact arithmetic; numbers and
+  + - * / only) and `model_clinic_in_county` (a planning model whose five
+  assumptions are labelled round defaults the person can change).
+  Each question is sent with a short note of what is on screen (state, ranking,
+  open record, map view), so "here" and "in view" work. State names in answers
+  link to a **state card** (totals beside the national figure, every record
+  ranked by the current Rank by). A microphone button uses the browser's own
+  speech recognition; no audio is stored.
 
 The chat talks to a **shared relay** (a Cloudflare Worker,
 `br-demand-mapper-chat.zohairmmadhani.workers.dev`) that holds the API key and
