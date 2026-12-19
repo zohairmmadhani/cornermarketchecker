@@ -2,13 +2,16 @@
 Shared Census reference data (national, keyless):
   - ZCTA centroids + land area (Gazetteer)   geocode fallback + hex positions
   - ZCTA population (ACS5 B01003)             saturation denominators
-  - ZCTA -> county crosswalk (2020 rel file)  county roll-ups / need ranking
+  - ZCTA <-> county shares (2020 + 2010 rel files)  county roll-ups
+  - County population (ACS5 B01003)           county denominators
 
 All cached in data/raw/ and returned as polars frames.
 """
 from __future__ import annotations
 import io
+import json
 import os
+import time
 import zipfile
 import requests
 import polars as pl
@@ -37,49 +40,156 @@ def zcta_centroids() -> pl.DataFrame:
     return df
 
 
-def zcta_population() -> pl.DataFrame:
-    cache = os.path.join(C.RAW_DIR, "zcta_population.parquet")
+def _acs_raw() -> pl.DataFrame:
+    cache = os.path.join(C.RAW_DIR, "acs_b01003.parquet")
     if os.path.exists(cache):
         return pl.read_parquet(cache)
-    print("[ref] downloading ACS5 ZCTA population (summary file) ...")
+    print("[ref] downloading ACS5 population (summary file) ...")
     r = requests.get(C.ACS_POP_URL, timeout=300)
     r.raise_for_status()
     df = pl.read_csv(io.BytesIO(r.content), separator="|", infer_schema_length=0)
-    df = (df.filter(pl.col("GEO_ID").str.starts_with("860Z200US"))
-            .select(pl.col("GEO_ID").str.slice(9, 5).alias("zcta"),
-                    pl.col("B01003_E001").cast(pl.Int64, strict=False).alias("population")))
+    df = df.select("GEO_ID", pl.col("B01003_E001").cast(pl.Int64, strict=False).alias("population"))
     df.write_parquet(cache)
-    print(f"[ref] ZCTA population (national): {df.height:,}  pop {df['population'].sum():,}")
+    return df
+
+
+def zcta_population() -> pl.DataFrame:
+    df = (_acs_raw().filter(pl.col("GEO_ID").str.starts_with("860Z200US"))
+          .select(pl.col("GEO_ID").str.slice(9, 5).alias("zcta"), "population"))
+    return df
+
+
+def county_population() -> pl.DataFrame:
+    """Official ACS county population (Connecticut as its 9 planning regions)."""
+    return (_acs_raw().filter(pl.col("GEO_ID").str.starts_with("0500000US"))
+            .select(pl.col("GEO_ID").str.slice(9, 5).alias("county_fips"), "population"))
+
+
+def county_names() -> dict:
+    """county FIPS -> name, from the boundaries the map draws."""
+    gj = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
+    return {f["properties"]["GEOID"]: f["properties"]["NAME"] for f in gj["features"]}
+
+
+def _ct_region_of_zcta(zctas: list[str]) -> dict:
+    """
+    Connecticut replaced its 8 counties with 9 planning regions in 2022, after
+    the relationship files were published. Ask the Census geocoder which
+    region each Connecticut ZIP area's centre falls in.
+    """
+    cache = os.path.join(C.RAW_DIR, "ct_zcta_region.json")
+    got = json.load(open(cache)) if os.path.exists(cache) else {}
+    cents = {r["zcta"]: r for r in zcta_centroids().iter_rows(named=True)}
+    todo = [z for z in zctas if z not in got and z in cents]
+    if todo:
+        print(f"[ref] locating {len(todo)} Connecticut ZIP areas in planning regions ...")
+    for z in todo:
+        c = cents[z]
+        for attempt in range(4):
+            try:
+                r = requests.get(C.CENSUS_GEOCODER_COORD_URL, timeout=60, params={
+                    "x": c["lon"], "y": c["lat"], "benchmark": C.CENSUS_GEOCODER_BENCHMARK,
+                    "vintage": C.CENSUS_GEOCODER_VINTAGE, "layers": "Counties", "format": "json"})
+                r.raise_for_status()
+                hit = r.json()["result"]["geographies"].get("Counties") or []
+                got[z] = hit[0]["GEOID"] if hit else None
+                break
+            except Exception as e:  # noqa: BLE001
+                time.sleep(2 * (attempt + 1))
+        else:
+            got[z] = None
+    json.dump(got, open(cache, "w"))
+    return {z: f for z, f in got.items() if f and f.startswith("09")}
+
+
+def zcta_county_shares() -> pl.DataFrame:
+    """
+    One row per (ZIP area, county) with `share` = the part of that ZIP area's
+    residents who live in that county. A ZIP area that crosses a county line
+    is split between its counties instead of being handed whole to one.
+
+    share comes from the 2010 Census count of residents in each piece (the
+    only keyless file with that split); where 2010 has no residents for a ZIP
+    area, land area is used instead.
+    """
+    cache = os.path.join(C.RAW_DIR, "zcta_county_shares.parquet")
+    if os.path.exists(cache):
+        return pl.read_parquet(cache)
+    print("[ref] downloading ZCTA<->county relationship files ...")
+    r = requests.get(C.ZCTA_COUNTY_XWALK_URL, timeout=300)
+    r.raise_for_status()
+    r20 = pl.read_csv(io.BytesIO(r.content), separator="|", infer_schema_length=0,
+                      encoding="utf8-lossy").select(
+        pl.col("GEOID_ZCTA5_20").str.zfill(5).alias("zcta"),
+        pl.col("GEOID_COUNTY_20").str.zfill(5).alias("county_fips"),
+        pl.col("AREALAND_PART").cast(pl.Float64, strict=False).fill_null(0).alias("land"),
+    ).filter(pl.col("zcta").is_not_null() & (pl.col("zcta") != "00000")
+             & pl.col("county_fips").is_not_null())
+    r = requests.get(C.ZCTA_COUNTY_REL10_URL, timeout=300)
+    r.raise_for_status()
+    r10 = pl.read_csv(io.BytesIO(r.content), infer_schema_length=0).select(
+        pl.col("ZCTA5").str.zfill(5).alias("zcta"),
+        pl.col("GEOID").str.zfill(5).replace(C.COUNTY_FIPS_RENAMED).alias("county_fips"),
+        pl.col("POPPT").cast(pl.Float64, strict=False).fill_null(0).alias("pop10"),
+    ).group_by(["zcta", "county_fips"]).agg(pl.col("pop10").sum())
+    df = r20.join(r10, on=["zcta", "county_fips"], how="left").with_columns(pl.col("pop10").fill_null(0))
+
+    # Connecticut: old county pieces -> the planning region of the ZIP area.
+    ct = sorted(set(df.filter(pl.col("county_fips").str.starts_with("09"))["zcta"].to_list()))
+    region = _ct_region_of_zcta(ct)
+    df = df.with_columns(
+        pl.when(pl.col("county_fips").str.starts_with("09"))
+        .then(pl.col("zcta").replace_strict(region, default=None))
+        .otherwise(pl.col("county_fips")).alias("county_fips")
+    ).filter(pl.col("county_fips").is_not_null())
+    df = df.group_by(["zcta", "county_fips"]).agg(pl.col("land").sum(), pl.col("pop10").sum())
+
+    df = df.with_columns(
+        pl.col("pop10").sum().over("zcta").alias("tp"),
+        pl.col("land").sum().over("zcta").alias("tl"),
+        pl.len().over("zcta").alias("n"),
+    ).with_columns(
+        pl.when(pl.col("tp") > 0).then(pl.col("pop10") / pl.col("tp"))
+        .when(pl.col("tl") > 0).then(pl.col("land") / pl.col("tl"))
+        .otherwise(1.0 / pl.col("n")).alias("share")
+    ).filter(pl.col("share") > 0)
+    names = county_names()
+    df = df.with_columns(
+        pl.col("county_fips").replace_strict(names, default=None).alias("county_name"),
+        pl.col("county_fips").str.slice(0, 2).replace_strict(C.STATE_FIPS, default=None).alias("state"),
+    ).select("zcta", "county_fips", "county_name", "state", "share")
+    df.write_parquet(cache)
+    print(f"[ref] ZIP-area/county pieces: {df.height:,} for {df['zcta'].n_unique():,} ZIP areas")
     return df
 
 
 def zcta_county() -> pl.DataFrame:
-    """ZCTA -> county FIPS + county name + state abbr (largest-overlap county)."""
-    cache = os.path.join(C.RAW_DIR, "zcta_county.parquet")
-    if os.path.exists(cache):
-        return pl.read_parquet(cache)
-    print("[ref] downloading ZCTA->county crosswalk ...")
-    r = requests.get(C.ZCTA_COUNTY_XWALK_URL, timeout=300)
-    r.raise_for_status()
-    df = pl.read_csv(io.BytesIO(r.content), separator="|", infer_schema_length=0,
-                     encoding="utf8-lossy")
-    df = df.select(
-        pl.col("GEOID_ZCTA5_20").str.zfill(5).alias("zcta"),
-        pl.col("GEOID_COUNTY_20").str.zfill(5).alias("county_fips"),
-        pl.col("NAMELSAD_COUNTY_20").alias("county_name"),
-        pl.col("AREALAND_PART").cast(pl.Float64, strict=False).alias("land_part"),
-    ).filter(pl.col("zcta").is_not_null() & (pl.col("zcta") != "00000"))
-    # a ZCTA can straddle counties; keep the county holding the most land.
-    df = (df.sort("land_part", descending=True)
-            .group_by("zcta", maintain_order=True)
-            .first())
-    df = df.with_columns(
-        pl.col("county_fips").str.slice(0, 2)
-          .replace_strict(C.STATE_FIPS, default=None).alias("state")
-    )
-    df.write_parquet(cache)
-    print(f"[ref] ZCTA->county rows: {df.height:,}")
-    return df
+    """ZIP area -> the one county where most of its residents live."""
+    return (zcta_county_shares().sort("share", descending=True)
+            .group_by("zcta", maintain_order=True).first()
+            .select("zcta", "county_fips", "county_name", "state"))
+
+
+def county_supply() -> pl.DataFrame:
+    """
+    county FIPS -> active PCPs and residents.
+    Residents: the official ACS county figure. Active PCPs are only known by
+    ZIP code, so a ZIP area that crosses a county line contributes to each
+    county in proportion to where its residents live.
+    """
+    by_zip = pl.read_parquet(os.path.join(C.PROC_DIR, "active_by_zip.parquet"))
+    sh = zcta_county_shares().select("zcta", "county_fips", "share")
+    active = (by_zip.join(sh, left_on="zip5", right_on="zcta", how="inner")
+              .group_by("county_fips")
+              .agg((pl.col("active_pcps") * pl.col("share")).sum().alias("active_f")))
+    m = (county_population().join(active, on="county_fips", how="full", coalesce=True)
+         .with_columns(pl.col("active_f").fill_null(0.0), pl.col("population").fill_null(0)))
+    return m.with_columns(
+        pl.col("active_f").round(0).cast(pl.Int64).alias("active_pcps"),
+        pl.when(pl.col("population") > 0)
+        .then((pl.col("active_f") / pl.col("population") * 10000).round(2))
+        .otherwise(None).alias("pcp_per_10k"),
+    ).select("county_fips", "active_pcps", "population", "pcp_per_10k")
 
 
 if __name__ == "__main__":

@@ -35,6 +35,20 @@ def load_pins() -> pl.DataFrame:
     pins = (vuln.join(decay, on="NPI", how="left")
                 .join(geo, on="addr_key", how="left")
                 .join(xwalk, on="zip5", how="left"))
+    # County: the one the geocoder returned for the street address, when it
+    # is in the doctor's own state; otherwise the county holding most of the
+    # ZIP code's residents.
+    names = reference.county_names()
+    st_fips = {v: k for k, v in C.STATE_FIPS.items()}
+    if "geo_county_fips" in pins.columns:
+        ok = (pl.col("geo_county_fips").is_not_null()
+              & pl.col("geo_county_fips").is_in(list(names))
+              & (pl.col("geo_county_fips").str.slice(0, 2)
+                 == pl.col("state").replace_strict(st_fips, default="")))
+        pins = pins.with_columns(
+            pl.when(ok).then(pl.col("geo_county_fips")).otherwise(pl.col("county_fips")).alias("county_fips"))
+        pins = pins.with_columns(
+            pl.col("county_fips").replace_strict(names, default=None).alias("county_name"))
     pins = pins.with_columns(pl.col("is_winddown").fill_null(False))
     return pins.filter(pl.col("lat").is_not_null() & pl.col("lon").is_not_null())
 
@@ -103,27 +117,15 @@ def saturation(pins: pl.DataFrame, supply_pts: pl.DataFrame, pop_pts: pl.DataFra
 # county roll-up + need ranking
 # --------------------------------------------------------------------------
 def county_rollup(pins: pl.DataFrame, supply_pts, pop_pts) -> pl.DataFrame:
-    xwalk = reference.zcta_county()
-    by_zip = pl.read_parquet(os.path.join(C.PROC_DIR, "active_by_zip.parquet"))
-    active_cty = (by_zip.join(xwalk.select(pl.col("zcta"), "county_fips"),
-                              left_on="zip5", right_on="zcta", how="left")
-                        .group_by("county_fips").agg(pl.col("active_pcps").sum().alias("active_pcps")))
-    pop_cty = (reference.zcta_population().join(xwalk.select("zcta", "county_fips"), on="zcta", how="left")
-               .group_by("county_fips").agg(pl.col("population").sum().alias("population")))
+    cs = reference.county_supply()
     pins_cty = pins.group_by(["state", "county_fips", "county_name"]).agg(
         pl.len().alias("vulnerable"),
         pl.col("is_winddown").sum().alias("winddown"),
         (pl.col("priority_tier") == "A").sum().alias("tier_a"),
         pl.when(pl.col("is_winddown")).then(pl.col("benes_latest")).otherwise(0).sum().alias("medicare_at_risk"),
     )
-    c = (pins_cty.join(active_cty, on="county_fips", how="left")
-                 .join(pop_cty, on="county_fips", how="left")
+    c = (pins_cty.join(cs, on="county_fips", how="left")
                  .with_columns(pl.col("active_pcps").fill_null(0), pl.col("population").fill_null(0)))
-    c = c.with_columns(
-        pl.when(pl.col("population") > 0)
-        .then((pl.col("active_pcps") / pl.col("population") * 10000).round(2))
-        .otherwise(None).alias("pcp_per_10k")
-    )
     return c
 
 
@@ -243,20 +245,12 @@ def talking_points(state, sp, counties) -> list[str]:
 
 def all_county_supply() -> dict:
     """county FIPS -> {active PCPs, population, per-10k} for the choropleth + search."""
-    xwalk = reference.zcta_county().select("zcta", "county_fips")
-    by_zip = pl.read_parquet(os.path.join(C.PROC_DIR, "active_by_zip.parquet"))
-    active = (by_zip.join(xwalk, left_on="zip5", right_on="zcta", how="left")
-                    .group_by("county_fips").agg(pl.col("active_pcps").sum().alias("active")))
-    pop = (reference.zcta_population().join(xwalk, on="zcta", how="left")
-           .group_by("county_fips").agg(pl.col("population").sum().alias("pop")))
-    m = (active.join(pop, on="county_fips", how="full", coalesce=True)
-               .with_columns(pl.col("active").fill_null(0), pl.col("pop").fill_null(0)))
     out = {}
-    for r in m.iter_rows(named=True):
+    for r in reference.county_supply().iter_rows(named=True):
         if r["county_fips"] is None:
             continue
-        per10k = round(r["active"] / r["pop"] * 10000, 2) if r["pop"] > 0 else None
-        out[r["county_fips"]] = {"active": int(r["active"]), "pop": int(r["pop"]), "per10k": per10k}
+        out[r["county_fips"]] = {"active": int(r["active_pcps"]), "pop": int(r["population"]),
+                                 "per10k": r["pcp_per_10k"]}
     return out
 
 
@@ -495,9 +489,11 @@ def main() -> None:
          "modified": f"{C.ACS_YEAR}", "url": C.ACS_POP_URL, "landing": C.ACS_LANDING},
         {"name": "U.S. Census ZCTA↔County Relationship File (2020)",
          "modified": "2020", "url": C.ZCTA_COUNTY_XWALK_URL, "landing": C.ACS_LANDING},
+        {"name": "U.S. Census ZCTA↔County Relationship File (2010) — residents in each piece of a ZIP area",
+         "modified": "2010", "url": C.ZCTA_COUNTY_REL10_URL, "landing": C.ACS_LANDING},
     ]
     summary = {
-        "generated": "2026-11-25",
+        "generated": "2026-12-19",
         "methodology": {
             "vulnerable": f"solo MD/DO in family/internal/general practice, grad yr ≤ {C.GRAD_YEAR_CUTOFF}",
             "winddown": f"≥{int(abs(C.DECAY_FLAG_THRESHOLD)*100)}% fewer Medicare patients "
@@ -505,6 +501,11 @@ def main() -> None:
                         f"or stopped billing",
             "thin_supply": f"<{C.THIN_SUPPLY_THRESHOLD} active PCPs within {C.CATCHMENT_RADIUS_MI} mi",
             "shortage_county": f"<{C.SHORTAGE_PCP_PER_10K} PCPs/10k (HRSA-style)",
+            "county_assignment": "each solo doctor is placed in the county the Census geocoder returns for the "
+                                 "street address (ZIP code's main county when the address is not matched); "
+                                 "county residents are the ACS county figure; active PCPs are known by ZIP code, "
+                                 "so a ZIP code crossing a county line is split by where its residents live "
+                                 "(2010 Census split; Connecticut ZIP codes go to the planning region of their centre)",
             "targets": "FPA states ranked by winding-down solo PCPs",
         },
         "sources": sources,

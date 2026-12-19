@@ -5,7 +5,7 @@ Primary  : US Census Bureau batch geocoder (free, no key, <=10k/batch).
 Fallback : ZCTA population-weighted centroid for the address ZIP.
 
 Input : data/processed/geocode_input.csv   (id, street, city, state, zip)
-Output: data/processed/geocodes.parquet     (addr_key, lat, lon, geo_source)
+Output: data/processed/geocodes.parquet     (addr_key, lat, lon, geo_source, geo_county_fips)
 
 Run: python pipeline/step3_geocode.py
 """
@@ -33,7 +33,8 @@ def census_batch(df: pl.DataFrame) -> pl.DataFrame:
             resp = requests.post(
                 C.CENSUS_GEOCODER_URL,
                 files={"addressFile": ("addresses.csv", payload, "text/csv")},
-                data={"benchmark": C.CENSUS_GEOCODER_BENCHMARK},
+                data={"benchmark": C.CENSUS_GEOCODER_BENCHMARK,
+                      "vintage": C.CENSUS_GEOCODER_VINTAGE},
                 timeout=300,
             )
             resp.raise_for_status()
@@ -46,15 +47,18 @@ def census_batch(df: pl.DataFrame) -> pl.DataFrame:
         raise RuntimeError("census batch failed")
 
     # Returned CSV has no header:
-    # id, input, match, matchtype, matched_addr, "lon,lat", tigerline, side
+    # id, input, match, matchtype, matched_addr, "lon,lat", tigerline, side,
+    # state FIPS, county FIPS, tract, block
     out_cols = ["id", "input_addr", "match", "matchtype",
-                "matched_addr", "coords", "tigerline", "side"]
+                "matched_addr", "coords", "tigerline", "side",
+                "st_fips", "co_fips", "tract", "block"]
     res = pl.read_csv(
         io.BytesIO(resp.content),
         has_header=False,
         new_columns=out_cols,
         schema_overrides={c: pl.Utf8 for c in out_cols},
         infer_schema_length=0,
+        truncate_ragged_lines=True,
     )
     res = res.with_columns(
         pl.when(pl.col("coords").str.contains(","))
@@ -65,8 +69,12 @@ def census_batch(df: pl.DataFrame) -> pl.DataFrame:
         .then(pl.col("coords").str.split(",").list.get(1).cast(pl.Float64, strict=False))
         .otherwise(None)
         .alias("lat"),
+        pl.when(pl.col("st_fips").is_not_null() & pl.col("co_fips").is_not_null())
+        .then(pl.col("st_fips").str.zfill(2) + pl.col("co_fips").str.zfill(3))
+        .otherwise(None)
+        .alias("geo_county_fips"),
     )
-    return res.select("id", "match", "matchtype", "lat", "lon")
+    return res.select("id", "match", "matchtype", "lat", "lon", "geo_county_fips")
 
 
 def main() -> None:
@@ -120,6 +128,7 @@ def main() -> None:
         pl.col("lat_final").alias("lat"),
         pl.col("lon_final").alias("lon"),
         "geo_source",
+        "geo_county_fips",
     )
     out.write_parquet(os.path.join(C.PROC_DIR, "geocodes.parquet"))
     print(f"[step3] wrote geocodes.parquet ({out.height:,} rows)")
