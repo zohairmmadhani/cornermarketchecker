@@ -115,7 +115,7 @@ header h1{font-size:19px;white-space:nowrap}
 .sel:hover,.sel:focus{border-color:var(--accent);outline:none}
 .sel option,.sel optgroup{background:var(--surface);color:var(--fg);font-weight:400}
 .stbadge .badge{white-space:nowrap;flex:none}
-.stbadge{margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.stbadge{margin-top:8px;margin-bottom:12px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
 .badge{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;flex:none}
 .badge.active{background:var(--accent-wash);color:var(--accent-ink);border:1px solid var(--accent)}
 .badge.expansion{background:var(--warn-wash);color:var(--warn)}
@@ -376,7 +376,6 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
         <div class="filt"><label for="viewSelect">Rank by</label><select id="viewSelect" class="sel"></select></div>
       </div>
       <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span></div>
-      <div class="tabnote" id="tabNote"></div>
       <div class="listhead"><h2 id="listTitle"></h2><span id="listCount"></span></div>
       <input id="railSearch" class="railsearch" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false">
     </div>
@@ -474,32 +473,26 @@ const isWd=p=>!!p.is_winddown;
    what the dots mean. The legend is written from the same definition. */
 const VIEWS={
   c_wd:{kind:'counties',group:'Counties',label:'Solo doctors winding down',title:'Solo doctors winding down',
-    note:'Counties ranked by the number of solo doctors age 66+ whose Medicare patients fell 20% or more, or who stopped billing Medicare.',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.winding_down-a.winding_down||b.at_risk-a.at_risk,
     big:c=>`<b>${fmt(c.winding_down)}</b><span>of ${fmt(c.at_risk)} solo doctors age 66+</span>`,
     shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_pat:{kind:'counties',group:'Counties',label:'Medicare patients with those doctors',title:'Medicare patients with doctors winding down',
-    note:'Counties ranked by the Medicare patients (latest year, fee-for-service) still with solo doctors who are winding down.',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down,
     big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'doctor')} winding down</span>`,
     shade:{val:c=>c.patients,zero:true,what:'Medicare patients with doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_supply:{kind:'counties',group:'Counties',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
-    note:'Every county, fewest active primary-care doctors (PCPs) per 10,000 residents first.',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
     big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
   d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
-    note:'Every solo doctor age 66+, largest fall in Medicare patients first.',
     rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
     big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`,
     dots:{show:()=>true,size:true,val:p=>p.decline_band==='nodata'||(p.decline_band!=='stopped'&&p.benes_pct_change==null)?null:lossKey(p),low:true,what:'Change in Medicare patients',lo:'grew or held',hi:'largest fall'}},
   d_near:{kind:'doctors',group:'Doctors',label:'Other doctors within 4 miles',title:'Other doctors within 4 miles',
-    note:'Solo doctors winding down, fewest active primary-care doctors (PCPs) within 4 miles first.',
     rows:D=>D.doctors.filter(isWd), sort:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b),
     big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>active PCPs within 4 miles</span>`,
     dots:{show:isWd,val:p=>p.nearby_active_pcps,low:true,what:'Other doctors within 4 miles',lo:'more nearby',hi:'fewer nearby'}},
   i_exp:{kind:'insurers',group:'Insurers',label:'Members where doctors are winding down',title:'Insurer members where doctors are winding down',
-    note:'Medicare Advantage insurers ranked by members living in counties that have a solo doctor winding down.',
     rows:D=>D.insurers, sort:(a,b)=>b.exposed-a.exposed,
     big:i=>`<b>${short(i.exposed)}</b><span>members in counties with doctors winding down</span>`,
     shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}}
@@ -706,7 +699,7 @@ function rowHtml(v,r,i){
 function renderRail(){
   if(!D)return;
   const v=view(), kd=KIND[v.kind];
-  el('tabNote').textContent=v.note; el('listTitle').textContent=v.title; el('railMiniT').textContent=kd[2];
+  el('listTitle').textContent=v.title; el('railMiniT').textContent=kd[2];
   const rows=rowsFor();
   el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1]);
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
