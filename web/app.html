@@ -1439,10 +1439,10 @@ function chatFinish(turn, t){
 function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
-    ["Where to open next","States where a nurse practitioner can own a clinic, ranked by solo doctors winding down",
-     "Which states where a nurse practitioner can own a clinic have the most solo doctors winding down? Rank the top 10 and show for each the doctors winding down, how many of those also have thin local supply, and about how many patients are losing their doctor."],
-    ["Insurer exposure in "+s,"Medicare Advantage insurers by members living where doctors are winding down",
-     "Which Medicare Advantage insurers have the most members in "+s+" counties where solo doctors are winding down? List them with their members in the state, their members in those counties and their most exposed county."],
+    ["Where should we open a clinic?","Counties in "+s+" where older solo doctors are winding down and few other doctors are nearby",
+     "Where should we open a clinic in "+s+"? Rank the counties where solo doctors age 66+ are winding down and few other doctors are nearby. For each county show the doctors winding down, the Medicare patients with those doctors, the primary-care doctors per 10k residents and how many of the winding-down doctors have thin local supply. Then say which county you would start with and why."],
+    ["Which insurer should we pitch?","Insurers with the most members living in those "+s+" counties, with the evidence",
+     "Which insurer should we pitch in "+s+", and with what evidence? List the Medicare Advantage insurers with the most members living in counties where solo doctors are winding down, with their members in the state, their members in those counties and their most exposed county. Then give the evidence for pitching the top one: the counties, the doctors winding down there and the Medicare patients with them."],
     ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
      "Make me a spreadsheet of every solo doctor in "+s+" who is winding down and has thin local supply, with the practice address, phone and the change in Medicare patients."]
   ];
