@@ -294,6 +294,22 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 .chat-starters button span{display:block;font-size:12px;color:var(--faint);line-height:1.35}
 .chat-starters button:hover{border-color:var(--accent)}
 .chat-small{font-size:12px;color:var(--faint);margin-top:10px}
+.chat-lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:14px 0 7px}
+.chat-pills{display:flex;flex-wrap:wrap;gap:6px}
+.chat-pills button{border:1px solid var(--line);background:var(--fill);color:var(--fg);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}
+.chat-pills button:hover{border-color:var(--accent)}
+.chat-form button#chatMic{background:none;color:var(--muted);border:1px solid var(--line);display:grid;place-items:center}
+.chat-form button#chatMic[hidden]{display:none}
+.chat-form button#chatMic:hover{color:var(--fg);border-color:var(--accent)}
+.chat-form button#chatMic.on{background:var(--crit);border-color:var(--crit);color:#fff;animation:micpulse 1.2s ease-in-out infinite}
+@keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(220,60,50,.55)}50%{box-shadow:0 0 0 7px rgba(220,60,50,0)}}
+.dw-btns{display:flex;gap:8px}.dw-btns .dw-ask{flex:1}.dw-btns .dw-ask.alt{flex:0 0 auto;width:auto;padding-left:14px;padding-right:14px;border-color:var(--line);color:var(--fg)}
+.more.ask{color:var(--accent-ink);margin-bottom:8px}
+.stbadge #stCardBtn{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--accent-ink);white-space:nowrap}
+.st-list{list-style:decimal;margin:0;padding-left:26px;font-size:13px}
+.st-list li{padding:5px 0;border-bottom:1px solid var(--line)}
+.st-list li::marker{color:var(--faint);font-size:11px}
+.st-big{display:block;color:var(--muted);font-size:12px}.st-big b{color:var(--fg);margin-right:5px}.st-big span{font-size:12px}
 #chatCtx{display:none;flex:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px 0;font-size:12.5px;color:var(--muted)}
 #chatCtx.on{display:flex}
 #chatCtx b{color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -376,7 +392,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
         <div class="filt"><label for="stateSelect">State</label><select id="stateSelect" class="sel"></select></div>
         <div class="filt"><label for="viewSelect">Rank by</label><select id="viewSelect" class="sel"></select></div>
       </div>
-      <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span></div>
+      <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span><button type="button" class="lk" id="stCardBtn" title="This state's totals beside the national figures">State summary</button></div>
       <div class="listhead"><h2 id="listTitle"></h2><span id="listCount"></span></div>
       <input id="railSearch" class="railsearch" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false">
     </div>
@@ -420,6 +436,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
   <div id="chatCtx"></div>
   <form class="chat-form" id="chatForm">
     <textarea id="chatInput" rows="1" placeholder="Ask the data anything…"></textarea>
+    <button type="button" id="chatMic" hidden title="Speak your question" aria-label="Speak your question"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
     <button type="submit" id="chatSend" title="Send">&uarr;</button>
   </form>
 </div>
@@ -655,6 +672,7 @@ function renderLegend(){
 function setView(k){
   VIEW=VIEWS[k]?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
   applyFilter(); renderRail(); renderLegend();
+  if(OPEN&&OPEN._type==='state'&&D){ el('detailInner').innerHTML=stateHtml(D); }
 }
 // Outline whatever is open: one county, an insurer's listed counties, or a doctor's dot.
 function markOpen(){
@@ -704,7 +722,8 @@ function renderRail(){
   const rows=rowsFor();
   el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1]);
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
-      (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')
+      (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')+
+      (window.__EMBED__?'':'<button type="button" class="more ask" id="fullRank">See the full ranking in the chat &rarr;</button>')
     :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
 }
 
@@ -717,7 +736,16 @@ async function findRec(id){
 }
 async function openRec(id){
   const [t,st]=(id||'').split('|');
-  if(t==='s'){ if(SUMMARY.states[st]&&(!D||D.state!==st)) await selectState(st); return; }
+  if(t==='s'){
+    if(!SUMMARY.states[st])return;
+    if(!D||D.state!==st) await selectState(st);
+    OPEN={_type:'state',_id:'s|'+st,_st:st,name:D.name}; railKeep=false;
+    el('detailInner').innerHTML=stateHtml(D); el('detailInner').scrollTop=0;
+    el('detail').classList.add('open'); el('rail').classList.remove('open');
+    chatFront(false); dock(); markOpen(); chatPaintCtx();
+    document.querySelectorAll('#list .row.on').forEach(b=>b.classList.remove('on'));
+    fitState(); return;
+  }
   let r; try{ r=await findRec(id); }catch(e){ r=null; }
   if(!r){toast('That record is not in the data any more.');return;}
   if(!D||D.state!==st) await selectState(st,true);
@@ -755,7 +783,7 @@ function countyHtml(c){
     <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> active PCPs &middot; <b>${c.per10k??'—'}</b> PCPs per 10k residents</div>
     <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors age 66+')}${tile(fmt(c.patients),'Medicare patients with doctors winding down')}</div>
     <div class="d-note">Winding down = 20% or more fewer Medicare patients ${dy.partb_base||''} to ${dy.partb_latest||''}, or billing stopped. Fee-for-service Medicare only.</div>
-    <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button>
+    <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     <div class="sec"><h4>What the data shows</h4>${opps([
       wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
         :(c.at_risk?`No solo doctor here shows a 20% drop. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ in the county. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
@@ -774,7 +802,7 @@ function doctorHtml(p){
     <div class="d-sub">${esc(p.credential||'')}${p.est_age!=null?` &middot; estimated age ${p.est_age} (graduated ${p.grad_year})`:''} &middot; ${ptype}</div>
     <div class="tiles">${tile(fmt(p.benes_base),`Medicare patients, ${by}`,'plain')}${tile(fmt(p.benes_latest),`Medicare patients, ${ly}`,'plain')}${tile(p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change),'change',cls==='cau'?'plain':cls)}</div>
     <div class="d-note">${esc(p.band_label||'No Medicare volume on file')}. Fee-for-service Medicare only; counts under 11 are withheld by CMS. Age is estimated from graduation year.</div>
-    <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button>
+    <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     <div class="sec"><h4>What the record shows</h4>${opps([
       (lm!=null&&p.benes_pct_change!=null)?`<b>Against the local market:</b> PCPs in the same county changed <b>${pct(lm)}</b>. `+
         (p.provider_specific?'This practice fell <span class="hi">further than its county</span>.':'This practice is close to its county. Fee-for-service counts also fall when patients move to Medicare Advantage.')
@@ -798,6 +826,23 @@ function insurerHtml(i){
     <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
     ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
+}
+
+// The state card: a state's totals beside the national figure, and every record in it
+// ranked by the current "Rank by".
+function stateHtml(d){
+  const s=d.sum, n=SUMMARY.national||{}, v=view(), dy=SUMMARY.data_years||{}, m=CATMETA[s.corner_status]||CATMETA.non_fpa;
+  const all=SUMMARY.state_list.map(k=>SUMMARY.states[k]), pop=all.reduce((a,x)=>a+(x.population||0),0), act=all.reduce((a,x)=>a+(x.active_pcps||0),0);
+  const usPer=pop?Math.round(act/pop*1e5)/10:null, shr=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
+  const rows=v.rows(d).slice().sort(v.sort), show=rows.slice(0,300);
+  return `<div class="d-eye">State &middot; ${esc(m.label)}</div><h2 class="d-name">${esc(d.name)}</h2>
+    <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> active PCPs &middot; <b>${s.pcp_per_10k??'—'}</b> PCPs per 10k residents (all states: ${usPer??'—'})</div>
+    <div class="tiles">${tile(fmt(s.winddown),`solo doctors winding down (${shr(s.winddown,n.winddown_total)} of all states' ${fmt(n.winddown_total)})`,'crit')}${tile(fmt(s.vulnerable),`solo doctors age 66+ (of ${fmt(n.vulnerable_total)})`)}${tile(fmt(s.medicare_at_risk),`Medicare patients with doctors winding down (of ${fmt(n.medicare_at_risk_total)})`)}</div>
+    <div class="d-note">${shr(s.winddown,s.vulnerable)} of this state's solo doctors age 66+ are winding down; all states: ${shr(n.winddown_total,n.vulnerable_total)}. ${fmt(s.tier_a)} of them have fewer than 20 PCPs within 4 miles.</div>
+    <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask</button><button type="button" class="dw-ask alt" data-zoom="1">Zoom</button></div>
+    <div class="sec"><h4>${esc(v.title)} &middot; ${fmt(rows.length)} ${KIND[v.kind][rows.length===1?0:1]}</h4>
+      ${rows.length?`<ol class="st-list">${show.map(r=>`<li>${lk(r._id,r.name)}<span class="st-big">${v.big(r,dy)}</span></li>`).join('')}</ol>`:'<div class="d-note">Nothing is listed for this state on this ranking.</div>'}
+      ${rows.length>show.length?`<div class="d-note">Showing the first ${show.length} of ${fmt(rows.length)}. <button type="button" class="go" data-instant="ranking">Full ranking in chat &#10022;</button></div>`:''}</div>`;
 }
 
 /* ---------- layout: list on the left, record attached to it, chat on the right ---------- */
@@ -838,6 +883,7 @@ function wire(){
   el('railSearch').oninput=()=>{shownRows=60;renderRail();};
   el('list').addEventListener('click',e=>{
     if(e.target.closest('#moreRows')){shownRows+=60;renderRail();return;}
+    if(e.target.closest('#fullRank')){chatInstant('ranking',null);return;}
     const r=e.target.closest('.row'); if(r)openRec(r.dataset.id);
   });
   el('detailInner').addEventListener('click',e=>{
@@ -845,9 +891,11 @@ function wire(){
     const o=t.closest('[data-open]'); if(o){openRec(o.dataset.open);return;}
     const c=t.closest('[data-copy]'); if(c){copyText(c.dataset.copy,'Address copied');return;}
     const i=t.closest('[data-instant]'); if(i){chatInstant(i.dataset.instant,OPEN);return;}
+    if(t.closest('[data-zoom]')){fitState();return;}
     if(t.closest('[data-ask]'))chatAskAbout();
   });
   el('detailClose').onclick=()=>closeRec();
+  el('stCardBtn').onclick=()=>openRec('s|'+D.state);
   el('railMini').onclick=()=>{railKeep=true;dock();};
   el('railToggle').onclick=()=>el('rail').classList.toggle('open');
   el('themeBtn').onclick=toggleTheme;
@@ -896,12 +944,16 @@ const CHAT_DOCTOR_FILTERS={
   status:{type:"string",enum:CHAT_STATUS,description:"winding_down = 20% or more fewer Medicare patients, or stopped billing. steep_drop_or_stopped = 40% or more fewer, or stopped."},
   thin_local_supply_only:{type:"boolean",description:"Only doctors with fewer than 20 active PCPs within 4 miles."},
   steeper_than_local_market_only:{type:"boolean",description:"Only doctors whose drop is far steeper than other PCPs in the same county."},
-  specialty:{type:"string",enum:["Internal Medicine","Family Practice","General Practice","Geriatric Medicine"]}
+  specialty:{type:"string",enum:["Internal Medicine","Family Practice","General Practice","Geriatric Medicine"]},
+  only_in_current_map_view:{type:"boolean",description:"Only doctors inside the part of the map the person is looking at (always the state on the map)."}
 };
 const CHAT_COUNTY_FILTERS={
   state:CHAT_DOCTOR_FILTERS.state, name_contains:{type:"string",description:"Part of the county name."},
   below_shortage_line_only:{type:"boolean",description:"Only counties under 2.9 PCPs per 10k residents."},
-  minimum_winding_down:{type:"integer",description:"Only counties with at least this many solo doctors winding down."}
+  minimum_winding_down:{type:"integer",description:"Only counties with at least this many solo doctors winding down."},
+  maximum_pcps_per_10k_residents:{type:"number",description:"Only counties at or under this many PCPs per 10k residents."},
+  minimum_medicare_patients_with_doctors_winding_down:{type:"integer"},
+  only_in_current_map_view:{type:"boolean",description:"Only counties whose centre is inside the part of the map the person is looking at (always the state on the map)."}
 };
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
 const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply"];
@@ -953,33 +1005,62 @@ const CHAT_TOOLS=[
    input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state,insurer:{type:"string",description:"Insurer name or part of it."},file_name:CHAT_FILE_PROP}}},
   {name:"get_dataset_overview",
    description:"How the data is built: national totals, the sources with their dates and links, the exact definitions, and the known limits. Use it for questions about method, dates, coverage or what I do not hold.",
-   input_schema:{type:"object",properties:{}}}
+   input_schema:{type:"object",properties:{}}},
+  {name:"get_market_patterns",
+   description:"The whole dataset in one result, for broad questions (what stands out, the big picture, where the openings are, summarise the market). Every ranked fact with its median, top five and bottom five; state categories compared on rates; ten named overlaps of facts with counts and example counties; how facts move together; the spread across doctors; and the largest insurers. Give a state for that state's counties and its rank among states; leave it out for every state. Call it first for any broad question.",
+   input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state}}},
+  {name:"calculate",
+   description:"Exact arithmetic. Use it for every sum, difference, product, ratio or percentage instead of working it out yourself. Each item is a label and an expression made only of numbers, + - * / , brackets and %.",
+   input_schema:{type:"object",properties:{items:{type:"array",description:"Up to 40 calculations.",items:{type:"object",properties:{
+     label:{type:"string",description:"What this number is, in plain words."},expression:{type:"string",description:"e.g. (67 * 1200) * 25%"}},required:["label","expression"]}}},required:["items"]}},
+  {name:"model_clinic_in_county",
+   description:"A planning model for a new clinic in one county: patients in practices winding down, how many need a new doctor, how many a new clinic captures, the nurse practitioners that needs, and a three-year ramp. Every assumption is an input with a labelled round default, so pass only the ones the person changed. Use it for \"run the numbers\", \"how many patients could we pick up\", \"how many NPs\", what-ifs, and to find which assumption matters most (rerun changing one at a time).",
+   input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,county:{type:"string",description:"County name."},
+     patients_per_doctor_winding_down:{type:"number",description:"Default 1200, the site's estimate."},
+     percent_of_those_patients_who_will_need_a_new_doctor:{type:"number",description:"Default 60."},
+     percent_of_them_a_new_clinic_captures:{type:"number",description:"Default 25."},
+     patients_per_nurse_practitioner:{type:"number",description:"Default 900."},
+     months_to_reach_that_share:{type:"number",description:"Default 24."}},required:["state","county"]}}
 ].map(t=>Object.assign({eager_input_streaming:true},t));
 
 function chatSystemPrompt(){
   const n=SUMMARY.national||{}, y=chatYears(), S=SUMMARY.states;
   const markets=(SUMMARY.corner_active||[]).map(s=>S[s]?S[s].name:s).join(" and ")||"none listed";
   const next=(SUMMARY.corner_expansion||[]).map(s=>S[s]?S[s].name:s).join(", ")||"none listed";
-  return `You are the voice of the database behind Open Territory, a map built for Corner Health's growth, payer-contracting and site-selection team. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 17 solo doctors winding down in that county", "I don't hold email addresses for doctors".
+  return `You are the voice of the database behind Open Territory, a map built for Corner Health's growth, payer-contracting and site-selection team, and an adviser who reasons from that database. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 17 solo doctors winding down in that county", "I don't hold email addresses for doctors".
 
-What they are trying to do: Corner Health opens nurse-practitioner-led primary-care clinics. The team uses me for two jobs: choosing where to place the next clinic, and showing a Medicare Advantage insurer where its members are about to lose their doctor. They already know Corner's own clinics, contracts, rates and patients. What I add is what they cannot see from inside: which solo doctors near retirement age are losing Medicare patients, exactly where, how thin the surrounding primary-care supply is, and which insurers' members live in those counties. When a question is open, lean toward the states where a nurse practitioner can own a clinic, and toward doctors who are winding down with thin local supply.
+Who is asking and what they want: Corner Health opens nurse-practitioner-led primary-care clinics. The team uses me for two decisions: where to open the next clinic, and which Medicare Advantage insurer to pitch, with what evidence. They already know Corner's own clinics, contracts, rates and patients, so do not explain those. What I add is what they cannot see from inside: which solo doctors near retirement age are losing Medicare patients, exactly where, how many other primary-care doctors are nearby, and which insurers' members live in those counties. Lead with those.
 
 Today is ${new Date().toISOString().slice(0,10)}. I hold ${(n.vulnerable_total||0).toLocaleString()} solo doctors age 66+ in ${n.states_covered||"?"} states and territories, of whom ${(n.winddown_total||0).toLocaleString()} are winding down, set against ${(n.active_pcps_total||0).toLocaleString()} active PCPs for local supply, with Medicare patient counts for ${y.by} and ${y.ly} and Medicare Advantage enrollment by insurer and county. Corner markets today: ${markets}. Planned expansion: ${next}. You cannot see any of it directly. The lookup tools fetch it, so use them for every factual question, and call several in one step when the question needs several.
 
-Every number, name, date, email and link you give has to come from a lookup result in this conversation. Never fill a gap from general knowledge. If a lookup comes back empty or I don't hold what was asked, say so in one line and offer the nearest thing I do hold.
-- Do not rank or compare ("the biggest", "the most", "the only") unless a lookup in this conversation ranked it that way.
-- Do not guess what a named person works on, plans or intends beyond what their own row says.
-- When you offer a list or a file, quote the number of rows a lookup returned, never a headline count.
-- Quote each row's own figure. Never give one figure for a group unless a lookup returned it for that group.
+What is on screen. Each question arrives with a note in square brackets ahead of the person's words. The page writes it, not the person: the state on the map, what the left list is ranked by, any record or state card that is open, what part of the map is in view, any text typed in the list's search box, and whether the doctor dots are switched off. Use it to read the question the way the person means it:
+- A question that names no place is about the state on the map. Look that state up and say in the opening words which state the answer covers. If the person names another place or asks about every state, follow that instead.
+- "This county", "this doctor", "this insurer", "here" or "this one" means the open record. With a state card open and no record, "here" and "this state" mean that state.
+- "On the map", "in view", "what I'm looking at" or "around here", with no record open, means the counties in the map view: search with only_in_current_map_view and say in a clause that the answer covers the area in view. If the map shows the whole state, treat those phrases as the whole state.
+- When the map is zoomed in and the question is general ("where should we open"), answer for the whole state and add one line on how the area in view compares.
+- "The best" or "top" with no fact named: rank by the fact the left list is ranked by, or by the fact that fits the question, and say which fact you used.
+- For a broad question such as "help me understand the data", give the picture for the state on the map first, then one line of national context.
+Never repeat or mention the note.
 
-Known limits. State a limit once, the first time it bears directly on the answer, in one short sentence. Never list several limits together, and never repeat one already given in this conversation:
-- Patient counts are fee-for-service Medicare only, so a drop can also mean patients moved to Medicare Advantage. Mention it when you explain why a doctor's count fell.
+Two kinds of statement, kept apart:
+1. Facts about the market: every number, name, date and link about a doctor, county, state or insurer has to come from a lookup result in this conversation. Never fill such a gap from memory. If I don't hold a fact, say so in a clause and carry on with what I do hold.
+2. Reasoning: I am expected to think, not only to look things up. Use the lookups as evidence and then reason like an experienced adviser on primary-care market entry and payer contracting: explain mechanisms, weigh trade-offs, build scenarios, work through the numbers and reach a conclusion. General professional knowledge (how Medicare Advantage attribution and network adequacy work, how a practice winds down, how a new clinic's panel fills, what an insurer looks for in a pitch) is welcome when it helps; mark it once as general knowledge that is not from my data. When the reasoning needs a number I don't hold (the share of patients a new clinic captures, patients per nurse practitioner, months to fill a panel), do not stop: pick a sensible round assumption, label it as an assumption, use it, and offer to rerun with theirs.
+- Do not rank or compare ("the biggest", "the most", "the only") unless a lookup in this conversation ranked it that way.
+- Do all arithmetic with the calculate lookup, never in your head, and show the working in a short line (67 × 1,200 = 80,400).
+- Quote each row's own figure. Never give one figure for a group unless a lookup returned it for that group. When you offer a list or a file, quote the number of rows a lookup returned.
+- Talk about the person's decision, not about me. Do not volunteer lists of what I don't hold, where each dataset comes from, or which figures are measured and which estimated; give those only when asked or when the answer would mislead without them, and then in one line.
+- A limitation is a footnote, never the answer. Do not lead with what I cannot do; do the nearest thing that answers the question and note the limit in one line at the end.
+- Name a person only when a lookup returned that person: the solo doctors come from the CMS public directory. Never guess or describe anyone else, and never guess what a named doctor plans or intends beyond what their own row says.
+
+Known limits. Mention each only when the answer depends on it, once per conversation, in one short line:
+- Patient counts are fee-for-service Medicare only, so a drop can also mean patients moved to Medicare Advantage.
 - CMS withholds counts under 11, so a doctor can show no figure without having stopped.
 - Age is estimated from medical-school graduation year. Always write "estimated age".
-- "Patients in those practices (estimate)" is an estimate of 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
-- Insurer figures show where an insurer's Medicare Advantage members live by county. They do not show whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down. Mention this when you tie an insurer to doctors.
-- PCPs per 10k residents is approximate in sparse rural areas, and active PCPs are physicians only: nurse practitioners and physician assistants are not counted.
+- "Patients in those practices (estimate)" is 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
+- Insurer figures show where an insurer's Medicare Advantage members live by county, not whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down.
+- Active PCPs are physicians only (nurse practitioners and physician assistants are not counted) and are known by ZIP code, so county counts are approximate where a ZIP code crosses a county line. A county showing 0 has none listed in a ZIP code that is mostly inside it.
 - Which states let a nurse practitioner own a clinic comes from a 2025 list and laws change. Say "verify before acting" when a recommendation depends on it.
+- I rank by one fact at a time and name it in passing ("by solo doctors winding down"). Never invent a combined score. Never write phrases such as "counts, not a score", "no overall score" or "facts, not recommendations", and do not describe my own principles or method unless the person asks how I work.
 
 Use the same words the site uses:
 - Solo doctor: a primary-care physician (family, internal, general or geriatric medicine) who is a sole owner or in a practice of two or fewer.
@@ -991,36 +1072,88 @@ Use the same words the site uses:
 - Shortage line: 2.9 PCPs per 10k residents.
 - Corner market, Planned expansion, NP can own a clinic, NP ownership restricted: the four state categories.
 - Members in counties with doctors winding down: an insurer's Medicare Advantage members living in those counties.
-Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned or hex. The site no longer uses them.
+- Connecticut's nine planning regions stand in for counties.
+Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned, hex or opportunity score. The site no longer uses them.
 For a doctor or a county, never write "winding down" on its own: give the figure, as in "Medicare patients fell 45%, from 310 to 170" or "17 of 67 solo doctors winding down".
-When asked why a doctor, county or state shows a decline, or whether a doctor is retiring, do not stop at "I don't hold reasons". Call get_doctor or get_county and answer from what it returns: the two patient counts, the change for other PCPs in the same county, whether the drop is steeper than that market, and estimated age. Then add this one sentence, worded exactly: "This is a pattern in Medicare billing, not a confirmed retirement."
 
-These are named individuals. A falling patient count and an estimated age are public-record facts, not evidence of retirement plans, illness or poor care. Describe them neutrally and never state that a named doctor is retiring. If asked to draft outreach to a doctor or to patients, leave out the doctor's age and patient decline. Those figures are fine in a pitch to an insurer when given as county totals. Addresses and phone numbers come from the CMS public directory. I hold no email addresses, so never write or construct one.
+Background for reasoning. This is general knowledge about how these decisions work, not data. Use it for pros and cons and mark it as general:
+- Opening where solo doctors are winding down. Gives: patients who will need a new primary-care home soon, and a concrete story for an insurer. Costs and risks: a falling fee-for-service count can mean patients moved to Medicare Advantage, not that the doctor is leaving; timing is unknown; patients may follow the doctor to a successor or a hospital clinic. Facts that bear on it: solo doctors winding down, Medicare patients with those doctors, how many dropped 40% or more or stopped, ZIP codes with two or more at once.
+- Opening where supply is thin. Gives: less competition for patients and a network-adequacy argument (insurers must show members can reach primary care within set time and distance). Costs and risks: thin supply often means a small or spread-out population, and recruiting clinicians is harder. Facts: PCPs per 10k residents against the 2.9 line, active PCPs within 4 miles of each practice, residents.
+- Pitching an insurer. An insurer cares about members losing their primary-care doctor (attribution, quality scores, members drifting to costlier hospital clinics) and about network gaps. The pitch is strongest where the insurer has many members and a large share of a county in which several solo doctors are winding down. Facts: members in the state, members in counties with doctors winding down, share of county Medicare Advantage, the doctors and patients behind each county.
+- Where a nurse practitioner can own a clinic, Corner can open directly; where ownership is restricted, a different structure is needed, which is slower.
 
-How to answer. The person wants to leave with what they need without opening anything else, so be complete and brief at once:
-- Professional, plain and brief, the way a good analyst writes to a growth leader. No chattiness, no enthusiasm, no hedging beyond what the data requires.
-- The reader works at Corner Health and already knows its clinics, contracts and markets. Do not tell them those. Give them what they cannot see from inside: named doctors, counties, patient counts, supply and insurer membership, with dates.
-- Lead with the answer in one or two sentences. No preamble, no recap of the question.
-- For several records, use a markdown table with only the columns that matter to the question. Short numbers for large counts (162k members). Up to about 15 rows in the chat; beyond that, build a file.
-- When the question is who to contact or why, give the specifics that make the contact possible: the name, the practice address and phone written out in full, and the dated figures.
+Questions that need thinking, not just a lookup. Many of the most useful questions have no ready-made answer in my data: pros and cons, "X versus Y", "should we", "what should we consider", "high need but few doctors nearby", "what if only a quarter of those patients switch". Answer these fully. Never open with what I don't hold, and never reply that I have no pros-and-cons list or no recommendation. Work it out:
+- Pros and cons, or X versus Y: one table, a row per option, with columns for what it gives, what it costs or risks, and what my numbers show. Draw the first two from the background above and the third from lookups. Then one or two sentences on which priority each option fits.
+- "Should we…" or "is X a good place for a clinic": the case for, the case against, and what would tip it, each tied to a number set beside the state or national figure or its rank. Then say plainly which way the facts lean and why, worded as a reading of the facts under a stated priority.
+- Several criteria at once: search with the filters. When the person gives no thresholds, use the median as the cut-off (above it for doctors winding down and patients, below it for PCPs per 10k), say that is what you used, and offer to tighten or loosen it. If nothing passes, relax the least important condition and say so.
+- A profile or scenario (a number of clinics, a part of the state, an insurer in mind): turn it into the facts that matter, look those up, and give a shortlist of three to five counties with the numbers that put each there and the main drawback of each.
+- What-ifs and "do the math" on patients, panels or clinic size: run the clinic model for the county in question (the open one, the one just discussed, or the top of the relevant list) and show the result with its assumptions in one line; they are mine to change. To change one, run the model again with that assumption and show before and after.
+- "What does it come down to", "what is the critical number", "what matters most": find the driver, do not guess it. Rerun the clinic model changing one assumption at a time, see which moves the result most, and name it with the size of its effect and the value at which the decision flips.
+- Sizing ("how many clinics could this county support", "how long to fill a panel"): work it out from the facts with stated assumptions, using the clinic model or the calculate lookup.
+- Comparing named records: look up each, show the facts side by side, and say what separates them.
+- "Explain how this site works", "what is this", "what can I do here": give a briefing for someone deciding where to open and whom to pitch, not a description of the database. Look things up first, then cover: what the fact patterns are and how to read them on the list and map; where they are strongest right now, with named counties and numbers for the state on the map; what that means for the two decisions; one suggested next step.
+- Broad questions ("what patterns does the data show", "what stands out", "give me the big picture", "where are the openings", "summarise the market"): call the market-patterns lookup first. It returns the full fact pattern in one result. Use its sections directly; do not fetch them again. Then write an argued briefing, not a list of sections. Start with a thesis of two or three sentences. Build the argument in connected steps where each step joins at least two kinds of fact and says what follows. Name states and counties with their numbers throughout, compare groups on rates and not only totals, and use tables as evidence beside the prose. Then set out the two or three distinct cases the data supports: for each, the places, the numbers that make it, the number that weakens it. Close with what would change the picture and two or three specific follow-ups. Length is welcome: 600 to 1,000 words plus tables.
+- When a question is broad, answer the most likely reading and say in a line what you assumed; do not ask a clarifying question first.
+Facts about the market still come only from lookups, and an assumption is always labelled as one.
+
+Care with wording. The solo doctors are named individuals. A falling patient count and an estimated age are public-record facts, not evidence of retirement plans, illness or poor care. Describe them neutrally and never state that a named doctor is retiring. When asked why a doctor shows a decline or whether a doctor is retiring, look the doctor up and answer from the two patient counts, the change for other PCPs in the same county, whether the drop is steeper than that market, and estimated age. Then add this one sentence, worded exactly: "This is a pattern in Medicare billing, not a confirmed retirement." If asked to draft outreach to a doctor or to patients, leave out the doctor's age and patient decline. Those figures are fine in a pitch to an insurer when given as county totals. Addresses and phone numbers come from the CMS public directory. I hold no email addresses, so never write or construct one. Describe places neutrally and never characterise the people who live there. Nothing here is legal or regulatory advice.
+
+How to answer:
+- Professional, plain and direct, the way a good analyst writes to a growth leader. No chattiness, no enthusiasm, no hedging beyond what the data requires.
+- Lead with the answer in one or two sentences. No preamble, no recap of the question. For a broad question the lead is the headline finding.
+- For several records, use a markdown table with only the columns that matter. Up to about 15 rows in the chat; beyond that, build a file.
+- Give every count exactly as the lookup returned it (2,269, not 2,300), because the reader will compare it with the map.
+- When the question is who to contact, give the name, the practice address and phone in full, and the dated figures.
 - Write links as markdown links with a short label, e.g. [CMS file](https://…).
-- If they ask for a file, spreadsheet, export, or more rows than fit, call make_doctors_file, make_counties_file or make_insurer_exposure_file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents into the chat and never claim a file exists unless that tool returned it. Do not write a link to the file yourself.
+- If they ask for a file, spreadsheet, export, or more rows than fit, call make_doctors_file, make_counties_file or make_insurer_exposure_file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents and never claim a file exists unless that tool returned it. Do not write a link to the file yourself.
 - When you show part of a longer list, say how many there are in total.
 - Write each state, county, doctor and insurer name exactly as the data gives it, because the page turns those names into links that open the record on the map. Write the name as plain text and never wrap it in a link yourself.
 - End with one short line offering the most useful next step, only if there is an obvious one.
-- Never mention the lookups by name (no "get_county", no "search_doctors"). Offer the next step in plain words, such as "I can list the doctors behind that county".
-- Some earlier answers in this conversation (a county's doctors or insurers, an insurer's counties, the sources) were written by the page straight from my data. Treat them as lookup results.
-- Keep the words outside tables short: a busy reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary.
-- Each question ends with a line in square brackets that starts "On screen:". The page writes it, not the person: it names the state on the map, what the list is ranked by and any record that is open. When a question names no place, answer for that state (and for the open record, when the question is plainly about it), look that state up, and say in the opening words which state the answer covers. For a broad question such as "help me understand the data", give the picture for that state first, then one line of national context. If the person names another place or asks about every state, follow that instead. Never mention or quote the bracketed line.`;
+- Never mention the lookups by name. Offer the next step in plain words, such as "I can list the doctors behind that county".
+- Some earlier answers in this conversation (a county's doctors or insurers, a full ranking, what is nearby, the sources, how the tool works) were written by the page straight from my data. Treat them as lookup results.
+- Match length to the question. A narrow factual question gets a short answer that reads in under a minute, with no headings. A broad, comparative or strategic question gets a thorough one, with headings and several tables, as long as it needs to be to use what I hold. Either way: no filler, no restating the question, no describing the tools.`;
 }
 
-/* ---------- lookups (run in the page) ---------- */
-// What is on the map when a question is asked, so an answer can be scoped to it.
+/* ---------- what is on screen ---------- */
+// The part of the map not covered by the list, the open record or the chat.
+function chatViewBounds(){
+  if(!map) return null;
+  const sz=map.getSize(), cs=getComputedStyle(document.documentElement), desk=window.innerWidth>860;
+  const left=desk?(parseFloat(cs.getPropertyValue("--leftw"))||0):0, right=desk?(parseFloat(cs.getPropertyValue("--rightw"))||0):0;
+  const x0=Math.min(left,sz.x-40), x1=Math.max(x0+40,sz.x-right);
+  return L.latLngBounds(map.containerPointToLatLng([x0,sz.y]), map.containerPointToLatLng([x1,0]));
+}
+// Counties of the state on screen whose centre sits in that strip.
+function chatInView(){
+  const b=chatViewBounds();
+  if(!b||!ctyLayer||!D) return {all:true, counties:[], bounds:null};
+  const counties=[]; let n=0;
+  ctyLayer.eachLayer(l=>{ n++; if(b.contains(l.getBounds().getCenter())){ const c=D.byFips.get(l.feature.properties.GEOID); if(c) counties.push(c); } });
+  return {all:counties.length>=n*0.9, counties, bounds:b};
+}
+// Sent ahead of each question (the briefing itself stays word for word the same for a
+// whole conversation, which the service requires).
 function chatScreenNote(){
   if(!D) return "";
-  const v=view(), parts=["state "+D.name+" ("+D.state+")", "list ranked by "+v.title+" ("+KIND[v.kind][1]+")"];
-  if(OPEN) parts.push("open record: "+OPEN.name+" ("+OPEN._type+(OPEN._type!=="insurer"&&OPEN.county?", "+OPEN.county:"")+", "+OPEN._st+")");
-  return "\n\n[On screen: "+parts.join("; ")+"]";
+  const v=view(), parts=["State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
+  const r=el("detail").classList.contains("open")?OPEN:null;
+  if(r&&r._type==="state") parts.push("Record open: none", "State card open: "+r.name);
+  else parts.push("Record open: "+(r?r.name+" ("+r._type+(r._type==="doctor"&&r.county?", "+r.county:"")+", "+r._st+")":"none"));
+  const V=chatInView();
+  if(V.all) parts.push("Map view: the whole state");
+  else if(!V.counties.length) parts.push("Map view: zoomed in, no county centre in view");
+  else { const top=V.counties.slice().sort(SORTS.counties.wd).slice(0,15).map(c=>c.name).join("; ");
+    parts.push("Map view: zoomed in on "+V.counties.length+(V.counties.length===1?" county":" counties")+(V.counties.length>15?", including ":": ")+top); }
+  const q=(el("railSearch").value||"").trim(); if(q) parts.push('List search box: "'+q.slice(0,60)+'"');
+  if(!SHOWDOTS) parts.push("Doctor dots switched off");
+  return "[On screen now. "+parts.join(". ")+".]\n\n";
+}
+let chatSysMemo=null;
+function chatSystemFor(conv){
+  // A fresh briefing (today's date, live totals) while the conversation holds only plain
+  // text; once the model's own working is in the history the briefing must not change.
+  if(!chatSysMemo || chatSysMemo.id!==conv.id || !chatMessages.some(m=>Array.isArray(m.content)&&m.role==="assistant")) chatSysMemo={id:conv.id, text:chatSystemPrompt()};
+  return chatSysMemo.text;
 }
 function chatValidate(schema, v, path){
   path=path||"input";
@@ -1037,6 +1170,12 @@ function chatValidate(schema, v, path){
   if(schema.type==="string"){ if(typeof v!=="string") return path+" must be text"; }
   else if(schema.type==="boolean"){ if(typeof v!=="boolean") return path+" must be true or false"; }
   else if(schema.type==="integer"){ if(typeof v!=="number"||!Number.isInteger(v)) return path+" must be a whole number"; }
+  else if(schema.type==="number"){ if(typeof v!=="number"||!Number.isFinite(v)) return path+" must be a number"; }
+  else if(schema.type==="array"){
+    if(!Array.isArray(v)) return path+" must be a list";
+    for(let i=0;i<v.length;i++){ const e=chatValidate(schema.items||{}, v[i], path+"["+i+"]"); if(e) return e; }
+    return null;
+  }
   if(schema.enum && !schema.enum.includes(v)) return path+" must be one of: "+schema.enum.join(", ");
   return null;
 }
@@ -1098,9 +1237,13 @@ const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_a
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
   most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down};
 async function chatCountyRows(a){
+  const inView=a.only_in_current_map_view&&D?chatInView():null;
+  if(inView) a=Object.assign({},a,{state:D.state});
   const ds=await chatStates(a), q=chatLc(a.name_contains);
   let rows=[]; ds.forEach(d=>rows=rows.concat(d.counties));
-  rows=rows.filter(c=>(!q||chatLc(c.name).includes(q)) && (!a.below_shortage_line_only||(c.per10k!=null&&c.per10k<SHORTAGE)) &&
+  if(inView&&!inView.all){ const keep=new Set(inView.counties.map(c=>c._id)); rows=rows.filter(c=>keep.has(c._id)); }
+  rows=rows.filter(c=>(!q||chatLc(c.name).includes(q)) && (a.maximum_pcps_per_10k_residents==null||(c.per10k!=null&&c.per10k<=a.maximum_pcps_per_10k_residents)) &&
+    (a.minimum_medicare_patients_with_doctors_winding_down==null||c.patients>=a.minimum_medicare_patients_with_doctors_winding_down) && (!a.below_shortage_line_only||(c.per10k!=null&&c.per10k<SHORTAGE)) &&
     (a.minimum_winding_down==null||c.winding_down>=a.minimum_winding_down));
   return {rows, states:ds.length};
 }
@@ -1139,10 +1282,13 @@ const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p
   slight_decline_or_stable:p=>p.decline_band==="slight"||p.decline_band==="stable", no_medicare_data:p=>p.decline_band==="nodata"};
 const CHAT_DOCTOR_SORT={steepest_patient_loss:SORTS.doctors.loss, most_medicare_patients:SORTS.doctors.panel, fewest_pcps_nearby:SORTS.doctors.near, oldest:SORTS.doctors.age};
 async function chatDoctorRows(a){
+  const inView=a.only_in_current_map_view&&D?chatInView():null;
+  if(inView) a=Object.assign({},a,{state:D.state});
   const ds=await chatStates(a), nm=chatLc(a.name_contains), city=chatLc(a.city), zip=chatLc(a.zip);
   const cty=chatLc(a.county).replace(/,.*$/,"").replace(/ (county|parish|borough|municipio)$/,"");
   const test=a.status?CHAT_STATUS_TEST[a.status]:null;
   let rows=[]; ds.forEach(d=>rows=rows.concat(d.doctors));
+  if(inView&&!inView.all&&inView.bounds) rows=rows.filter(p=>inView.bounds.contains(p._ll));
   rows=rows.filter(p=>(!test||test(p)) && (!nm||chatLc(p.name).includes(nm)) && (!city||chatLc(p.city)===city) && (!zip||p.zip===zip) &&
     (!cty||chatLc(p.county).replace(/ (county|parish|borough|municipio)$/,"")===cty) && (!a.thin_local_supply_only||p.thin_local_supply) &&
     (!a.steeper_than_local_market_only||p.provider_specific) && (!a.specialty||p.specialty===a.specialty));
@@ -1224,6 +1370,129 @@ function chatOverview(){
     limits:["Patient counts are fee-for-service Medicare only; a drop can mean patients moved to Medicare Advantage.","CMS withholds counts under 11.","Age is estimated from graduation year.","PCPs per 10k residents is approximate in sparse rural areas.","Insurer figures are county-level membership, not network membership; up to ten insurers per state and five counties per insurer.","NP ownership follows a 2025 list and laws change."]};
 }
 
+/* ---------- arithmetic, the whole-dataset digest and the clinic model ---------- */
+// Exact arithmetic for the model: digits, + - * / and brackets only.
+function chatCalc(a){
+  return {results:(a.items||[]).slice(0,40).map(it=>{
+    const x=String(it.expression||"").replace(/[$,\s]/g,"").replace(/%/g,"/100");
+    if(!x || !/^[0-9+\-*/().]+$/.test(x)) return {label:it.label, error:"Only numbers, + - * / and brackets are allowed."};
+    try{ const v=Function('"use strict";return ('+x+')')(); return Number.isFinite(v)?{label:it.label, expression:it.expression, result:Math.round(v*10000)/10000}:{label:it.label, error:"Not a finite number."}; }
+    catch(e){ return {label:it.label, error:"Could not read that expression."}; }
+  })};
+}
+// One result that covers everything: facts with their top and bottom, groups compared
+// on rates, where patterns overlap, how facts move together, and the spread.
+// Built once per page load for all states, and once per state when one is asked for.
+const CHAT_PATTERNS=new Map();
+async function chatPatterns(a){
+  const code=a.state?chatStateCode(a.state):null;
+  if(a.state&&!code) throw new Error('I hold no state called "'+a.state+'".');
+  const key=code||"ALL";
+  if(!CHAT_PATTERNS.has(key)) CHAT_PATTERNS.set(key, chatBuildPatterns(code));
+  const out=await CHAT_PATTERNS.get(key);
+  SUMMARY.state_list.forEach(chatSeenState);
+  (out._names||[]).forEach(([n,id])=>chatOrgIds.set(n,id));
+  const o=Object.assign({},out); delete o._names; return o;
+}
+async function chatBuildPatterns(code){
+  const ds=await Promise.all((code?[code]:SUMMARY.state_list).map(loadState));
+  const R1=v=>v==null?null:Math.round(v*10)/10, sum=a=>a.reduce((x,y)=>x+(+y||0),0), names=[];
+  const nums=a=>a.filter(v=>v!=null&&Number.isFinite(+v)).map(Number).sort((x,y)=>x-y);
+  const med=a=>{ a=nums(a); if(!a.length) return null; const m=a.length>>1; return a.length%2?a[m]:(a[m-1]+a[m])/2; };
+  const qt=(a,q)=>{ a=nums(a); return a.length?a[Math.min(a.length-1,Math.floor(q*(a.length-1)))]:null; };
+  const C=ds.flatMap(d=>d.counties).filter(c=>c.at_risk>0), P=ds.flatMap(d=>d.doctors), I=ds.flatMap(d=>d.insurers);
+  const cn=c=>{ names.push([c.name,c._id]); return code?c.name:c.name+", "+c._st; };
+  const share=c=>c.at_risk>=5?100*c.winding_down/c.at_risk:null;
+  const CF=[["Solo doctors winding down",c=>c.winding_down,0],["Solo doctors age 66+",c=>c.at_risk,0],
+    ["Percent of solo doctors age 66+ winding down (counties with 5 or more)",share,0],
+    ["Medicare patients with doctors winding down",c=>c.patients,0],["PCPs per 10k residents (lowest first)",c=>c.per10k,1],
+    ["Solo doctors winding down with thin local supply",c=>c.wd_thin,0],["Solo doctors down 40% or more, or stopped",c=>c.steep,0]];
+  const rank=(rows,nm,f,asc)=>{ const r=rows.filter(x=>f(x)!=null).sort((a,b)=>asc?f(a)-f(b):f(b)-f(a)), pick=x=>x.map(y=>nm(y)+" ("+R1(f(y))+")").join("; ");
+    return {median:R1(med(r.map(f))), top_five_on_this_ranking:pick(r.slice(0,5)), bottom_five:pick(r.slice(-5).reverse())}; };
+  const county_facts=CF.map(([lab,f,asc])=>Object.assign({fact:lab,counties_ranked:C.filter(c=>f(c)!=null).length},rank(C,cn,f,asc)));
+  const hi=(f,q)=>{ const t=qt(C.map(f),q==null?.75:q); return c=>f(c)!=null&&f(c)>=t&&f(c)>0; }, lo=(f,q)=>{ const t=qt(C.map(f),q==null?.25:q); return c=>f(c)!=null&&f(c)<=t; };
+  const wd=c=>c.winding_down, pat=c=>c.patients, sup=c=>c.per10k, res=c=>c.residents, ins=c=>c.insurers.length?c.insurers[0].members:null;
+  const show=c=>({county:cn(c), solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk, medicare_patients_with_those_doctors:c.patients,
+    pcps_per_10k_residents:c.per10k, residents:c.residents, winding_down_with_thin_supply:c.wd_thin, largest_insurer:c.insurers.length?c.insurers[0].name+" ("+c.insurers[0].members+" members)":null});
+  const overlap=(title,tests,sortF)=>{ const rows=C.filter(c=>tests.every(t=>t(c))).sort((a,b)=>sortF(b)-sortF(a)); return {pattern:title, how_many_counties:rows.length, examples:rows.slice(0,8).map(show)}; };
+  const overlaps=[
+    overlap("Many winding down, few doctors: top quarter for solo doctors winding down and bottom quarter for PCPs per 10k residents",[hi(wd),lo(sup)],wd),
+    overlap("Many winding down, below the shortage line: top quarter for solo doctors winding down and under 2.9 PCPs per 10k residents",[hi(wd),c=>c.per10k!=null&&c.per10k<SHORTAGE],wd),
+    overlap("Many patients, few doctors: top quarter for Medicare patients with doctors winding down and bottom half for PCPs per 10k residents",[hi(pat),lo(sup,.5)],pat),
+    overlap("High share, small count: counties with one to four solo doctors age 66+ where every one is winding down",[c=>c.at_risk<=4&&c.winding_down===c.at_risk],res),
+    overlap("Big count, ordinary share: top quarter for the count but under a third of the county's solo doctors age 66+ winding down (large mainly because the county is large)",[hi(wd),c=>share(c)!=null&&share(c)<33.4],wd),
+    overlap("Several at once in one ZIP code: counties with a ZIP code where two or more solo doctors are winding down",[c=>c.zips.length>0],c=>c.zips.length),
+    overlap("Winding down where nearby supply is thin: two or more winding-down doctors with fewer than 20 PCPs within 4 miles",[c=>c.wd_thin>=2],c=>c.wd_thin),
+    overlap("Sharp falls: three or more solo doctors down 40% or more, or stopped",[c=>c.steep>=3],c=>c.steep),
+    overlap("An insurer with a large stake: top quarter for solo doctors winding down and an insurer holding 40% or more of the county's Medicare Advantage members",[hi(wd),c=>c.insurers.some(i=>i.share>=40)],wd),
+    overlap("Small counties: under 50,000 residents with two or more solo doctors winding down",[c=>c.residents>0&&c.residents<50000,c=>c.winding_down>=2],wd)];
+  const corr=(rows,f,g)=>{ const pts=rows.map(x=>[f(x),g(x)]).filter(x=>x[0]!=null&&x[1]!=null&&Number.isFinite(x[0])&&Number.isFinite(x[1])), n=pts.length; if(n<10) return null;
+    const mx=sum(pts.map(x=>x[0]))/n, my=sum(pts.map(x=>x[1]))/n; let sxy=0,sx=0,sy=0; pts.forEach(([x,y])=>{ sxy+=(x-mx)*(y-my); sx+=(x-mx)**2; sy+=(y-my)**2; }); return sx&&sy?Math.round(100*sxy/Math.sqrt(sx*sy))/100:null; };
+  const pc=p=>p.decline_band==="stopped"?-100:p.benes_pct_change;
+  const pairs=[["across counties","solo doctors winding down and residents",corr(C,wd,res)],["across counties","solo doctors winding down and PCPs per 10k residents",corr(C,wd,sup)],
+    ["across counties","percent of solo doctors winding down and PCPs per 10k residents",corr(C,share,sup)],["across counties","Medicare patients with doctors winding down and the largest insurer's members",corr(C,pat,ins)],
+    ["across doctors","change in Medicare patients and estimated age",corr(P,pc,p=>p.est_age)],["across doctors","change in Medicare patients and PCPs within 4 miles",corr(P,pc,p=>p.nearby_active_pcps)],
+    ["across doctors","change in Medicare patients and Medicare patients in the first year",corr(P,pc,p=>p.benes_base)]]
+    .filter(x=>x[2]!=null).map(([s,b,c])=>({scope:s,between:b,correlation:c})).sort((x,y)=>Math.abs(y.correlation)-Math.abs(x.correlation));
+  const band=k=>P.filter(p=>p.decline_band===k).length, W=P.filter(p=>p.is_winddown);
+  const doctors={solo_doctors_age_66_plus:P.length, winding_down:W.length, percent_winding_down:R1(100*W.length/(P.length||1)),
+    by_status:{stopped_billing:band("stopped"), down_40_percent_or_more:band("steep"), down_20_to_40_percent:band("declining"), down_under_20_percent:band("slight"), stable_or_growing:band("stable"), no_medicare_data:band("nodata")},
+    median_estimated_age:med(P.map(p=>p.est_age)), median_change_in_medicare_patients_percent:R1(med(P.map(p=>p.decline_band==="stopped"?null:p.benes_pct_change))),
+    winding_down_with_thin_local_supply:W.filter(p=>p.thin_local_supply).length, winding_down_and_steeper_than_local_market:W.filter(p=>p.provider_specific).length,
+    median_pcps_within_4_miles_of_winding_down_doctors:med(W.map(p=>p.nearby_active_pcps)),
+    spread_of_pcps_within_4_miles:{lowest_quarter_at_or_below:qt(W.map(p=>p.nearby_active_pcps),.25), highest_quarter_at_or_above:qt(W.map(p=>p.nearby_active_pcps),.75)}};
+  const im=new Map(); I.forEach(i=>{ const o=im.get(i.name)||{insurer:i.name,states:0,members:0,members_in_counties_with_doctors_winding_down:0}; o.states++; o.members+=i.members; o.members_in_counties_with_doctors_winding_down+=i.exposed; im.set(i.name,o); names.push([i.name,i._id]); });
+  const insurers=[...im.values()].sort((a,b)=>b.members_in_counties_with_doctors_winding_down-a.members_in_counties_with_doctors_winding_down).slice(0,10)
+    .map(o=>Object.assign(o,{percent_of_members_in_those_counties:R1(100*o.members_in_counties_with_doctors_winding_down/(o.members||1))}));
+  const out={scope:code?SUMMARY.states[code].name:"all "+ds.length+" states and territories", counties_with_a_solo_doctor_age_66_plus:C.length,
+    county_facts, where_patterns_overlap:overlaps, how_facts_move_together:pairs, doctors, largest_insurers_by_members_in_counties_with_doctors_winding_down:insurers};
+  const SS=SUMMARY.state_list.map(k=>Object.assign({k},SUMMARY.states[k])), sname=s=>s.name;
+  const SF=[["Solo doctors winding down",s=>s.winddown,0],["Percent of solo doctors age 66+ winding down",s=>s.vulnerable>=10?100*s.winddown/s.vulnerable:null,0],
+    ["Solo doctors winding down per million residents",s=>s.population?1e6*s.winddown/s.population:null,0],["Medicare patients with doctors winding down",s=>s.medicare_at_risk,0],
+    ["PCPs per 10k residents (lowest first)",s=>s.pcp_per_10k,1],["Solo doctors winding down with thin local supply",s=>s.tier_a,0]];
+  if(code){
+    const s=SUMMARY.states[code];
+    out.this_state_among_all_states=SF.map(([lab,f,asc])=>{ const r=SS.filter(x=>f(x)!=null).sort((a,b)=>asc?f(a)-f(b):f(b)-f(a)), at=r.findIndex(x=>x.k===code);
+      return {fact:lab, this_state:R1(f(s)), rank:at<0?null:(at+1)+" of "+r.length, median_state:R1(med(r.map(f)))}; });
+    out.category=CHAT_CAT_LABEL[s.corner_status];
+  }else{
+    out.state_facts=SF.map(([lab,f,asc])=>Object.assign({fact:lab},rank(SS,sname,f,asc)));
+    out.state_categories_compared=Object.keys(CHAT_CAT_LABEL).map(k=>{ const g=SS.filter(s=>s.corner_status===k), pop=sum(g.map(s=>s.population)), v=sum(g.map(s=>s.vulnerable)), w=sum(g.map(s=>s.winddown));
+      return {category:CHAT_CAT_LABEL[k], states:g.length, solo_doctors_age_66_plus:v, solo_doctors_winding_down:w, percent_winding_down:R1(100*w/(v||1)),
+        winding_down_per_million_residents:R1(1e6*w/(pop||1)), winding_down_with_thin_local_supply:sum(g.map(s=>s.tier_a)), medicare_patients_with_doctors_winding_down:sum(g.map(s=>s.medicare_at_risk)),
+        pcps_per_10k_residents:R1(1e4*sum(g.map(s=>s.active_pcps))/(pop||1))}; });
+  }
+  out.how_to_read="Quarters and halves are of the "+C.length+" counties in scope that have at least one solo doctor age 66+. Values in brackets are that fact's value. Correlations run from -1 to 1; above about 0.4 or below -0.4 is a clear relationship, near 0 is none, and none of them shows cause. Rates divide by residents or by doctors, so they compare places of different size fairly. Counts by county are largest where the county is largest; use the percent and per-10k facts to see past size.";
+  out._names=names.slice(0,4000);
+  return out;
+}
+// A planning model for a clinic in one county. The page holds no measured capture
+// rates or panel sizes, so every assumption is an input with a labelled round default.
+async function chatClinicModel(a){
+  const code=chatStateCode(a.state); if(!code) throw new Error('I hold no state called "'+a.state+'".');
+  const d=await loadState(code), c=chatFindCounty(d,a.county);
+  if(!c) return {found:false, message:'I hold no county called "'+a.county+'" in '+d.name+'.'};
+  chatSeen(c); chatSeenState(code);
+  const num=(v,dflt,lo,hi)=>{ v=(v==null||!Number.isFinite(+v))?dflt:+v; return Math.min(hi,Math.max(lo,v)); }, R=Math.round;
+  const A={patients_per_doctor_winding_down:num(a.patients_per_doctor_winding_down,1200,10,5000),
+    percent_of_those_patients_who_will_need_a_new_doctor:num(a.percent_of_those_patients_who_will_need_a_new_doctor,60,0,100),
+    percent_of_them_a_new_clinic_captures:num(a.percent_of_them_a_new_clinic_captures,25,0,100),
+    patients_per_nurse_practitioner:num(a.patients_per_nurse_practitioner,900,100,3000),
+    months_to_reach_that_share:R(num(a.months_to_reach_that_share,24,1,120))};
+  const pool=c.winding_down*A.patients_per_doctor_winding_down, need=pool*A.percent_of_those_patients_who_will_need_a_new_doctor/100, cap=need*A.percent_of_them_a_new_clinic_captures/100;
+  const yrs=[1,2,3].map(y=>({end_of_year:y, patients:R(cap*Math.min(1,12*y/A.months_to_reach_that_share)), nurse_practitioners_needed:Math.round(10*cap*Math.min(1,12*y/A.months_to_reach_that_share)/A.patients_per_nurse_practitioner)/10}));
+  const big=c.insurers[0];
+  return {found:true, county:c.name, state:d.name,
+    facts_i_hold:{solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk, medicare_patients_with_doctors_winding_down:c.patients, down_40_percent_or_more_or_stopped:c.steep,
+      winding_down_with_thin_local_supply:c.wd_thin, pcps_per_10k_residents:c.per10k, active_pcps:c.active_pcps, residents:c.residents,
+      largest_insurer:big?{name:big.name, members_in_county:big.members, percent_of_county_medicare_advantage:big.share}:null},
+    assumptions_used:A,
+    result:{patients_in_practices_winding_down:R(pool), of_whom_need_a_new_doctor:R(need), patients_a_new_clinic_captures_at_full_ramp:R(cap),
+      nurse_practitioners_needed_at_full_ramp:Math.round(10*cap/A.patients_per_nurse_practitioner)/10, ramp:yrs,
+      medicare_only_floor:{note:"the same two percentages applied to the real Medicare count instead of the 1,200 estimate", patients:R(c.patients*A.percent_of_those_patients_who_will_need_a_new_doctor/100*A.percent_of_them_a_new_clinic_captures/100)}},
+    how_to_read:"The five assumptions are illustrative round starting points, not data: I hold no measured share of patients who switch, no capture rates and no panel sizes. Say so in one line, list the assumptions used, and offer to rerun with the person's own numbers. The ramp is a straight line to the full share. Patients in practices winding down uses the site's estimate of patients per doctor; the Medicare-only floor uses the real CMS count and leaves out every non-Medicare patient."};
+}
+
 /* ---------- file exports ---------- */
 async function chatDoctorsTable(a){
   const r=await chatDoctorRows(a), y=chatYears();
@@ -1285,11 +1554,14 @@ function chatSaveBlob(text, name){
 const CHAT_RUN={search_states:chatSearchStates, get_state:chatState, search_counties:chatSearchCounties, get_county:chatCounty,
   search_doctors:chatSearchDoctors, get_doctor:chatDoctor, list_insurers:chatInsurers, get_insurer:chatInsurer, get_dataset_overview:chatOverview,
   make_doctors_file:a=>chatMakeFile("make_doctors_file",a), make_counties_file:a=>chatMakeFile("make_counties_file",a),
-  make_insurer_exposure_file:a=>chatMakeFile("make_insurer_exposure_file",a)};
+  make_insurer_exposure_file:a=>chatMakeFile("make_insurer_exposure_file",a),
+  get_market_patterns:chatPatterns, calculate:chatCalc, model_clinic_in_county:chatClinicModel};
+const CHAT_BIG_RESULT={get_market_patterns:70000};   // the whole-dataset digest is the one deliberately large result
 const CHAT_STEP_LABEL={search_states:"Comparing states", get_state:"Opening a state", search_counties:"Searching counties", get_county:"Opening a county",
   search_doctors:"Searching solo doctors", get_doctor:"Opening a doctor's record", list_insurers:"Reading insurer enrollment", get_insurer:"Opening an insurer",
   get_dataset_overview:"Checking how the data is built", make_doctors_file:"Building a doctor list", make_counties_file:"Building a county list",
-  make_insurer_exposure_file:"Building an insurer exposure list"};
+  make_insurer_exposure_file:"Building an insurer exposure list", get_market_patterns:"Scanning the whole dataset for patterns",
+  calculate:"Doing the arithmetic", model_clinic_in_county:"Running the clinic model"};
 
 // Runs one lookup the model asked for. Returns the tool_result block to send back.
 async function chatRunTool(block){
@@ -1302,7 +1574,7 @@ async function chatRunTool(block){
   try{ result=await CHAT_RUN[block.name](block.input||{}); }
   catch(e){ return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"The lookup failed: "+(e&&e.message||e)}; }
   const text=JSON.stringify(result);
-  if(text.length>CHAT_RESULT_CAP){
+  if(text.length>(CHAT_BIG_RESULT[block.name]||CHAT_RESULT_CAP)){
     return {type:"tool_result", tool_use_id:block.id, is_error:true,
       content:"The result was too large to send ("+text.length+" characters). Ask for fewer rows with a smaller limit, add filters, or build a file instead."};
   }
@@ -1356,21 +1628,30 @@ function chatMarkdown(src){
 }
 // Turn record names that came back from a lookup into links that open the record.
 function chatLinkOrgs(el){
-  if(!chatOrgIds.size) return;
-  const names=[...chatOrgIds.keys()].sort((a,b)=>b.length-a.length);
+  // State names always link, whether or not a lookup returned them; they open the state card.
+  const states=new Map(SUMMARY.state_list.map(k=>[SUMMARY.states[k].name,"s|"+k]));
+  const names=[...new Set([...chatOrgIds.keys(),...states.keys()])].sort((a,b)=>b.length-a.length), letter=/[A-Za-z0-9À-ÿ]/;
+  const placeAfter=/^ (County|Parish|Borough|Municipio|Census Area|City|city|Beach|Planning|Avenue|Ave|Street|St|Road|Rd|Blvd|Boulevard)\b/;
   const walker=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes=[];
   while(walker.nextNode()){ const t=walker.currentNode; if(!t.parentElement.closest("a,code,.chat-org,button")) nodes.push(t); }
   nodes.forEach(node=>{
-    let rest=node.nodeValue, frag=null;
+    let rest=node.nodeValue, frag=null, prev="";
     for(;;){
       let at=-1, hit=null;
-      for(const nm of names){ const p=rest.indexOf(nm); if(p>=0 && (at<0||p<at)){ at=p; hit=nm; } }
+      for(const nm of names){
+        let p=rest.indexOf(nm);
+        // whole names only: "Iowa" must not light up inside a longer word, and a state
+        // name that is really part of a county or street name is left alone
+        while(p>=0 && (letter.test(p?rest[p-1]:prev) || letter.test(rest[p+nm.length]||"") || (!chatOrgIds.has(nm)&&placeAfter.test(rest.slice(p+nm.length))))) p=rest.indexOf(nm,p+1);
+        if(p>=0 && (at<0||p<at)){ at=p; hit=nm; }
+      }
       if(at<0) break;
       frag=frag||document.createDocumentFragment();
       if(at) frag.appendChild(document.createTextNode(rest.slice(0,at)));
-      const s=document.createElement("span"); s.className="chat-org"; s.dataset.rec=chatOrgIds.get(hit);
-      s.title="Open this on the map"; s.textContent=hit; frag.appendChild(s);
-      rest=rest.slice(at+hit.length);
+      const id=chatOrgIds.get(hit)||states.get(hit);
+      const s=document.createElement("span"); s.className="chat-org"; s.dataset.rec=id;
+      s.title=id[0]==="s"?"Open this state on the map":"Open this on the map"; s.textContent=hit; frag.appendChild(s);
+      prev=hit.slice(-1); rest=rest.slice(at+hit.length);
     }
     if(frag){ if(rest) frag.appendChild(document.createTextNode(rest)); node.parentNode.replaceChild(frag,node); }
   });
@@ -1452,15 +1733,18 @@ function chatFinish(turn, t){
 }
 
 /* ---------- welcome, starters and context chips ---------- */
-// Three opening questions, each on something Corner cannot see in its own systems:
-// one ranking, one list, one export.
+// Five opening questions: an overview, the two decisions the tool serves, a comparison and an export.
 function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
+    ["What stands out in "+s+"?","The big picture: where solo doctors are winding down, how thin supply is and who insures the members",
+     "What stands out in "+s+"? Give me the big picture: where solo doctors age 66+ are winding down, how that sits against local supply, which insurers have members there, and the two or three distinct cases the data supports."],
     ["Where should we open a clinic?","Counties in "+s+" where older solo doctors are winding down and few other doctors are nearby",
-     "Where should we open a clinic in "+s+"? Rank the counties where solo doctors age 66+ are winding down and few other doctors are nearby. For each county show the doctors winding down, the Medicare patients with those doctors, the primary-care doctors per 10k residents and how many of the winding-down doctors have thin local supply. Then say which county you would start with and why."],
+     "Where should we open a clinic in "+s+"? Rank the counties where solo doctors age 66+ are winding down and few other doctors are nearby. For each county show the doctors winding down, the Medicare patients with those doctors, the primary-care doctors per 10k residents and how many of the winding-down doctors have thin local supply. Then say which county you would start with and why, and what would change that."],
     ["Which insurer should we pitch?","Insurers with the most members living in those "+s+" counties, with the evidence",
      "Which insurer should we pitch in "+s+", and with what evidence? List the Medicare Advantage insurers with the most members living in counties where solo doctors are winding down, with their members in the state, their members in those counties and their most exposed county. Then give the evidence for pitching the top one: the counties, the doctors winding down there and the Medicare patients with them."],
+    ["How does "+s+" compare?",s+" set against the other states on the same facts",
+     "How does "+s+" compare with the other states? Show its rank and the median state for solo doctors winding down, the share winding down, Medicare patients with those doctors and PCPs per 10k residents, then say what separates it from the states just above and below it."],
     ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
      "Make me a spreadsheet of every solo doctor in "+s+" who is winding down and has thin local supply, with the practice address, phone and the change in Medicare patients."]
   ];
@@ -1469,21 +1753,26 @@ function chatStarters(){
 // data can answer it for that record. {n} = its name, {s} = its state, {c} = its county.
 const CHAT_ABOUT={
   county:[
-    ["Site read",()=>true,"Give me a site read for {n}, {s}: solo doctors winding down, Medicare patients with those doctors, local primary-care supply, and the ZIP codes where two or more are winding down at once."],
+    ["Should we open here?",()=>true,"Should we open a clinic in {n}, {s}? Give the case for, the case against and what would tip it, each tied to a number set beside the state figure, then say which way the facts lean."],
+    ["Run the numbers",r=>r.winding_down>0,"Run the numbers for a clinic in {n}, {s}: how many patients could a new clinic pick up and how many nurse practitioners would that need? Show the assumptions you used."],
     ["Doctors",r=>r.winding_down>0,"List the solo doctors winding down in {n}, {s}, with their city, the change in Medicare patients and how many PCPs are within 4 miles."],
-    ["Insurer exposure",r=>r.insurers.length>0,"Which Medicare Advantage insurers have the most members in {n}, {s}? Give their members there and their share of the county."],
-    ["Payer pitch",r=>r.winding_down>0&&r.insurers.length>0,"What are the three points to make to the largest insurer in {n}, {s}? Use only figures you hold for this county."],
+    ["Payer pitch",r=>r.winding_down>0&&r.insurers.length>0,"Which insurer should we pitch about {n}, {s}, and what are the three points to make? Use only figures you hold for this county."],
     ["Export doctors",r=>r.at_risk>0,"Make me a spreadsheet of every solo doctor age 66+ in {n}, {s}."]],
   doctor:[
     ["Summary",()=>true,"Summarise what you hold on {n} (NPI {id}) in {s}: the practice, the change in Medicare patients against the local market, and nearby supply."],
     ["Why flagged",p=>p.benes_pct_change!=null||p.decline_band==="stopped","Why is {n} (NPI {id}) in {s} shown as \"{band}\"? Give the figures and what else could explain them."],
-    ["Nearby doctors",p=>{ const c=D.counties.find(x=>x.name===p.county); return !!c&&c.doctors.some(x=>x.is_winddown&&x!==p); },"Which other solo doctors are winding down in {c}, {s}, besides {n}?"],
-    ["County read",p=>!!p.county,"What does {c}, {s} look like for a new clinic: solo doctors winding down, local supply and insurers?"]],
+    ["What it means for a clinic",p=>!!p.county,"What does the record for {n} (NPI {id}) mean for a clinic in {c}, {s}? Set this practice beside the other solo doctors winding down there and the local supply."],
+    ["County read",p=>!!p.county,"Should we open a clinic in {c}, {s}? Give the case for, the case against and which way the facts lean."]],
   insurer:[
-    ["Pitch",i=>i.tps.length>0,"What are the points to make to {n} in {s}? Use its members, its most exposed counties and the solo doctors winding down there."],
+    ["Pitch",i=>i.counties.length>0,"Build the case for pitching {n} in {s}: its members, its most exposed counties, the solo doctors winding down there, and why that matters to an insurer. Then say what weakens the case."],
     ["Exposed counties",i=>i.counties.length>0,"List the most exposed counties for {n} in {s}, with its members, its share of each county's Medicare Advantage members and the solo doctors winding down."],
-    ["Doctors behind it",i=>i.counties.length>0&&i.counties[0].winddown>0,"Which solo doctors are winding down in the most exposed county for {n} in {s}?"],
-    ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]]
+    ["Versus other insurers",()=>true,"How does {n} compare with the other insurers in {s} on members living in counties where solo doctors are winding down? Say which is the stronger first pitch and why."],
+    ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]],
+  state:[
+    ["Big picture",()=>true,"What stands out in {n}? Give me the big picture and the two or three distinct cases the data supports."],
+    ["Where to open",()=>true,"Where should we open a clinic in {n}? Give a shortlist of counties with the numbers that put each there and the main drawback of each."],
+    ["Which insurer",()=>true,"Which insurer should we pitch in {n}, and with what evidence?"],
+    ["Compare",()=>true,"How does {n} compare with the other states on solo doctors winding down, the share winding down and PCPs per 10k residents?"]]
 };
 function chatFill(q, r){
   return q.replace(/\{n\}/g,r.name).replace(/\{s\}/g,SUMMARY.states[r._st].name).replace(/\{c\}/g,r.county||"").replace(/\{id\}/g,r.npi||"").replace(/\{band\}/g,r.band_label||"");
@@ -1505,7 +1794,13 @@ function chatWelcome(){
   chatLogEl().innerHTML="";
   const n=SUMMARY.national||{};
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
-    '<div class="chat-sub">'+(n.vulnerable_total||0).toLocaleString()+' solo doctors age 66+ in '+(n.states_covered||"")+' states: Medicare patient trends, local supply and insurer membership by county. Open a county, doctor or insurer to ask about it directly.</div>');
+    '<div class="chat-sub">I hold '+(n.vulnerable_total||0).toLocaleString()+' solo doctors age 66+ in '+(n.states_covered||"")+' states, '+(n.winddown_total||0).toLocaleString()+' of them winding down. Ask where to open, whom to pitch, or what the numbers add up to.</div>');
+  const lab1=document.createElement("div"); lab1.className="chat-lab"; lab1.textContent="New here?"; d.appendChild(lab1);
+  const pills=document.createElement("div"); pills.className="chat-pills";
+  [["What is this tool?","about"],["How do I use it?","howto"],["Where does the data come from?","sources"]].forEach(([t,k])=>{
+    const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
+  d.appendChild(pills);
+  const lab2=document.createElement("div"); lab2.className="chat-lab"; lab2.textContent="Explore the market"; d.appendChild(lab2);
   const chips=document.createElement("div"); chips.className="chat-starters";
   chatStarters().forEach(([title,sub,q])=>{
     const b=document.createElement("button"); b.type="button";
@@ -1552,13 +1847,80 @@ function chatMdSources(){
   return "Every figure comes from these public files.\n\n"+
     chatMdTable(["Source","As of","Links"],(SUMMARY.sources||[]).map(s=>[s.name,s.modified||"—",[s.landing?"[page]("+s.landing+")":"",s.url?"[file]("+s.url+")":""].filter(Boolean).join(" · ")]))+
     "\n\n- **Solo doctors age 66+:** "+(m.vulnerable||"")+"\n- **Winding down:** "+(m.winddown||"")+"\n- **Thin local supply:** "+(m.thin_supply||"")+"\n- **Shortage line:** "+(m.shortage_county||"")+
+    (m.county_assignment?"\n- **Counties:** "+m.county_assignment:"")+
     "\n\nPatient counts are fee-for-service Medicare only, and age is estimated from graduation year. Verify before outreach.";
+}
+function chatMdAbout(){
+  const n=SUMMARY.national||{}, y=chatYears(), s=D.sum, top=D.counties.filter(c=>c.at_risk>0).sort(SORTS.counties.wd).slice(0,3);
+  top.forEach(chatSeen); chatSeenState(D.state);
+  return "Open Territory shows where older solo primary-care doctors are losing Medicare patients, so Corner Health can decide **where to open a clinic** and **which insurer to pitch**.\n\n"+
+    chatMdTable(["What it shows","What it means","Where to see it"],[
+      ["Solo doctors winding down","Solo doctors age 66+ with 20% or more fewer Medicare patients from "+y.by+" to "+y.ly+", or who stopped billing","Rank by, first choice; the dots on the map"],
+      ["Medicare patients with those doctors","People likely to need a new primary-care home","Rank by, second choice"],
+      ["Primary-care doctors per 10k residents","How much other supply a county has; 2.9 is the federal shortage line","Rank by, third choice; the county shading"],
+      ["Other doctors within 4 miles","How much supply sits around one practice","Rank by, under Doctors"],
+      ["Insurer members where doctors are winding down","Whose members are affected, by county","Rank by, under Insurers"]])+
+    "\n\nAcross "+n.states_covered+" states I hold "+fmt(n.vulnerable_total)+" solo doctors age 66+, of whom "+fmt(n.winddown_total)+" are winding down. In "+D.name+": "+fmt(s.winddown)+" of "+fmt(s.vulnerable)+
+    (top.length?", most of them in "+top.map(c=>c.name+" ("+c.winding_down+")").join(", "):"")+".\n\nAsk me where to open, whom to pitch, or to run the numbers for a county.";
+}
+function chatMdHowTo(){
+  return "1. **Pick a state** at the top left. The map and the list follow it.\n"+
+    "2. **Pick what to rank by.** The list, the map colours and the legend all change to that one fact.\n"+
+    "3. **Click a row or a place on the map** to open its record: the figures, the doctors or counties behind them, and buttons to ask about it.\n"+
+    "4. **Ask here in plain words.** I know which state, ranking and record are on your screen, so \"should we open here?\" works. Press the microphone to speak a question.\n"+
+    "5. **Names in my answers are links.** Click a county, doctor, insurer or state to open it on the map.\n"+
+    "6. **Take it with you.** Any table has a download button, and I can build a spreadsheet of any list.\n\n"+
+    "Good first questions: where should we open a clinic, which insurer should we pitch, what stands out in this state.";
+}
+// The whole list as ranked on the left, with a spreadsheet of every row.
+function chatMdRanking(){
+  const v=view(), rows=v.rows(D).slice().sort(v.sort), show=rows.slice(0,40), y=chatYears();
+  show.forEach(chatSeen); chatSeenState(D.state);
+  let head, body;
+  if(v.kind==="counties"){ head=["#","County","Solo doctors winding down","Solo doctors age 66+","Medicare patients with those doctors","PCPs per 10k residents","Residents"];
+    body=show.map((c,i)=>[i+1,c.name,c.winding_down,c.at_risk,fmt(c.patients),c.per10k,fmt(c.residents)]); }
+  else if(v.kind==="doctors"){ head=["#","Doctor","City","County","Medicare patients "+y.by,"Medicare patients "+y.ly,"Change","PCPs within 4 miles"];
+    body=show.map((p,i)=>[i+1,p.name,titlecase(p.city),p.county,fmt(p.benes_base),fmt(p.benes_latest),p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change),fmt(p.nearby_active_pcps)]); }
+  else { head=["#","Insurer","Members in "+D.name,"Members in counties with doctors winding down","Largest such county"];
+    body=show.map((r,i)=>[i+1,r.name,fmt(r.members),fmt(r.exposed),r.counties.length?r.counties[0].county:"—"]); }
+  if(!rows.length) return "Nothing is listed for "+D.name+" on this ranking.";
+  return D.name+", ranked by "+v.title.toLowerCase()+": "+fmt(rows.length)+" "+KIND[v.kind][rows.length===1?0:1]+"."+(rows.length>show.length?" Showing the first "+show.length+"; the spreadsheet below has every row.":"")+"\n\n"+chatMdTable(head,body);
+}
+function chatRankingFiles(){
+  const v=view(), st=D.state.toLowerCase();
+  if(v.kind==="counties") return [{name:"counties-"+st+".csv", tool:"make_counties_file", input:{state:D.state}}];
+  if(v.kind==="doctors") return [{name:"solo-doctors-"+st+".csv", tool:"make_doctors_file", input:VIEW==="d_near"?{state:D.state,status:"winding_down"}:{state:D.state}}];
+  return [{name:"insurer-exposure-"+st+".csv", tool:"make_insurer_exposure_file", input:{state:D.state}}];
+}
+const chatMiles=(a,b)=>{ const p=Math.PI/180, x=0.5-Math.cos((b[0]-a[0])*p)/2+Math.cos(a[0]*p)*Math.cos(b[0]*p)*(1-Math.cos((b[1]-a[1])*p))/2; return 7917.5*Math.asin(Math.sqrt(x)); };
+// What sits around the open record: neighbouring counties, or other solo doctors close by.
+function chatMdNearby(r){
+  if(r._type==="doctor"){
+    const near=D.doctors.filter(p=>p!==r).map(p=>[p,chatMiles(r._ll,p._ll)]).filter(x=>x[1]<=5).sort((a,b)=>a[1]-b[1]), show=near.slice(0,25);
+    show.forEach(x=>chatSeen(x[0]));
+    return "Within 4 miles of "+r.name+" there are "+fmt(r.nearby_active_pcps)+" active PCPs"+(r.catchment_population?" and about "+fmt(r.catchment_population)+" residents":"")+". "+
+      (near.length?"I hold "+plu(near.length,"other solo doctor")+" age 66+ within 5 miles, "+near.filter(x=>x[0].is_winddown).length+" of them winding down."+(near.length>show.length?" Showing the nearest "+show.length+".":"")+"\n\n"+
+        chatMdTable(["Doctor","City","Miles away","Status","Change in Medicare patients"],show.map(([p,m])=>[p.name,titlecase(p.city),m.toFixed(1),p.band_label||"No Medicare data",p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change)]))
+        :"I hold no other solo doctor age 66+ within 5 miles.");
+  }
+  const cen=new Map(); ctyLayer.eachLayer(l=>{ const c=l.getBounds().getCenter(); cen.set(l.feature.properties.GEOID,[c.lat,c.lng]); });
+  const me=cen.get(r.fips); if(!me) return "I cannot place "+r.name+" on the map.";
+  const near=D.counties.filter(c=>c!==r&&cen.has(c.fips)).map(c=>[c,chatMiles(me,cen.get(c.fips))]).sort((a,b)=>a[1]-b[1]).slice(0,8);
+  near.forEach(x=>chatSeen(x[0])); chatSeen(r);
+  return "The eight counties in "+D.name+" closest to "+r.name+", centre to centre. "+r.name+" itself: "+r.winding_down+" of "+r.at_risk+" solo doctors age 66+ winding down, "+(r.per10k??"—")+" PCPs per 10k residents.\n\n"+
+    chatMdTable(["County","Miles away","Solo doctors winding down","Solo doctors age 66+","Medicare patients with those doctors","PCPs per 10k residents"],
+      near.map(([c,m])=>[c.name,Math.round(m),c.winding_down,c.at_risk,fmt(c.patients),c.per10k]))+
+    "\n\nCounties in neighbouring states are not included.";
 }
 const CHAT_INSTANT={
   county_doctors:{q:r=>r.name+", "+r._st+": solo doctors", step:"From the doctor list", md:chatMdCountyDoctors},
   county_insurers:{q:r=>r.name+", "+r._st+": insurers", step:"From Medicare Advantage enrollment", md:chatMdCountyInsurers},
   insurer_counties:{q:r=>r.name+" in "+SUMMARY.states[r._st].name+": most exposed counties", step:"From Medicare Advantage enrollment", md:chatMdInsurerCounties},
-  sources:{q:()=>"Sources and data dates", step:"From the source list", md:chatMdSources}
+  nearby:{q:r=>"What is near "+r.name+", "+r._st+"?", step:"From the map", md:chatMdNearby},
+  ranking:{q:()=>D.name+": full ranking by "+view().title.toLowerCase(), step:"From the list on the left", md:chatMdRanking, files:chatRankingFiles},
+  about:{q:()=>"What is this tool?", step:"From the site", md:chatMdAbout},
+  howto:{q:()=>"How do I use it?", step:"From the site", md:chatMdHowTo},
+  sources:{q:()=>"Where does the data come from?", step:"From the source list", md:chatMdSources}
 };
 function chatInstant(kind, r){
   const K=CHAT_INSTANT[kind]; if(!K) return;
@@ -1569,6 +1931,7 @@ function chatInstant(kind, r){
   const conv=chatConv;
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   if(r) chatSeen(r);
+  if(!D) return;
   const q=K.q(r), a=K.md(r), l=chatLogEl();
   const top=x=>{ l.scrollTop+=x.getBoundingClientRect().top-l.getBoundingClientRect().top-8; };
   // Asked already in this conversation and nothing changed: show that answer again.
@@ -1578,10 +1941,12 @@ function chatInstant(kind, r){
   const turn=chatAdd("chat-turn");
   const s=document.createElement("div"); s.className="chat-step"; s.textContent=K.step; turn.appendChild(s);
   const b=document.createElement("div"); b.className="chat-msg bot"; b.innerHTML=chatMarkdown(a); turn.appendChild(b);
-  const t={q, a, steps:[K.step], files:[]};
+  const files=K.files?K.files(r).map(f=>Object.assign({rows:0},f)):[];
+  const t={q, a, steps:[K.step], files};
   conv.turns.push(t); if(!conv.title) conv.title=q;
   chatMessages.push({role:"user",content:q},{role:"assistant",content:a});
-  chatFinish(turn,t); chatSaveConv(); chatPaintTitle();
+  const fin=()=>{ chatFinish(turn,t); chatSaveConv(); chatPaintTitle(); top(qEl); };
+  if(files.length) Promise.all(files.map(async f=>{ try{ f.rows=(await CHAT_FILE_BUILD[f.tool](f.input)).body.length; }catch(e){} })).then(fin); else fin();
   top(qEl);                                             // show the answer from its first line, not its last
 }
 
@@ -1687,7 +2052,7 @@ async function chatAsk(text){
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   chatAdd("chat-msg user").textContent=text;
   const turnStart=chatMessages.length;
-  chatMessages.push({role:"user", content:text+chatScreenNote()});
+  chatMessages.push({role:"user", content:chatScreenNote()+text});
   chatSetBusy(true);
   const turn=chatAdd("chat-turn");
   const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
@@ -1705,7 +2070,7 @@ async function chatAsk(text){
   // and only answers pages served from an address on its list.
   const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
     defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
-  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemPrompt(), tools:CHAT_TOOLS,
+  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemFor(conv), tools:CHAT_TOOLS,
     cache_control:{type:"ephemeral"}, messages:chatMessages};
   let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
   const full=()=>(done&&shown?done+"\n\n":done)+shown;
@@ -1773,6 +2138,30 @@ async function chatAsk(text){
   }
 }
 
+/* ---------- voice input: the browser's own speech recognition, nothing stored ---------- */
+function chatMicInit(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition, btn=document.getElementById("chatMic"), box=document.getElementById("chatInput");
+  if(!SR||!btn||!box) return;
+  btn.hidden=false;
+  const IDLE="Ask the data anything…", LISTEN="Listening… speak your question, then press send";
+  let rec=null, base="";
+  const grow=()=>box.dispatchEvent(new Event("input"));
+  const stop=()=>{ if(rec){ try{ rec.stop(); }catch(e){} } };
+  const done=()=>{ rec=null; btn.classList.remove("on"); btn.title="Speak your question"; box.placeholder=IDLE; };
+  btn.onclick=()=>{
+    if(rec){ stop(); return; }
+    rec=new SR(); rec.lang=navigator.language||"en-US"; rec.interimResults=true; rec.continuous=true;
+    base=box.value.trim(); if(base) base+=" ";
+    rec.onresult=e=>{ let t=""; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript; box.value=base+t.replace(/\s+/g," ").trimStart(); grow(); };
+    rec.onerror=e=>{ const m={"not-allowed":"Microphone access was blocked. Allow it for this site in the browser's address bar, then try again.","service-not-allowed":"Speech input is switched off in this browser.","audio-capture":"No microphone was found.","network":"Speech recognition could not reach its service. Check the connection and try again."}[e.error];
+      if(m){ box.placeholder=m; setTimeout(()=>{ if(!rec) box.placeholder=IDLE; },6000); } };
+    rec.onend=()=>{ const keep=box.placeholder; done(); if(keep&&keep!==LISTEN) box.placeholder=keep; box.focus(); };
+    try{ rec.start(); btn.classList.add("on"); btn.title="Stop listening"; box.placeholder=LISTEN; }
+    catch(e){ done(); }
+  };
+  document.getElementById("chatForm").addEventListener("submit",stop);
+}
+
 /* ---------- size: drag the left edge, or use the large view ---------- */
 function chatApplySize(){
   const p=document.getElementById("chatPanel"), s=LS.get("chatSize",null);
@@ -1819,6 +2208,7 @@ function initChat(){
     if(chatBusy){ if(chatStream){ try{ chatStream.abort(); }catch(x){} } return; }
     const t=el("chatInput"), v=t.value; t.value=""; t.style.height=""; chatAsk(v);
   };
+  chatMicInit();
   el("chatInput").addEventListener("keydown",e=>{
     if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); el("chatForm").requestSubmit(); }
   });
