@@ -123,8 +123,18 @@ ZCTA_COUNTY_XWALK_URL = (
     "https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/"
     "tab20_zcta520_county20_natl.txt"
 )
-CENSUS_GEOCODER_URL = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
+# 2010 relationship file: the only keyless Census file that says how a ZIP
+# area's RESIDENTS (not land) split between counties.
+ZCTA_COUNTY_REL10_URL = (
+    "https://www2.census.gov/geo/docs/maps-data/data/rel/zcta_county_rel_10.txt"
+)
+# County codes that changed between the 2010 and 2020 files.
+COUNTY_FIPS_RENAMED = {"46113": "46102", "02270": "02158", "51515": "51019"}
+# The "geographies" endpoint returns the county of each matched address.
+CENSUS_GEOCODER_URL = "https://geocoding.geo.census.gov/geocoder/geographies/addressbatch"
+CENSUS_GEOCODER_COORD_URL = "https://geocoding.geo.census.gov/geocoder/geographies/coordinates"
 CENSUS_GEOCODER_BENCHMARK = "Public_AR_Current"
+CENSUS_GEOCODER_VINTAGE = "Current_Current"
 
 # TIGERweb generalized boundaries (fetched at build time, bundled as geojson)
 TIGER_STATE = ("https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/"

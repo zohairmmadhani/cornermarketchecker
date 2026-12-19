@@ -109,6 +109,15 @@ each with a direct download link to the authoritative file).
 | U.S. Census **ACS 5-yr B01003** | population denominators by ZIP | 2022 |
 | U.S. Census **Gazetteer / ZCTA↔County / TIGERweb** | centroids, county roll-ups, boundaries | 2023 / 2020 |
 
+**How doctors and residents are assigned to counties.** Each solo doctor is placed in the
+county the Census geocoder returns for the practice street address (the ZIP code's main county
+when the address is not matched). County residents are the ACS county figure. Active PCPs are
+only known by ZIP code, so a ZIP code that crosses a county line is split between its counties
+by where its residents live (2010 Census relationship file; land area where that has no
+residents). Connecticut uses its 9 planning regions, which replaced its 8 counties in 2022.
+A county showing 0 active PCPs has none listed in a ZIP code that is mostly inside it.
+
+
 All sources are public and keyless (the Census data API now requires a key, so
 the pipeline uses the keyless Summary File and relationship files instead).
 
