@@ -1010,10 +1010,18 @@ How to answer. The person wants to leave with what they need without opening any
 - End with one short line offering the most useful next step, only if there is an obvious one.
 - Never mention the lookups by name (no "get_county", no "search_doctors"). Offer the next step in plain words, such as "I can list the doctors behind that county".
 - Some earlier answers in this conversation (a county's doctors or insurers, an insurer's counties, the sources) were written by the page straight from my data. Treat them as lookup results.
-- Keep the words outside tables short: a busy reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary.`;
+- Keep the words outside tables short: a busy reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary.
+- Each question ends with a line in square brackets that starts "On screen:". The page writes it, not the person: it names the state on the map, what the list is ranked by and any record that is open. When a question names no place, answer for that state (and for the open record, when the question is plainly about it), look that state up, and say in the opening words which state the answer covers. For a broad question such as "help me understand the data", give the picture for that state first, then one line of national context. If the person names another place or asks about every state, follow that instead. Never mention or quote the bracketed line.`;
 }
 
 /* ---------- lookups (run in the page) ---------- */
+// What is on the map when a question is asked, so an answer can be scoped to it.
+function chatScreenNote(){
+  if(!D) return "";
+  const v=view(), parts=["state "+D.name+" ("+D.state+")", "list ranked by "+v.title+" ("+KIND[v.kind][1]+")"];
+  if(OPEN) parts.push("open record: "+OPEN.name+" ("+OPEN._type+(OPEN._type!=="insurer"&&OPEN.county?", "+OPEN.county:"")+", "+OPEN._st+")");
+  return "\n\n[On screen: "+parts.join("; ")+"]";
+}
 function chatValidate(schema, v, path){
   path=path||"input";
   if(schema.type==="object"){
@@ -1679,7 +1687,7 @@ async function chatAsk(text){
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   chatAdd("chat-msg user").textContent=text;
   const turnStart=chatMessages.length;
-  chatMessages.push({role:"user", content:text});
+  chatMessages.push({role:"user", content:text+chatScreenNote()});
   chatSetBusy(true);
   const turn=chatAdd("chat-turn");
   const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
