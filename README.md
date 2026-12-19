@@ -114,6 +114,30 @@ the pipeline uses the keyless Summary File and relationship files instead).
 
 ---
 
+## The app (layout and "Ask the data" chat)
+
+- **Left list** — pick a state and which doctors to show, then three tabs
+  (Counties / Doctors / Insurers), each ranked and searchable. Clicking a row
+  opens its record beside the list; the list folds to a narrow ribbon.
+- **Record** — headline numbers, numbered "where to act" cards, and an
+  "Ask about this …" button that points the chat at that record.
+- **Ask the data** (right-hand panel) — plain-English questions answered from
+  the data loaded in the page. The model never sees the whole dataset: it calls
+  small lookups that run in the browser (`search_counties`, `get_doctor`,
+  `make_doctors_file`, …) and writes the answer from what they return.
+  Conversations are saved in the browser only.
+
+The chat talks to a **shared relay** (a Cloudflare Worker,
+`br-demand-mapper-chat.zohairmmadhani.workers.dev`) that holds the API key and
+logs questions under the label `corner-market-checker`. There is no key in this
+repo or in the page, and none should ever be added. The relay only accepts
+requests from the published site (`zohairmmadhani.github.io`), so the chat does
+not work from `localhost` or from the offline single-file copy (where it is
+hidden). `web/vendor/anthropic-sdk.js` is the official Anthropic SDK browser
+bundle, loaded on the first question.
+
+---
+
 ## How to run
 
 ```bash
@@ -133,7 +157,7 @@ Steps (each runnable on its own from `pipeline/`):
 | `step3_geocode.py` | `geocodes.parquet` (Census batch geocoder, ~90% exact) |
 | `fetch_boundaries.py` | national state + county GeoJSON |
 | `step4_build.py` | per-state files, county need, talking points, targets, `summary.json` |
-| `build_map.py` | `web/index.html` (inlines Leaflet CSS) |
+| `build_map.py` | `web/index.html` (inlines Leaflet CSS) — re-run after every edit to `web/app.html` |
 
 Scope, thresholds and the FPA state list live in `pipeline/config.py`.
 
@@ -185,6 +209,6 @@ Scope, thresholds and the FPA state list live in `pipeline/config.py`.
 pipeline/     catalog, config, step1-4, fetch_boundaries, build_map, run_all, adapters
 data/raw/     cached source pulls (gitignored; reproducible)
 data/geo/     intermediate national boundaries (gitignored)
-web/          app.html (source) -> index.html (built), vendor/leaflet, data/
+web/          app.html (source) -> index.html (built), vendor/ (leaflet, anthropic-sdk), data/
 web/data/     summary.json, us_states.geojson, states/<ST>.json, export CSV
 ```

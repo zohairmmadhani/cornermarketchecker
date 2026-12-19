@@ -1,384 +1,502 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Open Territory</title>
 <style>
 /* Leaflet 1.9.4 */
 .leaflet-image-layer,.leaflet-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane,.leaflet-pane>canvas,.leaflet-pane>svg,.leaflet-tile,.leaflet-tile-container,.leaflet-zoom-box{position:absolute;left:0;top:0}.leaflet-container{overflow:hidden}.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-tile{-webkit-user-select:none;-moz-user-select:none;user-select:none;-webkit-user-drag:none}.leaflet-tile::selection{background:0 0}.leaflet-safari .leaflet-tile{image-rendering:-webkit-optimize-contrast}.leaflet-safari .leaflet-tile-container{width:1600px;height:1600px;-webkit-transform-origin:0 0}.leaflet-marker-icon,.leaflet-marker-shadow{display:block}.leaflet-container .leaflet-overlay-pane svg{max-width:none!important;max-height:none!important}.leaflet-container .leaflet-marker-pane img,.leaflet-container .leaflet-shadow-pane img,.leaflet-container .leaflet-tile,.leaflet-container .leaflet-tile-pane img,.leaflet-container img.leaflet-image-layer{max-width:none!important;max-height:none!important;width:auto;padding:0}.leaflet-container img.leaflet-tile{mix-blend-mode:plus-lighter}.leaflet-container.leaflet-touch-zoom{-ms-touch-action:pan-x pan-y;touch-action:pan-x pan-y}.leaflet-container.leaflet-touch-drag{-ms-touch-action:pinch-zoom;touch-action:none;touch-action:pinch-zoom}.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom{-ms-touch-action:none;touch-action:none}.leaflet-container{-webkit-tap-highlight-color:transparent}.leaflet-container a{-webkit-tap-highlight-color:rgba(51,181,229,.4)}.leaflet-tile{filter:inherit;visibility:hidden}.leaflet-tile-loaded{visibility:inherit}.leaflet-zoom-box{width:0;height:0;-moz-box-sizing:border-box;box-sizing:border-box;z-index:800}.leaflet-overlay-pane svg{-moz-user-select:none}.leaflet-pane{z-index:400}.leaflet-tile-pane{z-index:200}.leaflet-overlay-pane{z-index:400}.leaflet-shadow-pane{z-index:500}.leaflet-marker-pane{z-index:600}.leaflet-tooltip-pane{z-index:650}.leaflet-popup-pane{z-index:700}.leaflet-map-pane canvas{z-index:100}.leaflet-map-pane svg{z-index:200}.leaflet-vml-shape{width:1px;height:1px}.lvml{behavior:url(#default#VML);display:inline-block;position:absolute}.leaflet-control{position:relative;z-index:800;pointer-events:visiblePainted;pointer-events:auto}.leaflet-bottom,.leaflet-top{position:absolute;z-index:1000;pointer-events:none}.leaflet-top{top:0}.leaflet-right{right:0}.leaflet-bottom{bottom:0}.leaflet-left{left:0}.leaflet-control{float:left;clear:both}.leaflet-right .leaflet-control{float:right}.leaflet-top .leaflet-control{margin-top:10px}.leaflet-bottom .leaflet-control{margin-bottom:10px}.leaflet-left .leaflet-control{margin-left:10px}.leaflet-right .leaflet-control{margin-right:10px}.leaflet-fade-anim .leaflet-popup{opacity:0;-webkit-transition:opacity .2s linear;-moz-transition:opacity .2s linear;transition:opacity .2s linear}.leaflet-fade-anim .leaflet-map-pane .leaflet-popup{opacity:1}.leaflet-zoom-animated{-webkit-transform-origin:0 0;-ms-transform-origin:0 0;transform-origin:0 0}svg.leaflet-zoom-animated{will-change:transform}.leaflet-zoom-anim .leaflet-zoom-animated{-webkit-transition:-webkit-transform .25s cubic-bezier(0,0,.25,1);-moz-transition:-moz-transform .25s cubic-bezier(0,0,.25,1);transition:transform .25s cubic-bezier(0,0,.25,1)}.leaflet-pan-anim .leaflet-tile,.leaflet-zoom-anim .leaflet-tile{-webkit-transition:none;-moz-transition:none;transition:none}.leaflet-zoom-anim .leaflet-zoom-hide{visibility:hidden}.leaflet-interactive{cursor:pointer}.leaflet-grab{cursor:-webkit-grab;cursor:-moz-grab;cursor:grab}.leaflet-crosshair,.leaflet-crosshair .leaflet-interactive{cursor:crosshair}.leaflet-control,.leaflet-popup-pane{cursor:auto}.leaflet-dragging .leaflet-grab,.leaflet-dragging .leaflet-grab .leaflet-interactive,.leaflet-dragging .leaflet-marker-draggable{cursor:move;cursor:-webkit-grabbing;cursor:-moz-grabbing;cursor:grabbing}.leaflet-image-layer,.leaflet-marker-icon,.leaflet-marker-shadow,.leaflet-pane>svg path,.leaflet-tile-container{pointer-events:none}.leaflet-image-layer.leaflet-interactive,.leaflet-marker-icon.leaflet-interactive,.leaflet-pane>svg path.leaflet-interactive,svg.leaflet-image-layer.leaflet-interactive path{pointer-events:visiblePainted;pointer-events:auto}.leaflet-container{background:#ddd;outline-offset:1px}.leaflet-container a{color:#0078a8}.leaflet-zoom-box{border:2px dotted #38f;background:rgba(255,255,255,.5)}.leaflet-container{font-family:"Helvetica Neue",Arial,Helvetica,sans-serif;font-size:12px;font-size:.75rem;line-height:1.5}.leaflet-bar{box-shadow:0 1px 5px rgba(0,0,0,.65);border-radius:4px}.leaflet-bar a{background-color:#fff;border-bottom:1px solid #ccc;width:26px;height:26px;line-height:26px;display:block;text-align:center;text-decoration:none;color:#000}.leaflet-bar a,.leaflet-control-layers-toggle{background-position:50% 50%;background-repeat:no-repeat;display:block}.leaflet-bar a:focus,.leaflet-bar a:hover{background-color:#f4f4f4}.leaflet-bar a:first-child{border-top-left-radius:4px;border-top-right-radius:4px}.leaflet-bar a:last-child{border-bottom-left-radius:4px;border-bottom-right-radius:4px;border-bottom:none}.leaflet-bar a.leaflet-disabled{cursor:default;background-color:#f4f4f4;color:#bbb}.leaflet-touch .leaflet-bar a{width:30px;height:30px;line-height:30px}.leaflet-touch .leaflet-bar a:first-child{border-top-left-radius:2px;border-top-right-radius:2px}.leaflet-touch .leaflet-bar a:last-child{border-bottom-left-radius:2px;border-bottom-right-radius:2px}.leaflet-control-zoom-in,.leaflet-control-zoom-out{font:bold 18px 'Lucida Console',Monaco,monospace;text-indent:1px}.leaflet-touch .leaflet-control-zoom-in,.leaflet-touch .leaflet-control-zoom-out{font-size:22px}.leaflet-control-layers{box-shadow:0 1px 5px rgba(0,0,0,.4);background:#fff;border-radius:5px}.leaflet-control-layers-toggle{background-image:url(images/layers.png);width:36px;height:36px}.leaflet-retina .leaflet-control-layers-toggle{background-image:url(images/layers-2x.png);background-size:26px 26px}.leaflet-touch .leaflet-control-layers-toggle{width:44px;height:44px}.leaflet-control-layers .leaflet-control-layers-list,.leaflet-control-layers-expanded .leaflet-control-layers-toggle{display:none}.leaflet-control-layers-expanded .leaflet-control-layers-list{display:block;position:relative}.leaflet-control-layers-expanded{padding:6px 10px 6px 6px;color:#333;background:#fff}.leaflet-control-layers-scrollbar{overflow-y:scroll;overflow-x:hidden;padding-right:5px}.leaflet-control-layers-selector{margin-top:2px;position:relative;top:1px}.leaflet-control-layers label{display:block;font-size:13px;font-size:1.08333em}.leaflet-control-layers-separator{height:0;border-top:1px solid #ddd;margin:5px -10px 5px -6px}.leaflet-default-icon-path{background-image:url(images/marker-icon.png)}.leaflet-container .leaflet-control-attribution{background:#fff;background:rgba(255,255,255,.8);margin:0}.leaflet-control-attribution,.leaflet-control-scale-line{padding:0 5px;color:#333;line-height:1.4}.leaflet-control-attribution a{text-decoration:none}.leaflet-control-attribution a:focus,.leaflet-control-attribution a:hover{text-decoration:underline}.leaflet-attribution-flag{display:inline!important;vertical-align:baseline!important;width:1em;height:.6669em}.leaflet-left .leaflet-control-scale{margin-left:5px}.leaflet-bottom .leaflet-control-scale{margin-bottom:5px}.leaflet-control-scale-line{border:2px solid #777;border-top:none;line-height:1.1;padding:2px 5px 1px;white-space:nowrap;-moz-box-sizing:border-box;box-sizing:border-box;background:rgba(255,255,255,.8);text-shadow:1px 1px #fff}.leaflet-control-scale-line:not(:first-child){border-top:2px solid #777;border-bottom:none;margin-top:-2px}.leaflet-control-scale-line:not(:first-child):not(:last-child){border-bottom:2px solid #777}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-attribution,.leaflet-touch .leaflet-control-layers{box-shadow:none}.leaflet-touch .leaflet-bar,.leaflet-touch .leaflet-control-layers{border:2px solid rgba(0,0,0,.2);background-clip:padding-box}.leaflet-popup{position:absolute;text-align:center;margin-bottom:20px}.leaflet-popup-content-wrapper{padding:1px;text-align:left;border-radius:12px}.leaflet-popup-content{margin:13px 24px 13px 20px;line-height:1.3;font-size:13px;font-size:1.08333em;min-height:1px}.leaflet-popup-content p{margin:17px 0;margin:1.3em 0}.leaflet-popup-tip-container{width:40px;height:20px;position:absolute;left:50%;margin-top:-1px;margin-left:-20px;overflow:hidden;pointer-events:none}.leaflet-popup-tip{width:17px;height:17px;padding:1px;margin:-10px auto 0;pointer-events:auto;-webkit-transform:rotate(45deg);-moz-transform:rotate(45deg);-ms-transform:rotate(45deg);transform:rotate(45deg)}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#fff;color:#333;box-shadow:0 3px 14px rgba(0,0,0,.4)}.leaflet-container a.leaflet-popup-close-button{position:absolute;top:0;right:0;border:none;text-align:center;width:24px;height:24px;font:16px/24px Tahoma,Verdana,sans-serif;color:#757575;text-decoration:none;background:0 0}.leaflet-container a.leaflet-popup-close-button:focus,.leaflet-container a.leaflet-popup-close-button:hover{color:#585858}.leaflet-popup-scrolled{overflow:auto}.leaflet-oldie .leaflet-popup-content-wrapper{-ms-zoom:1}.leaflet-oldie .leaflet-popup-tip{width:24px;margin:0 auto}.leaflet-oldie .leaflet-control-layers,.leaflet-oldie .leaflet-control-zoom,.leaflet-oldie .leaflet-popup-content-wrapper,.leaflet-oldie .leaflet-popup-tip{border:1px solid #999}.leaflet-div-icon{background:#fff;border:1px solid #666}.leaflet-tooltip{position:absolute;padding:6px;background-color:#fff;border:1px solid #fff;border-radius:3px;color:#222;white-space:nowrap;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;pointer-events:none;box-shadow:0 1px 3px rgba(0,0,0,.4)}.leaflet-tooltip.leaflet-interactive{cursor:pointer;pointer-events:auto}.leaflet-tooltip-bottom:before,.leaflet-tooltip-left:before,.leaflet-tooltip-right:before,.leaflet-tooltip-top:before{position:absolute;pointer-events:none;border:6px solid transparent;background:0 0;content:""}.leaflet-tooltip-bottom{margin-top:6px}.leaflet-tooltip-top{margin-top:-6px}.leaflet-tooltip-bottom:before,.leaflet-tooltip-top:before{left:50%;margin-left:-6px}.leaflet-tooltip-top:before{bottom:0;margin-bottom:-12px;border-top-color:#fff}.leaflet-tooltip-bottom:before{top:0;margin-top:-12px;margin-left:-6px;border-bottom-color:#fff}.leaflet-tooltip-left{margin-left:-6px}.leaflet-tooltip-right{margin-left:6px}.leaflet-tooltip-left:before,.leaflet-tooltip-right:before{top:50%;margin-top:-6px}.leaflet-tooltip-left:before{right:0;margin-right:-12px;border-left-color:#fff}.leaflet-tooltip-right:before{left:0;margin-left:-12px;border-right-color:#fff}@media print{.leaflet-control{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 
 /* ============================================================
-   Supply Cliff Radar — Corner Health GTM / payer intelligence
-   One state at a time: picker + that state's stats, payer
-   playbook, county need-ranking and expansion targets beside a
-   tile-free Leaflet data map (CSP blocks external tiles).
+   Open Territory — Corner Health GTM / payer intelligence
+   A full-page map with three floating panels: the ranked list on
+   the left, an open record attached to the list's right edge, and
+   the "Ask the data" chat on the right.
    ============================================================ */
 :root{
-  --bg:#eef2f4; --surface:#ffffff; --panel:#f7f9fb; --rail:#ffffff;
-  --fg:#0e1b23; --muted:#5a6b76; --faint:#8697a1; --line:#dde5ea;
+  --bg:#eef2f4; --surface:#ffffff; --panel:#f7f9fb;
+  --fg:#0e1b23; --muted:#4f606b; --faint:#6b7c87; --line:rgba(14,27,35,.12);
+  --fill:rgba(14,27,35,.045);
   --map-bg:#e4eaed; --county:#eef2f4; --county-line:#c6d2d9;
-  --accent:#0d9c89; --accent-ink:#0a7a6c; --accent-wash:rgba(13,156,137,.10);
-  --crit:#e24a3b; --crit-wash:rgba(226,74,59,.12);
-  --warn:#e2902f; --warn-wash:rgba(226,144,47,.14);
-  --cau:#d9b528; --cau-wash:rgba(217,181,40,.16);
-  --ok:#3c9a68; --ok-wash:rgba(60,154,104,.12);
+  --accent:#0d9c89; --accent-ink:#0a7a6c; --on-accent:#ffffff; --accent-wash:rgba(13,156,137,.10);
+  --crit:#d63a2b; --crit-wash:rgba(226,74,59,.12);
+  --warn:#c9741a; --warn-wash:rgba(226,144,47,.16);
+  --cau:#a98a09; --cau-wash:rgba(217,181,40,.18);
+  --ok:#2f8a59; --ok-wash:rgba(60,154,104,.12);
   --unknown:#93a4ae;
-  --shadow:0 6px 24px rgba(16,36,48,.14),0 1px 2px rgba(16,36,48,.10);
-  --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-  --display:"Space Grotesk",var(--font);
+  --shadow:0 8px 28px rgba(16,36,48,.16),0 1px 2px rgba(16,36,48,.10);
+  --font:Georgia,"Times New Roman",serif;
+  --hdrh:58px; --railw:384px; --leftw:398px; --rightw:0px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --bg:#0b1216; --surface:#121d24; --panel:#0f191f; --rail:#101a20;
-  --fg:#e7eef2; --muted:#93a6b1; --faint:#6a7e8a;
-  --line:#22313a; --map-bg:#0a1115; --county:#111c23; --county-line:#223742;
-  --accent:#1cc0ab; --accent-ink:#36d2bd; --accent-wash:rgba(28,192,171,.14);
+  --bg:#0b1216; --surface:#10191f; --panel:#0f191f;
+  --fg:#e7eef2; --muted:#a3b4be; --faint:#74889a; --line:rgba(147,180,200,.16);
+  --fill:rgba(147,180,200,.08);
+  --map-bg:#0a1115; --county:#111c23; --county-line:#223742;
+  --accent:#1cc0ab; --accent-ink:#4fd8c5; --on-accent:#04201d; --accent-wash:rgba(28,192,171,.14);
   --crit:#f0695a; --crit-wash:rgba(240,105,90,.16);
-  --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.18);
+  --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.16);
   --ok:#52b681; --ok-wash:rgba(82,182,129,.16);
   --unknown:#5f7580;
-  --shadow:0 8px 30px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);
+  --shadow:0 10px 34px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }}
 :root[data-theme="dark"]{
-  --bg:#0b1216; --surface:#121d24; --panel:#0f191f; --rail:#101a20;
-  --fg:#e7eef2; --muted:#93a6b1; --faint:#6a7e8a;
-  --line:#22313a; --map-bg:#0a1115; --county:#111c23; --county-line:#223742;
-  --accent:#1cc0ab; --accent-ink:#36d2bd; --accent-wash:rgba(28,192,171,.14);
+  --bg:#0b1216; --surface:#10191f; --panel:#0f191f;
+  --fg:#e7eef2; --muted:#a3b4be; --faint:#74889a; --line:rgba(147,180,200,.16);
+  --fill:rgba(147,180,200,.08);
+  --map-bg:#0a1115; --county:#111c23; --county-line:#223742;
+  --accent:#1cc0ab; --accent-ink:#4fd8c5; --on-accent:#04201d; --accent-wash:rgba(28,192,171,.14);
   --crit:#f0695a; --crit-wash:rgba(240,105,90,.16);
-  --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.18);
+  --warn:#eda64a; --warn-wash:rgba(237,166,74,.16); --cau:#e8ca4a; --cau-wash:rgba(232,202,74,.16);
   --ok:#52b681; --ok-wash:rgba(82,182,129,.16);
   --unknown:#5f7580;
-  --shadow:0 8px 30px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.4);
+  --shadow:0 10px 34px rgba(0,0,0,.5),0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }
 *{box-sizing:border-box}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);
-  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
-#app{height:100%;display:flex;flex-direction:column;overflow:hidden}
-h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance}
-button{font-family:inherit}
+html,body{height:100%;overflow:hidden}
+/* One serif face across the whole page, the same as the chat's welcome heading. */
+html,body,body *{font-family:var(--font)}
+body{margin:0;background:var(--map-bg);color:var(--fg);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-weight:400;margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
 .tnum{font-variant-numeric:tabular-nums}
 
-header{display:flex;align-items:center;gap:12px;padding:9px 16px;background:var(--surface);
-  border-bottom:1px solid var(--line);z-index:600;flex:none;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.logo{width:30px;height:30px;border-radius:8px;flex:none;background:linear-gradient(135deg,var(--accent),var(--accent-ink));
-  display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:700;font-size:15px}
-.brand h1{font-size:15.5px;letter-spacing:-.01em;white-space:nowrap}
-.brand p{margin:0;font-size:11px;color:var(--muted);white-space:nowrap}
-.hspacer{flex:1}
-.statepick{display:flex;align-items:center;gap:8px}
-.statepick label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
-#stateSelect{appearance:none;font-family:var(--display);font-weight:600;font-size:15px;color:var(--fg);
-  background:var(--panel);border:1.5px solid var(--accent);border-radius:10px;padding:8px 32px 8px 12px;cursor:pointer;
-  background-image:linear-gradient(45deg,transparent 50%,var(--accent) 50%),linear-gradient(135deg,var(--accent) 50%,transparent 50%);
-  background-position:calc(100% - 17px) 17px,calc(100% - 12px) 17px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
-.themebtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:var(--surface);
-  color:var(--fg);cursor:pointer;font-size:15px}
-.iconbtn{display:none;border:1px solid var(--line);background:var(--panel);color:var(--fg);
-  border-radius:9px;padding:7px 10px;font-size:12.5px;font-weight:600;cursor:pointer}
+/* ---------- header ---------- */
+header{position:fixed;left:0;right:0;top:0;z-index:700;display:flex;align-items:center;gap:10px;padding:9px 14px;
+  background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:nowrap;min-height:58px}
+.logo{width:30px;height:30px;border-radius:8px;flex:none;background:var(--accent);display:grid;place-items:center;
+  color:var(--on-accent);font-weight:700;font-size:15px}
+header h1{font-size:19px;white-space:nowrap}
+.hspacer{flex:1;min-width:4px}
+.count{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.count b{color:var(--accent-ink);font-weight:700}
+.iconbtn{border:1px solid var(--line);background:var(--fill);color:var(--fg);border-radius:9px;height:34px;padding:0 11px;
+  font-size:13px;cursor:pointer;white-space:nowrap;flex:none}
+.iconbtn:hover{border-color:var(--accent)}
+#chatBtn{border-color:var(--accent);color:var(--accent-ink);font-weight:700;background:none}
+#railToggle{display:none}
+.m-txt{display:none}
 
-.body{flex:1;display:grid;grid-template-columns:360px 1fr;min-height:0}
-.rail{background:var(--rail);border-right:1px solid var(--line);overflow-y:auto;padding:14px 14px 30px;
-  display:flex;flex-direction:column;gap:15px}
-.mapwrap{position:relative;min-width:0;min-height:0}
-#map{position:absolute;inset:0}
+/* ---------- map ---------- */
+#map{position:fixed;left:0;right:0;bottom:0;top:var(--hdrh);z-index:0}
 .leaflet-container{background:var(--map-bg);font-family:var(--font)}
-.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
-.leaflet-popup-content{margin:9px 12px;font-size:12px;line-height:1.55}
-.leaflet-popup-close-button{color:var(--muted)}
-.cpop b{display:block;margin-bottom:3px;font-size:12.5px;font-family:var(--display)}
-.cp-red{color:var(--crit);font-weight:700} .cp-warn{color:var(--warn);font-weight:700}
 .leaflet-interactive:focus{outline:none}
-
-.block{display:flex;flex-direction:column;gap:9px}
-.block>.hd{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:default}
-.block .hd h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700}
-.block .hd .mini{font-size:11px;color:var(--faint)}
-.collap>.hd{cursor:pointer}
-.collap>.hd .chev{color:var(--faint);font-size:11px;transition:transform .15s}
-.collap.closed>.body2{display:none}
-.collap.closed>.hd .chev{transform:rotate(-90deg)}
-
-.stateline{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.stateline h2{font-family:var(--display);font-size:17px;font-weight:600}
-.badge{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:2px 7px;border-radius:999px}
-.badge.active{background:var(--accent-wash);color:var(--accent-ink);border:1px solid var(--accent)}
-.badge.expansion{background:var(--warn-wash);color:var(--warn)}
-.badge.fpa{background:var(--ok-wash);color:var(--ok)}
-.badge.non{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
-
-.finder{display:flex;gap:7px}
-.finder input{flex:1;min-width:0;padding:9px 11px;border-radius:9px;border:1px solid var(--line);
-  background:var(--panel);color:var(--fg);font-family:inherit;font-size:13px}
-.finder input:focus{outline:none;border-color:var(--accent)}
-.finder button{border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;
-  border-radius:9px;padding:0 15px;cursor:pointer;font-size:13px}
-.finder button:active{transform:translateY(1px)}
-.finder-result{font-size:12px;line-height:1.5;color:var(--muted)}
-.finder-result.show{margin-top:3px}
-.finder-result b{color:var(--fg)}
-.finder-result .err{color:var(--warn);font-weight:600}
-.finder-result .open{color:var(--accent-ink);font-weight:600}
-.lede{margin:0;font-size:13px;line-height:1.5;color:var(--fg)}
-.lede b{color:var(--crit)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px 11px}
-.stat .n{font-family:var(--display);font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1}
-.stat .l{font-size:10.5px;color:var(--muted);margin-top:4px;line-height:1.25}
-.stat.crit .n{color:var(--crit)} .stat.warn .n{color:var(--warn)} .stat.accent .n{color:var(--accent-ink)}
-.stat.wide{grid-column:1/-1}
-
-.ctl{display:flex;flex-direction:column;gap:7px}
-.toggle{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:9px;border:1px solid var(--line);
-  background:var(--panel);cursor:pointer;font-size:12.5px;user-select:none}
-.toggle:hover,.seg button:hover{border-color:var(--accent)}
-.toggle input{accent-color:var(--accent);width:15px;height:15px;margin:0;flex:none}
-.toggle .sw{margin-left:auto;font-size:11px;color:var(--faint)}
-.toggle .dot{width:11px;height:11px;border-radius:50%;flex:none;margin-left:auto}
-.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
-.seg button{flex:1;border:0;background:var(--panel);color:var(--muted);padding:7px 4px;font-size:12px;font-weight:600;cursor:pointer}
-.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
-.field{display:flex;flex-direction:column;gap:5px}
-.field label{font-size:11px;color:var(--muted);font-weight:600}
-select.mini{appearance:none;width:100%;padding:8px 10px;border-radius:9px;border:1px solid var(--line);
-  background:var(--panel);color:var(--fg);font-family:inherit;font-size:12.5px;cursor:pointer}
-
-/* payer picker — the crux of the tool, made unmissable */
-.payerpick{display:flex;flex-direction:column;gap:6px;margin-top:6px;padding:11px;border:1.5px solid var(--accent);
-  border-radius:12px;background:var(--accent-wash)}
-.payerpick>label{font-size:11.5px;font-weight:700;color:var(--accent-ink);display:flex;align-items:center;gap:6px;cursor:pointer}
-.selwrap{position:relative}
-.selwrap::after{content:'▾';position:absolute;right:14px;top:50%;transform:translateY(-50%);pointer-events:none;
-  color:#fff;font-size:13px;font-weight:700}
-#payerSelect{appearance:none;width:100%;padding:11px 36px 11px 13px;border-radius:10px;border:none;
-  background:var(--accent);color:#fff;font-family:var(--display);font-weight:600;font-size:14px;cursor:pointer;box-shadow:var(--shadow)}
-#payerSelect:hover{filter:brightness(1.05)}
-#payerSelect option{background:var(--surface);color:var(--fg);font-weight:500}
-.payerhint{font-size:10.5px;color:var(--muted);line-height:1.45}
-
-/* county need table */
-.needtbl{display:flex;flex-direction:column;gap:3px}
-.needrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 9px;border:1px solid var(--line);
-  border-radius:9px;background:var(--panel);font-size:12px;cursor:pointer}
-.needrow:hover{border-color:var(--accent)}
-.needrow.active{border-color:var(--accent);background:var(--accent-wash)}
-.needrow .cn{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.needrow .metrics{display:flex;gap:8px;font-size:11px;color:var(--muted);grid-column:1/-1;margin-top:2px}
-.needrow .metrics b{color:var(--fg)}
-.needrow .pill-w{color:var(--crit);font-weight:700;font-variant-numeric:tabular-nums}
-.shortflag{color:var(--warn);font-weight:700}
-
-/* playbook */
-.playbook{display:flex;flex-direction:column;gap:8px}
-.tp{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:10px 11px;
-  background:var(--panel);font-size:12px;line-height:1.5}
-.tp:nth-child(1){border-left-color:var(--crit)}
-.tp:nth-child(2){border-left-color:var(--warn)}
-.tp:nth-child(3){border-left-color:var(--accent)}
-.tp strong{font-weight:700}
-.ec-row{padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);
-  font-size:11.5px;cursor:pointer;margin-bottom:4px;color:var(--muted)}
-.ec-row:hover{border-color:var(--accent)}
-.ec-row b{color:var(--fg)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:10px;border-radius:10px;
-  border:1px solid var(--accent);background:var(--accent);color:#fff;font-weight:600;font-size:13px;cursor:pointer}
-.btn.ghost{background:var(--panel);color:var(--fg);border-color:var(--line)}
-.btn:active{transform:translateY(1px)}
-
-/* targets */
-.targets{display:flex;flex-direction:column;gap:5px}
-.trow{display:flex;align-items:center;gap:9px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;
-  background:var(--panel);cursor:pointer;font-size:12.5px}
-.trow:hover{border-color:var(--accent)}
-.trow .rk{font-family:var(--display);font-weight:700;color:var(--faint);width:16px}
-.trow .nm{font-weight:600;flex:1}
-.trow .mx{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.trow .mx b{color:var(--crit)}
-
-/* sources */
-.src{display:flex;flex-direction:column;gap:7px;font-size:11px}
-.srcrow{border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:var(--panel)}
-.srcrow .nm{font-weight:600;color:var(--fg);font-size:11.5px}
-.srcrow .meta{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px}
-.srcrow .asof{color:var(--faint)}
-.srcrow a{color:var(--accent-ink);text-decoration:none;font-weight:600;border:1px solid var(--line);
-  border-radius:7px;padding:3px 8px;background:var(--surface)}
-.srcrow a:hover{border-color:var(--accent)}
-.footnote{font-size:10.5px;color:var(--faint);line-height:1.5}
-
-/* map overlays */
-.mapctl{position:absolute;z-index:500;display:flex;gap:6px}
-.mapctl.tr{top:12px;right:12px;flex-direction:column;align-items:flex-end}
-.countpill{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;
-  font-size:12px;box-shadow:var(--shadow);font-weight:600}
-.countpill b{color:var(--accent-ink)}
-.legendbox{position:absolute;left:12px;bottom:12px;z-index:500;background:var(--surface);border:1px solid var(--line);
-  border-radius:11px;padding:10px 12px;box-shadow:var(--shadow);font-size:11px;max-width:240px}
-.legendbox .row{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--muted)}
-.legendbox .key{width:13px;height:13px;border-radius:50%;flex:none;border:2px solid var(--line)}
+.leaflet-right{right:var(--rightw)}
+.leaflet-tooltip{font-size:12px}
+.legendbox{position:fixed;left:calc(var(--leftw) + 14px);bottom:14px;z-index:500;background:var(--surface);border:1px solid var(--line);
+  border-radius:12px;padding:10px 12px;box-shadow:var(--shadow);font-size:11.5px;max-width:250px;transition:left .2s}
+.legendbox .lrow{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--muted)}
+.legendbox .key{width:12px;height:12px;border-radius:50%;flex:none}
 .legendbox .swatches{display:flex;gap:2px;margin-top:4px}
 .legendbox .swatches i{height:9px;flex:1;border-radius:2px}
 .legendbox b{color:var(--fg)}
+.legendbox .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);margin-top:2px}
 
-/* detail card */
-#detail{position:absolute;top:0;right:0;bottom:0;width:372px;max-width:88vw;z-index:700;background:var(--surface);
-  border-left:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(102%);transition:transform .22s ease;
-  display:flex;flex-direction:column}
-#detail.open{transform:none}
-.dhd{padding:16px 16px 12px;border-bottom:1px solid var(--line);position:relative}
-.dhd .tier{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.04em}
-.dhd h2{font-size:19px;margin:9px 0 2px}
-.dhd .sub{font-size:12.5px;color:var(--muted)}
-.closex{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:8px;border:1px solid var(--line);
-  background:var(--panel);color:var(--fg);font-size:16px;cursor:pointer;line-height:1}
-.dbody{padding:14px 16px 22px;overflow-y:auto;display:flex;flex-direction:column;gap:14px}
-.kv{display:grid;grid-template-columns:116px 1fr;gap:3px 10px;font-size:12.5px}
-.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:500}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px}
-.pill.crit{background:var(--crit-wash);color:var(--crit)} .pill.ok{background:var(--ok-wash);color:var(--ok)}
-.pill.warn{background:var(--warn-wash);color:var(--warn)} .pill.cau{background:var(--cau-wash);color:var(--cau)}
-.pill.flat{background:var(--panel);color:var(--muted);border:1px solid var(--line)}
-.card{border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel)}
-.card h3{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:10px;
-  display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap}
-.card h3 .asof{text-transform:none;letter-spacing:0;color:var(--faint);font-weight:500;font-size:10px}
-.dhd .asof2{font-size:10.5px;color:var(--faint);margin-top:6px}
-.trend{display:flex;align-items:flex-end;gap:14px}
-.trend .bars{display:flex;align-items:flex-end;gap:10px;height:62px}
-.trend .bar{display:flex;flex-direction:column;align-items:center;gap:5px;justify-content:flex-end;height:100%}
-.trend .bar .col{width:30px;border-radius:5px 5px 0 0;min-height:3px}
-.trend .bar .yr{font-size:10.5px;color:var(--faint)} .trend .bar .v{font-size:12px;font-weight:700}
-.trend .delta .big{font-family:var(--display);font-size:24px;font-weight:600}
-.trend .delta .lb{font-size:10.5px;color:var(--muted)}
-.supply{display:flex;gap:10px}
-.supply .s{flex:1;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 4px}
-.supply .s .n{font-family:var(--display);font-size:19px;font-weight:600}
-.supply .s .l{font-size:10px;color:var(--muted);margin-top:2px;line-height:1.3}
-.note{font-size:11px;color:var(--faint);line-height:1.5}
-.copyaddr{display:inline-flex;gap:5px;cursor:pointer;color:var(--accent-ink);font-size:11px;font-weight:600;
-  border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:2px 7px}
+/* ---------- left list (rail) ---------- */
+.card{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
+#rail{position:fixed;left:14px;top:calc(var(--hdrh) + 10px);bottom:14px;width:384px;z-index:640;border-radius:16px;
+  display:flex;flex-direction:column;overflow:hidden}
+#rail>.inner{flex:1;min-height:0;display:flex;flex-direction:column}
+.railtop{padding:16px 16px 0;flex:none}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.filt label,.rankby label{display:block;font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-bottom:4px}
+.sel{appearance:none;-webkit-appearance:none;width:100%;background-color:var(--fill);border:1px solid var(--line);border-radius:9px;
+  padding:8px 28px 8px 11px;font-size:14.5px;font-weight:700;cursor:pointer;text-overflow:ellipsis;
+  background-image:linear-gradient(45deg,transparent 50%,var(--faint) 50%),linear-gradient(135deg,var(--faint) 50%,transparent 50%);
+  background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.sel:hover,.sel:focus{border-color:var(--accent);outline:none}
+.sel option,.sel optgroup{background:var(--surface);color:var(--fg);font-weight:400}
+.stbadge{margin-top:8px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+.badge{font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;flex:none}
+.badge.active{background:var(--accent-wash);color:var(--accent-ink);border:1px solid var(--accent)}
+.badge.expansion{background:var(--warn-wash);color:var(--warn)}
+.badge.fpa{background:var(--ok-wash);color:var(--ok)}
+.badge.non{background:var(--fill);color:var(--muted);border:1px solid var(--line)}
+.tabs{display:flex;margin-top:12px;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.tabs button{flex:1;border:0;border-right:1px solid var(--line);background:none;color:var(--muted);padding:8px 4px;font-size:13px;
+  font-weight:700;cursor:pointer;white-space:nowrap}
+.tabs button:last-child{border-right:0}
+.tabs button:hover{color:var(--fg)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
+.tabnote{font-size:12.5px;color:var(--muted);margin:9px 0 12px;line-height:1.4}
+.listhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.listhead h2{font-size:19px}
+.listhead span{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.rankby{margin-top:6px}
+.railsearch{width:100%;margin-top:8px;background:var(--fill);border:1px solid var(--line);border-radius:9px;padding:8px 11px;font-size:13.5px;outline:none}
+.railsearch:focus{border-color:var(--accent)}
+.list{flex:1;min-height:0;overflow-y:auto;padding:6px 8px 14px}
+.row{display:grid;grid-template-columns:22px 1fr auto;gap:0 8px;width:100%;text-align:left;background:none;border:0;border-radius:10px;
+  padding:9px 8px;cursor:pointer}
+.row:hover{background:var(--fill)}
+.row.on{background:var(--accent-wash)}
+.row .rk{font-size:12px;color:var(--faint);padding-top:4px;text-align:right}
+.row .nm{font-size:16px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.row .sub{font-size:12px;color:var(--faint);margin-top:1px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.chip{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--fill);color:var(--muted);white-space:nowrap}
+.chip.crit{background:var(--crit-wash);color:var(--crit)}
+.chip.warn{background:var(--warn-wash);color:var(--warn)}
+.chip.cau{background:var(--cau-wash);color:var(--cau)}
+.chip.ok{background:var(--accent-wash);color:var(--accent-ink)}
+.row .big{text-align:right;align-self:center;max-width:132px}
+.row .big b{display:block;font-size:17px;line-height:1.1}
+.row .big span{display:block;font-size:11px;color:var(--faint);line-height:1.25;margin-top:2px}
+.empty{padding:18px 10px;font-size:13px;color:var(--muted)}
+.more{display:block;width:calc(100% - 16px);margin:6px 8px 0;padding:8px;border:1px solid var(--line);border-radius:9px;background:none;
+  color:var(--accent-ink);font-weight:700;font-size:12.5px;cursor:pointer}
+.more:hover{border-color:var(--accent)}
+/* While a record is open the list folds to a ribbon; click it to bring the list back. */
+#railMini{display:none}
+body.rail-mini #rail{width:46px}
+body.rail-mini #rail>.inner{display:none}
+body.rail-mini #railMini{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;height:100%;padding:14px 0;
+  background:none;border:none;color:var(--muted);cursor:pointer}
+body.rail-mini #railMini:hover{color:var(--fg);background:var(--fill)}
+#railMini .rm-ic{font-size:17px;line-height:1}
+#railMini .rm-t{writing-mode:vertical-rl;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 
-#loading{position:absolute;inset:0;display:grid;place-items:center;z-index:800;background:var(--map-bg)}
+/* ---------- open record (attached to the list's right edge) ---------- */
+#detail{position:fixed;left:calc(14px + var(--railw));top:calc(var(--hdrh) + 10px);bottom:14px;width:410px;z-index:650;
+  border-radius:0 16px 16px 0;border-left:none;display:flex;flex-direction:column;overflow:hidden;
+  transform:translateX(-28px);opacity:0;visibility:hidden;transition:transform .22s ease,opacity .18s,visibility .22s}
+#detail.open{transform:none;opacity:1;visibility:visible}
+body.dw-open #rail{border-top-right-radius:0;border-bottom-right-radius:0}
+body.chat-over #detail{z-index:670}
+body.chat-over.chat-front #chatPanel{z-index:680}
+.dscroll{flex:1;overflow-y:auto;padding:18px 20px 22px}
+.closex{position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--surface);
+  color:var(--fg);font-size:19px;cursor:pointer;line-height:1;z-index:2}
+.closex:hover{border-color:var(--accent)}
+.d-eye{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);padding-right:40px}
+.d-name{font-size:25px;line-height:1.15;margin:3px 0 2px;overflow-wrap:anywhere}
+.d-sub{font-size:14.5px;color:var(--muted)}
+.d-line{font-size:13px;color:var(--muted);margin-top:12px;line-height:1.45}
+.d-line b{color:var(--fg)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:10px 10px 9px;background:var(--fill);min-width:0}
+.tile b{display:block;font-size:22px;line-height:1.1;color:var(--warn);overflow-wrap:anywhere}
+.tile.crit b{color:var(--crit)} .tile.plain b{color:var(--fg)} .tile.ok b{color:var(--accent-ink)}
+.tile span{display:block;font-size:11.5px;color:var(--faint);line-height:1.3;margin-top:4px}
+.d-note{font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.45}
+.dw-ask{margin-top:11px;width:100%;border:1px solid var(--accent);background:none;color:var(--accent-ink);border-radius:10px;padding:9px 10px;
+  font-size:13.5px;font-weight:700;cursor:pointer}
+.dw-ask:hover{background:var(--accent-wash)}
+.sec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.sec h4{font-size:18px;color:var(--accent-ink);margin-bottom:9px}
+.opp{display:grid;grid-template-columns:20px 1fr;gap:0 8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:7px;
+  font-size:13.5px;line-height:1.5;color:var(--muted);background:var(--fill)}
+.opp>i{font-style:normal;font-weight:700;color:var(--accent-ink);font-size:13px}
+.opp b{color:var(--fg)}
+.opp .hi{color:var(--warn);font-weight:700}
+.go{color:var(--accent-ink);font-weight:700;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
+.go:hover{text-decoration:underline}
+.lk{color:var(--fg);font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;background:none;border:0;padding:0}
+.lk:hover{color:var(--accent-ink)}
+.kv{display:grid;grid-template-columns:96px 1fr;gap:4px 10px;font-size:13px;margin:0}
+.kv dt{color:var(--faint)} .kv dd{margin:0;color:var(--fg);overflow-wrap:anywhere}
+.copyaddr{cursor:pointer;color:var(--accent-ink);font-size:11.5px;font-weight:700;border:1px solid var(--line);background:none;border-radius:6px;padding:1px 6px;margin-left:4px}
+
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:800;background:var(--map-bg)}
 #loading .box{display:flex;flex-direction:column;align-items:center;gap:12px;color:var(--muted);font-size:13px}
 .spin{width:30px;height:30px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.spin{animation:none}#detail{transition:none}}
-#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:900;background:var(--fg);
-  color:var(--bg);padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:600;opacity:0;pointer-events:none;
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);z-index:990;background:var(--fg);
+  color:var(--surface);padding:10px 16px;border-radius:10px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;
   transition:all .2s ease;box-shadow:var(--shadow)}
 #toast.show{opacity:1;transform:translateX(-50%)}
-#copybox{position:fixed;inset:0;z-index:950;background:rgba(5,15,20,.55);display:none;place-items:center;padding:20px}
-#copybox.show{display:grid}
-#copybox .inner{background:var(--surface);border:1px solid var(--line);border-radius:14px;max-width:580px;width:100%;
-  padding:18px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow)}
-#copybox textarea{width:100%;height:240px;font-family:ui-monospace,Menlo,monospace;font-size:11px;border:1px solid var(--line);
-  border-radius:10px;padding:10px;background:var(--panel);color:var(--fg)}
 
+/* ===================================================================
+   Chat window ("Ask the data")
+=================================================================== */
+#chatPanel{position:fixed;right:14px;top:calc(var(--hdrh) + 10px);bottom:14px;width:440px;max-width:calc(100vw - 24px);
+  z-index:660;display:none;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);overflow:hidden}
+#chatPanel.open{display:flex}
+#chatPanel.max{width:min(1040px,calc(100vw - 24px)) !important}
+.chat-msg.user.flash{animation:chatFlash 1.1s ease-out}
+@keyframes chatFlash{0%{box-shadow:0 0 0 3px var(--accent)}100%{box-shadow:0 0 0 3px transparent}}
+.chat-rz{position:absolute;z-index:3;touch-action:none;left:0;top:0;bottom:0;width:7px;cursor:ew-resize}
+.chat-rz:hover{background:linear-gradient(270deg,transparent,var(--accent-wash))}
+#chatPanel.max .chat-rz{display:none}
+/* One left edge for everything in the chat: header text, answers, chips and the input all start 16px in. */
+.chat-head{display:flex;align-items:baseline;gap:6px;padding:10px 8px 9px 8px;border-bottom:1px solid var(--line)}
+#chatPanel.max .chat-head{padding-left:max(8px,calc(50% - 408px));padding-right:max(8px,calc(50% - 408px))}
+#chatPanel.max #chatCtx{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
+.chat-head b{font-size:13.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.chat-head button{background:none;border:1px solid transparent;color:var(--muted);border-radius:8px;
+  height:30px;min-width:30px;padding:0 8px;cursor:pointer;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none}
+.chat-head button:hover{color:var(--fg);background:var(--fill)}
+.chat-head button:disabled{opacity:.35;cursor:default}
+#chatTxtDn{font-size:11.5px}
+#chatTxtUp{font-size:15px}
+#chatLog{flex:1;overflow-y:auto;padding:16px 16px 10px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;
+  user-select:text;-webkit-user-select:text}
+#chatPanel.max #chatLog{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
+#chatPanel.max .chat-form{margin-left:max(16px,calc(50% - 400px));margin-right:max(16px,calc(50% - 400px))}
+.chat-msg{max-width:100%;overflow-wrap:anywhere}
+.chat-msg.user{align-self:flex-end;max-width:86%;background:var(--fill);border:1px solid var(--line);color:var(--fg);padding:8px 13px;
+  border-radius:16px 16px 4px 16px;white-space:pre-wrap}
+.chat-turn{display:flex;flex-direction:column;gap:8px;min-width:0}
+.chat-msg.bot{color:var(--fg)}
+.chat-msg.bot p{margin:0 0 9px}.chat-msg.bot p:last-child{margin-bottom:0}
+.chat-msg.bot ul,.chat-msg.bot ol{margin:0 0 9px;padding-left:20px}
+.chat-msg.bot li{margin-bottom:3px}
+.chat-msg.bot h4{margin:12px 0 5px;font-size:14px;font-weight:700}
+.chat-msg.bot h4:first-child{margin-top:0}
+.chat-msg.bot code{background:var(--fill);padding:1px 5px;border-radius:5px;font-size:12.5px}
+.chat-msg.bot a{color:var(--accent-ink);text-underline-offset:2px}
+.chat-msg.bot .chat-org{color:var(--accent-ink);font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.chat-tblwrap{overflow-x:auto;margin:0 0 4px;border:1px solid var(--line);border-radius:10px}
+.chat-msg.bot table{border-collapse:collapse;font-size:12.5px;width:100%}
+.chat-msg.bot th,.chat-msg.bot td{padding:6px 9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+.chat-msg.bot th{background:var(--fill);font-weight:700;white-space:nowrap}
+.chat-msg.bot td,.chat-msg.bot th{overflow-wrap:normal;word-break:normal}
+.chat-msg.bot td a{overflow-wrap:break-word}
+.chat-msg.bot td:first-child{min-width:150px}
+.chat-msg.bot tr:last-child td{border-bottom:none}
+.chat-tblbar{display:flex;justify-content:flex-end;margin:0 0 9px}
+.chat-tblbtn,.chat-acts button{background:none;border:none;color:var(--faint);font-size:12px;font-weight:700;cursor:pointer;padding:3px 6px;border-radius:6px}
+.chat-tblbtn:hover,.chat-acts button:hover{color:var(--fg);background:var(--fill)}
+.chat-acts{display:flex;gap:4px;margin-top:-2px;margin-left:-6px}
+.chat-tblbar .chat-tblbtn{margin-right:-6px}
+.chat-files{display:flex;flex-wrap:wrap;gap:8px}
+.chat-file{display:flex;align-items:center;gap:10px;background:var(--fill);border:1px solid var(--line);border-radius:12px;padding:8px 13px 8px 9px;
+  cursor:pointer;color:var(--fg);text-align:left;max-width:100%}
+.chat-file:hover{border-color:var(--accent)}
+.chat-file:disabled{opacity:.6;cursor:default}
+.chat-file-ic{width:32px;height:32px;border-radius:9px;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:900;flex:none}
+.chat-file b{display:block;font-size:13px;overflow-wrap:anywhere}
+.chat-file small{display:block;font-size:11.5px;color:var(--faint)}
+.chat-step{font-size:12px;color:var(--faint);display:flex;align-items:center;gap:6px}
+.chat-step::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none}
+.chat-step.live::before{animation:chatPulse 1s infinite}
+@keyframes chatPulse{50%{opacity:.25}}
+.chat-note{font-size:12.5px;color:var(--muted);background:var(--fill);border-radius:10px;padding:8px 11px}
+.chat-note.err{color:var(--crit);border:1px solid var(--crit);background:none}
+.chat-welcome{margin:0;padding:4px 2px 10px}
+.chat-hello{font-size:25px;line-height:1.2;margin-bottom:6px;color:var(--fg)}
+.chat-sub{color:var(--muted);font-size:13.5px;margin-bottom:14px}
+.chat-starters{display:flex;flex-direction:column;gap:8px}
+.chat-starters button{display:block;width:100%;background:var(--fill);border:1px solid var(--line);color:var(--fg);border-radius:12px;
+  padding:10px 12px;cursor:pointer;text-align:left}
+.chat-starters button b{display:block;font-size:13px;margin-bottom:2px}
+.chat-starters button span{display:block;font-size:12px;color:var(--faint);line-height:1.35}
+.chat-starters button:hover{border-color:var(--accent)}
+.chat-small{font-size:12px;color:var(--faint);margin-top:10px}
+#chatCtx{display:none;flex:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 16px 0;font-size:12.5px;color:var(--muted)}
+#chatCtx.on{display:flex}
+#chatCtx b{color:var(--fg);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#chatCtx button{border:1px solid var(--line);background:var(--fill);color:var(--fg);border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+#chatCtx button:hover{border-color:var(--accent)}
+.chat-form{display:flex;gap:8px;margin:6px 16px 14px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:16px;
+  background:var(--fill);align-items:flex-end}
+.chat-form:focus-within{border-color:var(--accent)}
+.chat-form textarea{flex:1;resize:none;background:none;border:none;color:var(--fg);
+  padding:7px 0;font-size:14px;max-height:160px;min-height:34px;outline:none}
+.chat-form button{background:var(--accent);color:var(--on-accent);border:none;border-radius:11px;height:34px;width:34px;flex:none;
+  font-weight:900;cursor:pointer;font-size:16px;line-height:1}
+.chat-form button.stop{font-size:11px}
+#chatHist{display:none;flex:1;overflow-y:auto;padding:12px}
+#chatPanel.hist #chatHist{display:block}
+#chatPanel.hist #chatLog,#chatPanel.hist .chat-form,#chatPanel.hist #chatCtx{display:none}
+.chat-hist-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.chat-hist-top b{flex:1;font-size:14px}
+.chat-hist-top button{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;height:28px;padding:0 9px;cursor:pointer;font-size:12px;font-weight:700}
+.chat-hist-top button:hover{color:var(--fg);border-color:var(--accent)}
+.chat-hrow{display:flex;align-items:stretch;border-radius:10px}
+.chat-hrow:hover,.chat-hrow.on{background:var(--fill)}
+.chat-hopen{flex:1;min-width:0;background:none;border:none;color:var(--fg);text-align:left;padding:8px 10px;cursor:pointer}
+.chat-hopen b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-hopen span{display:block;font-size:11.5px;color:var(--faint)}
+.chat-hdel{background:none;border:none;color:var(--faint);cursor:pointer;font-size:16px;padding:0 10px;border-radius:8px}
+.chat-hdel:hover{color:var(--crit)}
+
+/* ---------- narrower windows ---------- */
+body.no-chat #chatBtn,body.no-chat .dw-ask,body.no-chat .go[data-instant]{display:none}
+body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat .chat-starters{display:none !important}
+@media (max-width:1180px){ .count .c-x{display:none} }
 @media (max-width:860px){
-  .body{grid-template-columns:1fr}
-  .iconbtn{display:inline-block}
-  .brand p{display:none}
-  .rail{position:absolute;top:0;bottom:0;left:0;width:340px;max-width:88vw;z-index:650;transform:translateX(-102%);
-    transition:transform .22s ease;box-shadow:var(--shadow)}
-  .rail.open{transform:none}
-  #detail{width:100%;max-width:100%;top:auto;height:76%;border-left:0;border-top:1px solid var(--line);
-    border-radius:16px 16px 0 0;transform:translateY(102%)}
+  #railToggle{display:inline-block}
+  .count{display:none}
+  .btn-txt{display:none}.m-txt{display:inline}
+  #rail{left:0;top:var(--hdrh);bottom:0;width:340px;max-width:88vw;border-radius:0;transform:translateX(-104%);transition:transform .22s ease;z-index:690}
+  #rail.open{transform:none}
+  #detail{left:0;right:0;width:auto;top:auto;bottom:0;height:74%;border-radius:16px 16px 0 0;border-left:1px solid var(--line);
+    transform:translateY(104%);z-index:670}
   #detail.open{transform:none}
+  .legendbox{left:10px;bottom:10px;max-width:200px;font-size:10.5px}
+  body.dw-open .legendbox{display:none}
 }
+@media (max-width:640px){
+  #chatPanel,#chatPanel.max{inset:0 !important;width:auto !important;max-width:none;border-radius:0;border:none;z-index:950}
+  .chat-rz,#chatMax{display:none}
+  .chat-form textarea,#chatLog{font-size:16px}
+  header{gap:6px;padding-left:10px;padding-right:10px}
+  header h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  header .iconbtn{padding-left:9px;padding-right:9px}
+  header .logo{display:none}
+  #themeBtn{display:none}
+  .legendbox{display:none}
+}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}#detail,#rail{transition:none}}
 </style>
+</head>
+<body>
+<div id="map"></div>
 
-<div id="app">
-  <header>
-    <button class="iconbtn" id="railToggle">☰</button>
-    <div class="brand"><div class="logo" id="logo" title="Corner Health">C</div>
-      <div><h1>Open Territory</h1><p id="catLine">Where retiring solo doctors leave patients for a new NP clinic</p></div></div>
-    <div class="hspacer"></div>
-    <div class="statepick">
-      <label for="stateSelect">State</label>
-      <select id="stateSelect"></select>
+<header>
+  <button class="iconbtn" id="railToggle" title="Show or hide the list">&#9776;</button>
+  <div class="logo" id="logo" title="Corner Health">C</div>
+  <h1>Open Territory</h1>
+  <div class="hspacer"></div>
+  <div class="count" id="countLine"></div>
+  <button class="iconbtn" id="chatBtn" title="Ask questions about the data in plain English">&#10022; <span class="btn-txt">Ask the data</span><span class="m-txt">Ask</span></button>
+  <button class="iconbtn" id="exportBtn" title="Every solo doctor age 66+ in this state, as a spreadsheet">&darr; CSV</button>
+  <button class="iconbtn" id="srcBtn" title="Where every number comes from, with dates">&#9432; <span class="btn-txt">Sources</span></button>
+  <button class="iconbtn" id="themeBtn" title="Light or dark">◐</button>
+</header>
+
+<!-- LEFT LIST: state + doctor filter, three tabs, ranked rows -->
+<aside id="rail" class="card">
+  <button type="button" id="railMini" title="Show the list"><span class="rm-ic">&#9776;</span><span class="rm-t" id="railMiniT">Counties</span><span class="rm-ic">&rsaquo;</span></button>
+  <div class="inner">
+    <div class="railtop">
+      <div class="filters">
+        <div class="filt"><label for="stateSelect">State</label><select id="stateSelect" class="sel"></select></div>
+        <div class="filt"><label for="statusSelect">Doctors shown</label>
+          <select id="statusSelect" class="sel">
+            <option value="all">All age 66+</option>
+            <option value="wd">Winding down</option>
+            <option value="steep">Steep drop or stopped</option>
+            <option value="thin">Winding down, thin supply</option>
+          </select></div>
+      </div>
+      <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="counties" id="tabCounties">Counties</button>
+        <button role="tab" data-tab="doctors" id="tabDoctors">Doctors</button>
+        <button role="tab" data-tab="insurers" id="tabInsurers">Insurers</button>
+      </div>
+      <div class="tabnote" id="tabNote"></div>
+      <div class="listhead"><h2 id="listTitle"></h2><span id="listCount"></span></div>
+      <div class="rankby"><label for="rankSelect">Rank by</label><select id="rankSelect" class="sel"></select></div>
+      <input id="railSearch" class="railsearch" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false">
     </div>
-    <button class="themebtn" id="themeBtn" title="Theme">◐</button>
-  </header>
-
-  <div class="body">
-    <aside class="rail" id="rail">
-      <div class="block" id="playBlock">
-        <div class="stateline"><h2 id="stName">—</h2><span id="stBadge"></span></div>
-        <div class="payerpick">
-          <label for="payerSelect">◉ Tailor the pitch to an insurer</label>
-          <div class="selwrap"><select id="payerSelect"></select></div>
-          <div class="payerhint">See which Medicare Advantage insurer is most exposed to these retiring PCPs — the core of the payer pitch.</div>
-        </div>
-        <div class="stats" id="stats"></div>
-        <div id="payerCounties"></div>
-      </div>
-
-      <div class="block collap" id="needBlock">
-        <div class="hd"><h2>Counties in need</h2><span class="chev">▾</span></div>
-        <div class="body2"><div class="needtbl" id="needtbl"></div></div>
-      </div>
-
-      <div class="block collap" id="srcBlock">
-        <div class="hd"><h2>Sources &amp; vintage</h2><span class="chev">▾</span></div>
-        <div class="body2"><div class="src" id="sources"></div>
-          <div class="footnote" id="methodology" style="margin-top:8px"></div></div>
-      </div>
-    </aside>
-
-    <main class="mapwrap">
-      <div id="map"></div>
-      <div class="mapctl tr">
-        <div class="countpill"><b id="visCount">0</b> solo PCPs shown · <span id="asof"></span></div>
-      </div>
-      <div class="legendbox">
-        <div><b>Dots</b> = solo doctors · size = panel · color = Medicare patient loss</div>
-        <div class="row"><span class="key" style="background:var(--crit);border-color:var(--crit)"></span>Steep drop / stopped (≥40% or none)</div>
-        <div class="row"><span class="key" style="background:var(--warn);border-color:var(--warn)"></span>Declining (20–40% fewer)</div>
-        <div class="row"><span class="key" style="background:var(--cau);border-color:var(--cau)"></span>Slight decline / stable (&lt;20%)</div>
-        <div class="row" style="margin-top:7px"><b>County shade</b> = primary-care supply</div>
-        <div class="swatches" id="supplySwatches"></div>
-        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--faint);margin-top:2px"><span>few doctors</span><span>well-served</span></div>
-      </div>
-      <div id="loading"><div class="box"><div class="spin"></div><div>Loading CMS &amp; Census data…</div></div></div>
-    </main>
+    <div class="list" id="list"></div>
   </div>
+</aside>
 
-  <section id="detail"></section>
+<!-- OPEN RECORD: a county, a doctor or an insurer -->
+<section id="detail" class="card" aria-label="Open record">
+  <button class="closex" id="detailClose" title="Close">&times;</button>
+  <div class="dscroll" id="detailInner"></div>
+</section>
+
+<div class="legendbox" id="legend">
+  <div><b>Dots</b> = solo doctors age 66+ &middot; size = Medicare patients &middot; colour = patient loss</div>
+  <div class="lrow"><span class="key" style="background:var(--crit)"></span>Steep drop or stopped (40%+ fewer, or none)</div>
+  <div class="lrow"><span class="key" style="background:var(--warn)"></span>Declining (20&ndash;40% fewer)</div>
+  <div class="lrow"><span class="key" style="background:var(--cau)"></span>Slight decline or stable (under 20%)</div>
+  <div class="lrow" style="margin-top:7px"><b>County shade</b> = primary-care supply</div>
+  <div class="swatches" id="supplySwatches"></div>
+  <div class="ends"><span>few doctors</span><span>well served</span></div>
 </div>
 
+<div id="loading"><div class="box"><div class="spin"></div><div>Loading CMS &amp; Census data…</div></div></div>
 <div id="toast"></div>
-<div id="copybox"><div class="inner"><div style="font-weight:600" id="copytitle">Copy</div>
-  <textarea id="copyta" readonly></textarea><button class="btn ghost" id="copyClose">Close</button></div></div>
 
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<!-- CHAT WINDOW: ask questions about the data in plain English -->
+<div id="chatPanel" role="dialog" aria-label="Ask the data">
+  <div class="chat-rz" title="Drag to make the chat wider or narrower"></div>
+  <div class="chat-head">
+    <button id="chatHistBtn" title="Your earlier conversations">&#9776; Chats</button>
+    <b id="chatTitle">Ask the data</b>
+    <button id="chatNew" title="Start a new conversation. This one stays saved under Chats.">+ New</button>
+    <button id="chatTxtDn" title="Smaller text in the chat" aria-label="Smaller text">A&minus;</button>
+    <button id="chatTxtUp" title="Larger text in the chat" aria-label="Larger text">A+</button>
+    <button id="chatMax" title="Make the chat window large">&#8689;</button>
+    <button id="chatClose" title="Close the chat window">&times;</button>
+  </div>
+  <div id="chatHist">
+    <div class="chat-hist-top">
+      <b>Your chats</b>
+      <button id="chatHistClear" title="Delete every saved chat from this browser">Delete all</button>
+      <button id="chatHistBack">Back</button>
+    </div>
+    <div id="chatHistList"></div>
+    <div class="chat-small">Chats are saved in this browser on this device, so they are not visible on your other devices.</div>
+  </div>
+  <div id="chatLog"></div>
+  <div id="chatCtx"></div>
+  <form class="chat-form" id="chatForm">
+    <textarea id="chatInput" rows="1" placeholder="Ask the data anything…"></textarea>
+    <button type="submit" id="chatSend" title="Send">&uarr;</button>
+  </form>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 "use strict";
+/* ===================================================================
+   Data, map, the ranked list on the left and the open record
+=================================================================== */
 const DATA='data/';
 const $=s=>document.querySelector(s);
+const el=id=>document.getElementById(id);
+const esc=s=>(s==null?'':''+s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>n==null?'—':Number(n).toLocaleString('en-US');
-const plu=(n,w)=>`${fmt(n)} ${w}${Number(n)===1?'':'s'}`;  // "1 PCP" / "17 PCPs"
+const plu=(n,w)=>`${fmt(n)} ${w}${Number(n)===1?'':'s'}`;
+const short=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,'')+'M':n>=1e4?Math.round(n/1e3)+'k':fmt(n);
+const pct=v=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v)+'%';
 const titlecase=s=>(s||'').toLowerCase().replace(/\b\w/g,c=>c.toUpperCase());
+const phoneFmt=p=>{p=(p||'').replace(/\D/g,'');return p.length===10?`(${p.slice(0,3)}) ${p.slice(3,6)}-${p.slice(6)}`:(p||'');};
 const gv=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
-const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2200);};
-const boldmd=s=>s.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+const toast=m=>{const t=el('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2400);};
+const boldmd=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+// The pipeline's talking points still use two words the site has dropped.
+const sitewords=s=>(s||'').replace(/Tier-A practice\(s\)/g,'practice(s) winding down with thin local supply').replace(/\bare retiring\b/g,'are winding down').replace(/\bretiring\b/g,'winding down');
+// Everything this tool remembers in the browser sits under its own prefix.
+const LS={
+  get(k,d){try{const v=localStorage.getItem('ot:'+k);return v==null?d:JSON.parse(v);}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem('ot:'+k,JSON.stringify(v));}catch(e){}},
+  del(k){try{localStorage.removeItem('ot:'+k);}catch(e){}}
+};
 
-let SUMMARY=null, STATE=null, curPins=[], curFiltered=[];
-// county shade = active PCPs per 10k residents (amber=few, teal=many)
+let SUMMARY=null, STATE=null, D=null;          // D = derived lists for the state on screen
+const STATES=new Map();                        // state code -> promise of its derived data
+let TAB=LS.get('tab','counties'), OPEN=null, railKeep=false, shownRows=60;
+const F={status:'all'};
+const RANK={
+  counties:[['wd','Solo doctors winding down'],['risk','Solo doctors age 66+'],['supply','Fewest PCPs per 10k residents'],['pat','Medicare patients attached']],
+  doctors:[['loss','Steepest loss of Medicare patients'],['panel','Most Medicare patients'],['near','Fewest PCPs within 4 miles'],['age','Oldest (estimated)']],
+  insurers:[['exp','Members in counties with doctors winding down'],['mem','Members in the state']]
+};
+const rankOf={counties:'wd',doctors:'loss',insurers:'exp'};
+const TABMETA={
+  counties:{title:'Counties in need',mini:'Counties',note:'Where solo doctors age 66+ are winding down, by county.'},
+  doctors:{title:'Solo doctors',mini:'Doctors',note:'Solo primary-care doctors, estimated age 66+, and what happened to their Medicare patients.'},
+  insurers:{title:'Insurer exposure',mini:'Insurers',note:'Medicare Advantage insurers and how many of their members live where solo doctors are winding down.'}
+};
+
+// county shade = active PCPs per 10k residents (amber = few, teal = many)
 const SUPPLY_STOPS=[{max:3,c:'#e0954a'},{max:6,c:'#edc793'},{max:9,c:'#cdd6cf'},{max:14,c:'#8fc0b0'},{max:1e9,c:'#4e9e8a'}];
 const supplyColor=v=>{if(v==null)return gv('--county');for(const s of SUPPLY_STOPS)if(v<=s.max)return s.c;return '#4e9e8a';};
 const countyStyle=f=>({color:gv('--county-line'),weight:.6,fillColor:supplyColor(f.properties.supply_per_10k),fillOpacity:.5});
-// risk spectrum by decline band: red -> orange -> yellow -> green
 const BAND_VAR={stopped:'--crit',steep:'--crit',declining:'--warn',slight:'--cau',stable:'--cau',nodata:'--unknown'};
+const BAND_CLS={stopped:'crit',steep:'crit',declining:'warn',slight:'cau',stable:'cau',nodata:''};
 const bandColor=b=>gv(BAND_VAR[b]||'--unknown');
 const pinRadius=b=>b==null?4.5:Math.max(4.5,Math.min(15,Math.sqrt(b)/2.1));
+const SHORTAGE=2.9;                             // PCPs per 10k residents (HRSA-style line)
 
-const map=L.map('map',{preferCanvas:false,zoomControl:false,attributionControl:false,minZoom:3,maxZoom:14,zoomSnap:.25}).setView([39,-98],4);
+const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:3,maxZoom:14,zoomSnap:.25}).setView([39,-98],4);
 L.control.zoom({position:'bottomright'}).addTo(map);
-const paneCty=map.createPane('cty');paneCty.style.zIndex=350;
-const paneHex=map.createPane('hex');paneHex.style.zIndex=360;
-const panePins=map.createPane('pins');panePins.style.zIndex=450;
-let ctyLayer,pinLayer;
-
-const F={tier:'all',spec:'all',wind:false,thin:false};
+map.createPane('cty').style.zIndex=350;
+map.createPane('pins').style.zIndex=450;
+let ctyLayer,pinLayer; const pinById=new Map();
 
 async function j(f){
   if(window.__EMBED__){
@@ -389,248 +507,1317 @@ async function j(f){
   const r=await fetch(DATA+f);if(!r.ok)throw new Error(f);return r.json();
 }
 
+/* ---------- one state's data, shaped once into the three lists ---------- */
+function derive(S){
+  const st=S.state, name=SUMMARY.states[st].name;
+  const doctors=S.pins.map(f=>{const p=f.properties;p._ll=[f.geometry.coordinates[1],f.geometry.coordinates[0]];
+    p._st=st;p._id='d|'+st+'|'+p.npi;p._type='doctor';return p;});
+  const byC=new Map();
+  doctors.forEach(p=>{if(!byC.has(p.county))byC.set(p.county,[]);byC.get(p.county).push(p);});
+  const insurers=(S.payers||[]).map((p,i)=>({_id:'p|'+st+'|'+i,_st:st,_type:'insurer',name:p.name,members:p.state_members,
+    exposed:p.exposed_members,counties:p.exposed_counties||[],tps:p.talking_points||[]}));
+  const counties=S.counties.map(f=>{
+    const q=f.properties, ds=byC.get(q.NAME)||[], wd=ds.filter(p=>p.is_winddown), zc=new Map();
+    wd.forEach(p=>{const k=p.zip;if(!zc.has(k))zc.set(k,{zip:k,city:p.city,n:0});zc.get(k).n++;});
+    return {_id:'c|'+st+'|'+q.GEOID,_st:st,_type:'county',fips:q.GEOID,name:q.NAME,residents:q.population,active_pcps:q.active_pcps,
+      per10k:q.supply_per_10k,doctors:ds,at_risk:ds.length,winding_down:wd.length,
+      wd_thin:wd.filter(p=>p.thin_local_supply).length,
+      steep:ds.filter(p=>p.decline_band==='steep'||p.decline_band==='stopped').length,
+      patients:wd.reduce((a,p)=>a+(p.benes_latest||0),0),
+      zips:[...zc.values()].filter(z=>z.n>=2).sort((a,b)=>b.n-a.n),
+      insurers:insurers.map(i=>{const c=i.counties.find(x=>x.fips===q.GEOID);return c?{name:i.name,_id:i._id,members:c.members,share:c.share}:null;})
+        .filter(Boolean).sort((a,b)=>b.members-a.members)};
+  });
+  return {state:st,name,raw:S,doctors,counties,insurers,sum:SUMMARY.states[st]};
+}
+function loadState(st){
+  if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive));
+  STATES.get(st).catch(()=>STATES.delete(st));
+  return STATES.get(st);
+}
+const lossKey=p=>p.decline_band==='stopped'?-101:(p.benes_pct_change==null?999:p.benes_pct_change);
+const SORTS={
+  counties:{wd:(a,b)=>b.winding_down-a.winding_down||b.at_risk-a.at_risk, risk:(a,b)=>b.at_risk-a.at_risk||b.winding_down-a.winding_down,
+    supply:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k), pat:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down},
+  doctors:{loss:(a,b)=>lossKey(a)-lossKey(b), panel:(a,b)=>(b.benes_base||0)-(a.benes_base||0),
+    near:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b), age:(a,b)=>(b.est_age||0)-(a.est_age||0)},
+  insurers:{exp:(a,b)=>b.exposed-a.exposed, mem:(a,b)=>b.members-a.members}
+};
+function passes(p){
+  if(F.status==='wd')return !!p.is_winddown;
+  if(F.status==='steep')return p.decline_band==='steep'||p.decline_band==='stopped';
+  if(F.status==='thin')return !!p.is_winddown&&!!p.thin_local_supply;
+  return true;
+}
+
 async function boot(){
   SUMMARY=await j('summary.json');
-  buildSwatches();buildSelect();buildSources();
-  $('#asof').textContent='CMS '+(SUMMARY.sources[0]?.modified||'');
-  wire();
-  const def=SUMMARY.corner_active?.[0]||SUMMARY.state_list[0];
-  $('#stateSelect').value=def;
+  el('supplySwatches').innerHTML=SUPPLY_STOPS.map(x=>`<i style="background:${x.c}"></i>`).join('');
+  buildSelect(); wire(); initChat(); dock();
+  const saved=LS.get('state',''), def=SUMMARY.states[saved]?saved:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]);
   await selectState(def);
-  $('#loading').style.display='none';
+  el('loading').style.display='none';
 }
 
 function buildSelect(){
-  const sel=$('#stateSelect');const S=SUMMARY.states;
-  const groups=[['Corner markets',s=>s.corner_status==='active'],
-    ['Planned expansion',s=>s.corner_status==='expansion'],
-    ['Full Practice Authority (NP-ownable)',s=>s.corner_status==='fpa'],
-    ['Other states',s=>s.corner_status==='non_fpa']];
+  const sel=el('stateSelect'), S=SUMMARY.states;
+  const groups=[['Corner markets',s=>s.corner_status==='active'],['Planned expansion',s=>s.corner_status==='expansion'],
+    ['A nurse practitioner can own a clinic',s=>s.corner_status==='fpa'],['Other states',s=>s.corner_status==='non_fpa']];
   sel.innerHTML='';
   for(const [label,test] of groups){
-    const sts=SUMMARY.state_list.filter(st=>test(S[st]));
+    const sts=SUMMARY.state_list.filter(st=>test(S[st])).sort((a,b)=>S[a].name.localeCompare(S[b].name));
     if(!sts.length)continue;
     const og=document.createElement('optgroup');og.label=label;
-    for(const st of sts){const o=document.createElement('option');o.value=st;
-      o.textContent=`${S[st].name} — ${S[st].vulnerable} PCPs at risk`;og.appendChild(o);}
+    for(const st of sts){const o=document.createElement('option');o.value=st;o.textContent=S[st].name;og.appendChild(o);}
     sel.appendChild(og);
   }
 }
-
-async function selectState(st){
-  const s=SUMMARY.states[st];
-  STATE=await j('states/'+st+'.json');
-  curPins=STATE.pins;
-  renderHeader(st,s);buildPayerSelect();renderView();renderNeed();
-  drawLayers();applyFilter();
-  if(STATE.bbox){const[a,b,c,d]=STATE.bbox;map.flyToBounds([[b,a],[d,c]],{padding:[40,40],duration:.5});}
-}
-
 const CATMETA={
-  active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner market — Corner already operates here'},
+  active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner already operates here'},
   expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned expansion market for Corner'},
-  fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP can own a clinic',sub:'Full Practice Authority — an NP can own a clinic here'},
-  non_fpa:{c:'×',col:'var(--unknown)',cls:'non',label:'NP ownership restricted',sub:'NP ownership restricted — an NP cannot solely own a clinic here'},
+  fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP can own a clinic',sub:'A nurse practitioner can own a clinic here'},
+  non_fpa:{c:'×',col:'var(--unknown)',cls:'non',label:'NP ownership restricted',sub:'A nurse practitioner cannot solely own a clinic here'}
 };
-function renderHeader(st,s){
-  $('#stName').textContent=s.name;
-  const m=CATMETA[s.corner_status]||CATMETA.non_fpa;
-  $('#stBadge').innerHTML=`<span class="badge ${m.cls}">${m.label}</span>`;
-  const logo=$('#logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
-  $('#catLine').textContent=m.sub;
+
+async function selectState(st,keepOpen){
+  D=await loadState(st); STATE=D.raw; LS.set('state',st);
+  el('stateSelect').value=st;
+  if(!keepOpen) closeRec(true);
+  const s=D.sum, m=CATMETA[s.corner_status]||CATMETA.non_fpa;
+  el('stBadge').innerHTML=`<span class="badge ${m.cls}">${m.label}</span>`;
+  el('stSub').textContent=m.sub;
+  const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
+  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients losing their doctor`+
+    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors age 66+</span>`;
+  drawLayers(); applyFilter(); renderRail(); fitState();
+  if(typeof chatWelcomeRefresh==='function') chatWelcomeRefresh();
+}
+function fitState(){
+  if(!STATE||!STATE.bbox)return;
+  const [a,b,c,d]=STATE.bbox, cs=getComputedStyle(document.documentElement), wide=window.innerWidth>860;
+  const lw=wide?parseFloat(cs.getPropertyValue('--leftw'))||0:0, rw=wide?parseFloat(cs.getPropertyValue('--rightw'))||0:0;
+  map.flyToBounds([[b,a],[d,c]],{paddingTopLeft:[lw+24,24],paddingBottomRight:[rw+24,24],duration:.5});
+}
+// Centre a point in the part of the map the panels leave uncovered.
+function focusLL(ll,zoom){
+  const cs=getComputedStyle(document.documentElement), wide=window.innerWidth>860;
+  const lw=wide?parseFloat(cs.getPropertyValue('--leftw'))||0:0, rw=wide?parseFloat(cs.getPropertyValue('--rightw'))||0:0;
+  const z=Math.max(map.getZoom(),zoom||0), pt=map.project(ll,z).subtract([(lw-rw)/2,wide?0:-window.innerHeight*.2]);
+  map.setView(map.unproject(pt,z),z,{animate:true});
 }
 
-function buildPayerSelect(){
-  const sel=$('#payerSelect');
-  sel.innerHTML='<option value="all">All payers · market overview</option>'
-    +(STATE.payers||[]).map((p,i)=>`<option value="${i}">${p.name} · ${p.state_members.toLocaleString()} MA members</option>`).join('');
-  sel.value='all';
-}
-function renderView(){
-  const v=($('#payerSelect')&&$('#payerSelect').value)||'all';
-  const s=SUMMARY.states[STATE.state];
-  let stats, ec='';
-  if(v==='all'||!STATE.payers||!STATE.payers.length){
-    const dy=SUMMARY.data_years||{};
-    stats=`
-      <div class="stat crit"><div class="n tnum">${s.winddown}</div><div class="l">solo PCPs winding down</div></div>
-      <div class="stat accent"><div class="n tnum">~${Math.round(s.est_patients_at_risk/1000)}k</div><div class="l">patients losing their PCP</div></div>
-      <div class="stat warn"><div class="n tnum">${s.steep_stopped}</div><div class="l">PCPs: steep drop or stopped billing</div></div>
-      <div class="stat"><div class="n tnum">${s.vulnerable}</div><div class="l">solo PCPs, age 66+</div></div>`;
-    ec=`<div class="footnote" style="margin-top:4px"><b>Winding down</b> = a solo doctor's unique fee-for-service Medicare patients fell ≥20% ${dy.partb_base||''}→${dy.partb_latest||''} <i>faster than their county's PCP market</i>, or they stopped billing. <b>Solo</b> = sole owner or ≤2-doc practice, est. age 66+. ${s.provider_specific} of the ${s.winddown} show a provider-specific decline (steeper than the local market).</div>`;
-  }else{
-    const p=STATE.payers[+v];
-    stats=`
-      <div class="stat accent"><div class="n tnum">${fmt(p.state_members)}</div><div class="l">${p.name} MA members (people)</div></div>
-      <div class="stat crit"><div class="n tnum">${fmt(p.exposed_members)}</div><div class="l">MA members in retiring-PCP counties</div></div>
-      <div class="stat warn"><div class="n tnum">${p.exposed_counties.length}</div><div class="l">exposed counties</div></div>`;
-    if(p.exposed_counties.length){
-      ec=`<div class="footnote" style="margin:4px 0 3px">${p.name}'s most exposed counties — click to view:</div>`
-        +p.exposed_counties.map(c=>`<div class="ec-row" onclick="highlightCounty('${c.fips}')"><b>${c.county.replace(' County','')}</b> · ${c.members.toLocaleString()} MA members (${c.share}% of county MA) · ${plu(c.winddown,'PCP')} retiring</div>`).join('');
-    }
-  }
-  $('#stats').innerHTML=stats;
-  $('#payerCounties').innerHTML=ec;
-}
-function renderNeed(){
-  const rows=STATE.counties_need.filter(c=>c.vulnerable>0).slice(0,8);
-  $('#needtbl').innerHTML=rows.map(c=>`
-    <div class="needrow" data-fips="${c.county_fips}" onclick="highlightCounty('${c.county_fips}')" title="Show ${c.county_name} on the map">
-      <div class="cn">${c.county_name}</div>
-      <div class="pill-w">${plu(c.winddown,'PCP')} winding down</div>
-      <div class="metrics"><span>${plu(c.vulnerable,'at-risk PCP')}</span>
-        <span>${fmt(c.active_pcps)} active PCPs</span>
-        <span class="${c.pcp_per_10k!=null&&c.pcp_per_10k<2.9?'shortflag':''}">${c.pcp_per_10k??'—'} PCPs / 10k residents</span></div></div>`).join('')
-    || '<div class="footnote">No at-risk solo PCPs recorded in this state.</div>';
-}
-function highlightCounty(fips){
-  if(!ctyLayer)return;
-  if(!map.hasLayer(ctyLayer))ctyLayer.addTo(map);
-  let props=null,target=null;
-  ctyLayer.eachLayer(l=>{
-    if(l.feature.properties.GEOID===fips){l.setStyle({color:gv('--accent'),weight:3,fillOpacity:.78});l.bringToFront();target=l;props=l.feature.properties;}
-    else l.setStyle(countyStyle(l.feature));
-  });
-  if(target)map.fitBounds(target.getBounds(),{maxZoom:9,padding:[50,50]});
-  document.querySelectorAll('.needrow').forEach(r=>r.classList.toggle('active',r.dataset.fips===fips));
-}
-window.highlightCounty=highlightCounty;
-
-function countyPopup(p){
-  const per=p.supply_per_10k, short=per!=null&&per<2.9;
-  return `<div class="cpop"><b>${p.NAME}, ${STATE.state}</b>
-    <div><span class="cp-red">${plu(p.winddown||0,'solo PCP')}</span> winding down · ${plu(p.vulnerable||0,'at-risk PCP')} (age 66+)</div>
-    <div>${fmt(p.active_pcps)} active PCPs · <span class="${short?'cp-warn':''}">${per!=null?per:'—'} PCPs per 10k residents</span></div></div>`;
-}
+/* ---------- map layers ---------- */
 function drawLayers(){
   [ctyLayer,pinLayer].forEach(l=>{if(l)map.removeLayer(l);});
-  ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:true,
-    style:countyStyle,
-    onEachFeature:(f,l)=>{l.bindTooltip(f.properties.NAME,{sticky:true});
-      l.bindPopup(countyPopup(f.properties),{className:'cty-popup'});}});
-  ctyLayer.addTo(map);
+  ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:true,style:countyStyle,
+    onEachFeature:(f,l)=>{
+      const q=f.properties;
+      l.bindTooltip(()=>`<b>${esc(q.NAME)}</b><br>${plu(q.winddown||0,'solo doctor')} winding down · ${q.supply_per_10k??'—'} PCPs per 10k residents`,{sticky:true});
+      l.on('click',()=>openRec('c|'+D.state+'|'+q.GEOID));
+    }}).addTo(map);
   pinLayer=L.layerGroup([],{pane:'pins'}).addTo(map);
 }
-
-function passes(p){
-  if(F.tier!=='all'&&p.priority_tier!==F.tier)return false;
-  if(F.spec!=='all'&&(p.specialty||'').toUpperCase()!==F.spec)return false;
-  if(F.wind&&!p.is_winddown)return false;
-  if(F.thin&&!p.thin_local_supply)return false;
-  return true;
-}
 function applyFilter(){
-  pinLayer.clearLayers();curFiltered=[];
-  for(const f of curPins){
-    const p=f.properties;if(!passes(p))continue;curFiltered.push(f);
-    const ll=[f.geometry.coordinates[1],f.geometry.coordinates[0]];
-    const m=L.circleMarker(ll,{pane:'pins',radius:pinRadius(p.benes_base),fillColor:bandColor(p.decline_band),
-      fillOpacity:.9,color:'rgba(255,255,255,.8)',weight:1.1});
-    m.on('click',()=>openDetail(p,ll));
-    m.bindTooltip(`${p.name} · ${p.city}`,{direction:'top',offset:[0,-4]});
-    pinLayer.addLayer(m);
+  pinLayer.clearLayers(); pinById.clear();
+  for(const p of D.doctors){
+    if(!passes(p))continue;
+    const m=L.circleMarker(p._ll,{pane:'pins',radius:pinRadius(p.benes_base),fillColor:bandColor(p.decline_band),
+      fillOpacity:.9,color:'rgba(255,255,255,.85)',weight:1.1});
+    m.on('click',e=>{L.DomEvent.stopPropagation(e);openRec(p._id);});
+    m.bindTooltip(`${esc(p.name)} · ${esc(p.city)}`,{direction:'top',offset:[0,-4]});
+    pinLayer.addLayer(m); pinById.set(p._id,m);
   }
-  $('#visCount').textContent=curFiltered.length;
+  markOpen();
+}
+// Outline whatever is open: one county, an insurer's listed counties, or a doctor's dot.
+function markOpen(){
+  if(!ctyLayer)return;
+  const fips=new Set();
+  if(OPEN&&OPEN._st===D.state){
+    if(OPEN._type==='county')fips.add(OPEN.fips);
+    if(OPEN._type==='insurer')OPEN.counties.forEach(c=>fips.add(c.fips));
+  }
+  ctyLayer.eachLayer(l=>{
+    if(fips.has(l.feature.properties.GEOID)){l.setStyle({color:gv('--accent'),weight:2.6,fillOpacity:.72});l.bringToFront();}
+    else l.setStyle(countyStyle(l.feature));
+  });
+  pinById.forEach((m,id)=>{const on=OPEN&&OPEN._id===id;m.setStyle({color:on?gv('--fg'):'rgba(255,255,255,.85)',weight:on?3:1.1});if(on)m.bringToFront();});
 }
 
-/* detail card */
-function openDetail(p,ll){
-  const bandCls={stopped:'crit',steep:'crit',declining:'warn',slight:'cau',stable:'cau',nodata:'flat'};
-  const tc=bandCls[p.decline_band]||'flat', tl=p.band_label||'—';
-  const dy=SUMMARY.data_years||{},by=dy.partb_base||'base',ly=dy.partb_latest||'latest';
-  $('#detail').innerHTML=`<div class="dhd"><button class="closex" onclick="closeDetail()">×</button>
-    <span class="tier pill ${tc}">${tl}</span><h2>${p.name||'Unknown'}</h2>
-    <div class="sub">${p.credential||''} · ${p.specialty} · NPI ${p.npi}</div>
-    <div class="asof2">Provider details: CMS Care Compare, as of ${dy.care_compare||'—'}</div></div>
-   <div class="dbody">
-    <dl class="kv">
-      <dt>Est. age</dt><dd>${p.est_age!=null?p.est_age+' (grad '+p.grad_year+')':'—'}</dd>
-      <dt>Practice</dt><dd>${titlecase((p.practice_type||'').replace(/_/g,' '))}</dd>
-      <dt>Facility</dt><dd>${p.facility||'—'}</dd>
-      <dt>County</dt><dd>${p.county||'—'}</dd>
-      <dt>Address</dt><dd>${p.address} <button class="copyaddr" onclick="copyText(this.dataset.a,'Address copied')" data-a="${(p.address||'').replace(/"/g,'&quot;')}">copy</button></dd>
-      <dt>Phone</dt><dd>${p.phone||'—'}</dd></dl>
-    <div class="card"><h3>2-year Medicare volume <span class="asof">CMS Part B · ${by} → ${ly}</span></h3>${trendBlock(p)}${marketBlock(p)}</div>
-    <div class="card"><h3>Local supply · 4-mi catchment <span class="asof">Care Compare ${dy.care_compare||''} · pop ACS ${dy.acs||''}</span></h3>
-      <div class="supply">
-        <div class="s"><div class="n tnum">${fmt(p.nearby_active_pcps)}</div><div class="l">PCPs within 4 mi</div></div>
-        <div class="s"><div class="n tnum">${p.pcps_per_10k!=null?p.pcps_per_10k:'—'}</div><div class="l">PCPs / 10k residents</div></div>
-        <div class="s"><div class="n tnum">${p.catchment_population?fmt(p.catchment_population):'—'}</div><div class="l">residents in catchment</div></div></div>
-      <div class="note" style="margin-top:9px">${p.thin_local_supply?'⚠ Thin local buffer for an orphaned panel.':'Ample nearby supply.'} ${p.geo_source==='zcta_centroid'?'ZIP-centroid location.':''}</div></div>
-    <div class="note">Per-capita ratios approximate in rural areas; count is exact.</div></div>`;
-  $('#detail').classList.add('open');
-  if(ll)map.panTo(ll,{animate:true});
+/* ---------- the ranked list ---------- */
+function rowsFor(tab){
+  const q=(el('railSearch').value||'').trim().toLowerCase();
+  let rows=tab==='doctors'?D.doctors.filter(passes):tab==='counties'?D.counties.filter(c=>c.at_risk>0||q):D.insurers;
+  if(q) rows=rows.filter(r=>tab==='doctors'?(r.name+' '+r.city+' '+r.zip+' '+r.county+' '+r.npi).toLowerCase().includes(q):r.name.toLowerCase().includes(q));
+  return rows.slice().sort(SORTS[tab][rankOf[tab]]);
 }
-function marketBlock(p){
-  if(p.local_market_trend==null||p.benes_pct_change==null)return '';
-  const lm=p.local_market_trend, ps=p.provider_specific;
-  return `<div class="note" style="margin-top:9px">Local PCP market, same county (fee-for-service Medicare): <b style="color:${lm<0?gv('--warn'):gv('--cau')}">${lm>0?'+':''}${lm}%</b>. ${ps?'This practice fell <b>far faster than its market</b> — provider-specific, consistent with the doctor winding down.':'<b>In line with the local market</b> — this drop may be area-wide (e.g. seniors switching to Medicare Advantage); verify before outreach.'}</div>
-    <div class="note" style="margin-top:6px">Part B counts fee-for-service Medicare only; a decline can also mean patients moved to Medicare Advantage — the market comparison controls for that.</div>`;
+function rowHtml(tab,r,i){
+  const dy=SUMMARY.data_years||{};
+  let sub,chips,big;
+  if(tab==='counties'){
+    sub=`${r.per10k??'—'} PCPs per 10k residents · ${fmt(r.residents)} residents`;
+    chips=(r.steep?`<span class="chip crit">${r.steep} steep drop or stopped</span>`:'')+
+      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with thin local supply</span>`:'')+
+      (r.per10k!=null&&r.per10k<SHORTAGE?'<span class="chip warn">below the shortage line</span>':'');
+    big=rankOf.counties==='supply'?`<b>${r.per10k??'—'}</b><span>PCPs per 10k residents</span>`
+      :rankOf.counties==='pat'?`<b>${fmt(r.patients)}</b><span>Medicare patients with doctors winding down</span>`
+      :rankOf.counties==='risk'?`<b>${fmt(r.at_risk)}</b><span>solo doctors age 66+</span>`
+      :`<b>${fmt(r.winding_down)}</b><span>of ${fmt(r.at_risk)} solo doctors age 66+ winding down</span>`;
+  }else if(tab==='doctors'){
+    sub=`${esc(r.city)} · ${esc(r.specialty)}`;
+    chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(r.band_label||'No Medicare data')}</span>`+
+      (r.thin_local_supply?'<span class="chip warn">thin local supply</span>':'');
+    big=rankOf.doctors==='panel'?`<b>${fmt(r.benes_base)}</b><span>Medicare patients, ${dy.partb_base||''}</span>`
+      :rankOf.doctors==='near'?`<b>${fmt(r.nearby_active_pcps)}</b><span>PCPs within 4 miles</span>`
+      :rankOf.doctors==='age'?`<b>${r.est_age??'—'}</b><span>estimated age</span>`
+      :`<b>${r.decline_band==='stopped'?'Stopped':pct(r.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`;
+  }else{
+    sub=`${fmt(r.members)} Medicare Advantage members in ${esc(D.name)}`;
+    chips=r.counties.length?`<span class="chip ok">${esc(r.counties[0].county.replace(/ County$/,''))}: ${fmt(r.counties[0].members)} members</span>`:'';
+    big=rankOf.insurers==='mem'?`<b>${short(r.members)}</b><span>members in the state</span>`
+      :`<b>${short(r.exposed)}</b><span>members in counties with doctors winding down</span>`;
+  }
+  return `<button type="button" class="row${OPEN&&OPEN._id===r._id?' on':''}" data-id="${esc(r._id)}"><span class="rk">${i+1}</span>`+
+    `<span><span class="nm">${esc(r.name)}</span><span class="sub" style="display:block">${sub}</span>${chips?`<span class="chips">${chips}</span>`:''}</span>`+
+    `<span class="big">${big}</span></button>`;
 }
-function trendBlock(p){
-  const b=p.benes_base,l=p.benes_latest;
-  if(b==null&&l==null)return '<div class="note">No Medicare volume on file (commercial-heavy or suppressed &lt;11).</div>';
-  const mx=Math.max(b||0,l||0,1),h=v=>v==null?3:Math.max(3,Math.round(v/mx*58)),pc=p.benes_pct_change;
-  const dy=SUMMARY.data_years||{},by=dy.partb_base||'base',ly=dy.partb_latest||'latest';
-  const dc=pc==null?gv('--muted'):(pc<=-20?gv('--crit'):(pc<0?gv('--warn'):gv('--cau'))),sg=pc==null?'':(pc>0?'+':'');
-  return `<div class="trend"><div class="bars">
-    <div class="bar"><div class="v">${fmt(b)}</div><div class="col" style="height:${h(b)}px;background:var(--faint)"></div><div class="yr">${by}</div></div>
-    <div class="bar"><div class="v">${fmt(l)}</div><div class="col" style="height:${h(l)}px;background:${dc}"></div><div class="yr">${ly}</div></div></div>
-    <div class="delta"><div class="big" style="color:${dc}">${pc==null?'n/a':sg+pc+'%'}</div><div class="lb">unique Medicare<br>beneficiaries</div></div></div>
-    ${p.winddown_status==='dropout_no_medicare'?`<div class="note" style="margin-top:8px;color:var(--crit)">Billed in ${by}, none in ${ly} — stopped.</div>`:''}`;
+function renderRail(){
+  if(!D)return;
+  const meta=TABMETA[TAB];
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));
+  el('tabCounties').textContent=`Counties (${D.counties.filter(c=>c.at_risk>0).length})`;
+  el('tabDoctors').textContent=`Doctors (${D.doctors.filter(passes).length})`;
+  el('tabInsurers').textContent=`Insurers (${D.insurers.length})`;
+  el('tabNote').textContent=meta.note; el('listTitle').textContent=meta.title; el('railMiniT').textContent=meta.mini;
+  const rs=el('rankSelect');
+  rs.innerHTML=RANK[TAB].map(([v,l])=>`<option value="${v}">${l}</option>`).join(''); rs.value=rankOf[TAB];
+  const rows=rowsFor(TAB);
+  el('listCount').textContent=plu(rows.length,TAB==='counties'?'county':TAB==='doctors'?'doctor':'insurer').replace('countys','counties');
+  el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(TAB,r,i)).join('')+
+      (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')
+    :`<div class="empty">${TAB==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search or change “Doctors shown”.'}</div>`;
 }
-function closeDetail(){$('#detail').classList.remove('open');}
-window.closeDetail=closeDetail;
 
-/* targets + sources */
-function buildTargets(){
-  $('#targets').innerHTML=SUMMARY.targets.slice(0,10).map((t,i)=>`
-    <div class="trow" data-st="${t.state}"><span class="rk">${i+1}</span><span class="nm">${t.name}</span>
-      <span class="mx"><b>${t.winddown}</b> winding down · ${t.tier_a} tier A</span></div>`).join('');
-  $('#targets').querySelectorAll('.trow').forEach(r=>r.onclick=()=>{
-    $('#stateSelect').value=r.dataset.st;selectState(r.dataset.st);
-    if(matchMedia('(max-width:860px)').matches)$('#rail').classList.remove('open');});
+/* ---------- open record ---------- */
+async function findRec(id){
+  const [t,st,key]=(id||'').split('|');
+  if(!SUMMARY.states[st])return null;
+  const d=await loadState(st);
+  return (t==='c'?d.counties:t==='d'?d.doctors:d.insurers).find(r=>r._id===id)||null;
 }
-function buildSources(){
-  $('#sources').innerHTML=SUMMARY.sources.map(s=>`
-    <div class="srcrow"><div class="nm">${s.name}</div>
-      <div class="meta"><span class="asof">as of ${s.modified||'—'}</span>
-      <span>${s.landing?`<a href="${s.landing}" target="_blank" rel="noopener">Page</a> `:''}${s.url?`<a href="${s.url}" target="_blank" rel="noopener">Download ↓</a>`:''}</span></div></div>`).join('');
-  const m=SUMMARY.methodology;
-  $('#methodology').innerHTML=`<b>Definitions.</b> Vulnerable: ${m.vulnerable}. Winding down: ${m.winddown}. Thin supply: ${m.thin_supply}. Shortage: ${m.shortage_county}. Targets: ${m.targets}. MVP — verify first.`;
+async function openRec(id){
+  const [t,st]=(id||'').split('|');
+  if(t==='s'){ if(SUMMARY.states[st]&&(!D||D.state!==st)) await selectState(st); return; }
+  let r; try{ r=await findRec(id); }catch(e){ r=null; }
+  if(!r){toast('That record is not in the data any more.');return;}
+  if(!D||D.state!==st) await selectState(st,true);
+  OPEN=r; railKeep=false;
+  el('detailInner').innerHTML=r._type==='county'?countyHtml(r):r._type==='doctor'?doctorHtml(r):insurerHtml(r);
+  el('detailInner').scrollTop=0;
+  el('detail').classList.add('open'); el('rail').classList.remove('open');
+  chatFront(false); dock(); markOpen(); chatPaintCtx();
+  document.querySelectorAll('#list .row').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  if(r._type==='doctor') focusLL(r._ll,9);
+  else{
+    const b=L.latLngBounds([]);
+    const want=r._type==='county'?new Set([r.fips]):new Set(r.counties.map(c=>c.fips));
+    ctyLayer.eachLayer(l=>{if(want.has(l.feature.properties.GEOID))b.extend(l.getBounds());});
+    if(b.isValid()){
+      const cs=getComputedStyle(document.documentElement), wide=window.innerWidth>860;
+      const lw=wide?parseFloat(cs.getPropertyValue('--leftw'))||0:0, rw=wide?parseFloat(cs.getPropertyValue('--rightw'))||0:0;
+      map.flyToBounds(b,{maxZoom:9,paddingTopLeft:[lw+30,30],paddingBottomRight:[rw+30,wide?30:window.innerHeight*.5],duration:.5});
+    }
+  }
 }
-function buildSwatches(){$('#supplySwatches').innerHTML=SUPPLY_STOPS.map(x=>`<i style="background:${x.c}"></i>`).join('');}
+function closeRec(quiet){
+  OPEN=null; el('detail').classList.remove('open'); dock(); markOpen(); chatPaintCtx();
+  document.querySelectorAll('#list .row.on').forEach(b=>b.classList.remove('on'));
+}
+const tile=(n,l,c)=>`<div class="tile ${c||''}"><b class="tnum">${n}</b><span>${l}</span></div>`;
+const seeChat=k=>`<button type="button" class="go" data-instant="${k}">See in chat &#10022;</button>`;
+const opps=list=>list.filter(Boolean).map((h,i)=>`<div class="opp"><i>${i+1}</i><div>${h}</div></div>`).join('');
+const lk=(id,t)=>`<button type="button" class="lk" data-open="${esc(id)}">${esc(t)}</button>`;
 
-/* export */
-const COLS=[['priority_tier','tier'],['npi','npi'],['name','name'],['credential','cred'],['specialty','specialty'],
-  ['grad_year','grad_yr'],['est_age','est_age'],['practice_type','practice'],['address','address'],['city','city'],
-  ['state','state'],['zip','zip'],['county','county'],['phone','phone'],['benes_base','benes_base'],['benes_latest','benes_latest'],
-  ['benes_pct_change','benes_pct_chg'],['winddown_status','status'],['nearby_active_pcps','pcps_within_4mi'],['pcps_per_10k','pcps_per_10k']];
-function toCSV(){
-  const esc=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
-  return [COLS.map(c=>c[1]).join(','),...curFiltered.map(f=>COLS.map(c=>esc(f.properties[c[0]])).join(','))].join('\n');
+function countyHtml(c){
+  const dy=SUMMARY.data_years||{}, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
+  const names=wd.slice(0,3).map(p=>`${lk(p._id,p.name)} (${esc(p.city)}, ${p.decline_band==='stopped'?'stopped billing':pct(p.benes_pct_change)})`).join(', ');
+  return `<div class="d-eye">County &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(c.name)}</h2>
+    <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> active PCPs &middot; <b>${c.per10k??'—'}</b> PCPs per 10k residents</div>
+    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors age 66+')}${tile(fmt(c.patients),'Medicare patients with doctors winding down')}</div>
+    <div class="d-note">Winding down = 20% or more fewer Medicare patients ${dy.partb_base||''} to ${dy.partb_latest||''}, or billing stopped. Fee-for-service Medicare only.</div>
+    <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button>
+    <div class="sec"><h4>Where to act</h4>${opps([
+      wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
+        :(c.at_risk?`No solo doctor here shows a 20% drop yet. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ to watch. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
+      c.zips.length?`<b>ZIP codes with two or more winding down at once:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
+      `<b>Local supply:</b> ${c.per10k??'—'} PCPs per 10k residents${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
+        (wd.length?` ${c.wd_thin} of the ${wd.length} winding down ${c.wd_thin===1?'has':'have'} fewer than 20 PCPs within 4 miles.`:''),
+      c.insurers.length?`<b>Insurers with members here:</b> ${c.insurers.slice(0,3).map(i=>`${lk(i._id,i.name)} (${fmt(i.members)} members, ${i.share}% of county Medicare Advantage)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
+    ])}</div>`;
 }
-async function copyText(t,msg,title){
+function doctorHtml(p){
+  const dy=SUMMARY.data_years||{}, by=dy.partb_base||'base', ly=dy.partb_latest||'latest';
+  const cls=BAND_CLS[p.decline_band]||'plain', lm=p.local_market_trend;
+  const c=D.counties.find(x=>x.name===p.county), others=c?c.doctors.filter(x=>x.is_winddown&&x!==p).length:0;
+  const ptype=p.practice_type==='sole_proprietor'?'sole owner':'practice of two or fewer doctors';
+  return `<div class="d-eye">Solo doctor &middot; ${esc(p.specialty)} &middot; ${esc(p.city)}, ${esc(p._st)}</div><h2 class="d-name">${esc(p.name||'Unknown')}</h2>
+    <div class="d-sub">${esc(p.credential||'')}${p.est_age!=null?` &middot; estimated age ${p.est_age} (graduated ${p.grad_year})`:''} &middot; ${ptype}</div>
+    <div class="tiles">${tile(fmt(p.benes_base),`Medicare patients, ${by}`,'plain')}${tile(fmt(p.benes_latest),`Medicare patients, ${ly}`,'plain')}${tile(p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change),'change',cls==='cau'?'plain':cls)}</div>
+    <div class="d-note">${esc(p.band_label||'No Medicare volume on file')}. Fee-for-service Medicare only; counts under 11 are withheld by CMS. Age is estimated from graduation year.</div>
+    <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button>
+    <div class="sec"><h4>What the record shows</h4>${opps([
+      (lm!=null&&p.benes_pct_change!=null)?`<b>Against the local market:</b> PCPs in the same county changed <b>${pct(lm)}</b>. `+
+        (p.provider_specific?'This practice fell <span class="hi">far faster than its market</span>, which is consistent with winding down.':'This is in line with the local market, so the drop may be area-wide, for example patients moving to Medicare Advantage. Verify before outreach.')
+        :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b> The strongest sign of winding down that I hold.`:''),
+      `<b>Local supply:</b> ${fmt(p.nearby_active_pcps)} active PCPs within 4 miles${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k residents`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}. `+
+        (p.thin_local_supply?'<span class="hi">Thin local supply</span>: few doctors nearby to absorb these patients.':'Ample supply nearby.'),
+      c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:'')
+    ])}</div>
+    <div class="sec"><h4>Practice</h4><dl class="kv">
+      <dt>Address</dt><dd>${esc(p.address||'—')}${p.address?`<button type="button" class="copyaddr" data-copy="${esc(p.address)}">copy</button>`:''}</dd>
+      <dt>Phone</dt><dd>${esc(phoneFmt(p.phone))||'—'}</dd>
+      ${p.facility?`<dt>Facility</dt><dd>${esc(p.facility)}</dd>`:''}
+      <dt>NPI</dt><dd>${esc(p.npi)}</dd></dl>
+      <div class="d-note">CMS Care Compare, as of ${esc(dy.care_compare||'—')}.${p.geo_source==='zcta_centroid'?' Mapped at the centre of its ZIP code, not its street address.':''}</div></div>`;
+}
+function insurerHtml(i){
+  const cpsc=(SUMMARY.sources.find(s=>/Advantage/.test(s.name))||{}).modified||'';
+  return `<div class="d-eye">Medicare Advantage insurer &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(i.name)}</h2>
+    <div class="d-line">CMS enrollment by county${cpsc?`, ${esc(cpsc)}`:''}</div>
+    <div class="tiles">${tile(short(i.members),`Medicare Advantage members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties with doctors winding down','crit')}${tile(i.counties.length,'most exposed counties I hold')}</div>
+    <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
+    <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
+    <div class="sec"><h4>Points to make</h4>${opps(i.tps.map((t,k)=>boldmd(sitewords(t))+(k===1&&i.counties.length?' '+seeChat('insurer_counties'):'')))||'<div class="d-note">I hold no talking points for this insurer.</div>'}</div>
+    ${i.counties.length?`<div class="sec"><h4>Most exposed counties</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}</div>`:''}`;
+}
+
+/* ---------- layout: list on the left, record attached to it, chat on the right ---------- */
+function dock(){
+  const p=el('chatPanel'), d=el('detail'), r=el('rail'), B=document.body.classList, root=document.documentElement.style;
+  root.setProperty('--hdrh',$('header').offsetHeight+'px');
+  const wide=window.innerWidth>860, dOpen=d.classList.contains('open');
+  B.toggle('rail-mini',wide&&dOpen&&!railKeep);
+  B.toggle('dw-open',dOpen);
+  const rw=wide?r.offsetWidth:0, dw=dOpen?d.offsetWidth:0;
+  const cw=(p.classList.contains('open')&&!chatPhone())?p.offsetWidth+14:0;
+  root.setProperty('--railw',rw+'px');
+  root.setProperty('--leftw',(wide?14+rw+dw:0)+'px');
+  root.setProperty('--rightw',(wide?cw:0)+'px');
+  // Not enough room for the record and the chat side by side: they overlap, last used on top.
+  B.toggle('chat-over',cw>0&&dOpen&&(!wide||14+rw+dw+cw+8>window.innerWidth));
+}
+
+async function copyText(t,msg){
   try{await navigator.clipboard.writeText(t);toast(msg||'Copied');}
-  catch(e){$('#copytitle').textContent=title||'Copy';$('#copyta').value=t;$('#copybox').classList.add('show');$('#copyta').select();}
-}
-window.copyText=copyText;
-
-function wire(){
-  $('#stateSelect').onchange=e=>selectState(e.target.value);
-  $('#payerSelect').onchange=renderView;
-  $('#railToggle').onclick=()=>$('#rail').classList.toggle('open');
-  $('#copyClose').onclick=()=>$('#copybox').classList.remove('show');
-  $('#themeBtn').onclick=toggleTheme;
-  document.querySelectorAll('.collap>.hd').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('closed'));
+  catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');toast(msg||'Copied');}catch(x){toast('Could not copy');}ta.remove();}
 }
 function toggleTheme(){
   const r=document.documentElement;
   const cur=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
-  r.setAttribute('data-theme',cur==='dark'?'light':'dark');
-  if(ctyLayer)ctyLayer.setStyle(countyStyle);
-  applyFilter();
+  const next=cur==='dark'?'light':'dark';
+  r.setAttribute('data-theme',next); LS.set('theme',next);
+  if(ctyLayer){applyFilter();}
 }
-window.__dbg={open:(i=0)=>{const f=curFiltered[i];if(f)openDetail(f.properties,[f.geometry.coordinates[1],f.geometry.coordinates[0]]);}};
-boot().catch(e=>{$('#loading').innerHTML='<div class="box">Failed to load: '+e.message+'</div>';console.error(e);});
+function wire(){
+  const th=LS.get('theme',''); if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);
+  if(!RANK[TAB])TAB='counties';
+  el('stateSelect').onchange=e=>selectState(e.target.value);
+  el('statusSelect').onchange=e=>{F.status=e.target.value;shownRows=60;applyFilter();renderRail();};
+  el('rankSelect').onchange=e=>{rankOf[TAB]=e.target.value;shownRows=60;renderRail();};
+  el('railSearch').oninput=()=>{shownRows=60;renderRail();};
+  document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{TAB=b.dataset.tab;LS.set('tab',TAB);shownRows=60;el('railSearch').value='';renderRail();});
+  el('list').addEventListener('click',e=>{
+    if(e.target.closest('#moreRows')){shownRows+=60;renderRail();return;}
+    const r=e.target.closest('.row'); if(r)openRec(r.dataset.id);
+  });
+  el('detailInner').addEventListener('click',e=>{
+    const t=e.target;
+    const o=t.closest('[data-open]'); if(o){openRec(o.dataset.open);return;}
+    const c=t.closest('[data-copy]'); if(c){copyText(c.dataset.copy,'Address copied');return;}
+    const i=t.closest('[data-instant]'); if(i){chatInstant(i.dataset.instant,OPEN);return;}
+    if(t.closest('[data-ask]'))chatAskAbout();
+  });
+  el('detailClose').onclick=()=>closeRec();
+  el('railMini').onclick=()=>{railKeep=true;dock();};
+  el('railToggle').onclick=()=>el('rail').classList.toggle('open');
+  el('themeBtn').onclick=toggleTheme;
+  el('srcBtn').onclick=()=>chatInstant('sources',null);
+  el('exportBtn').onclick=async()=>{
+    const t=await chatDoctorsTable({state:D.state});
+    chatSaveBlob(chatCsv(t.head,t.body),'solo-doctors-'+D.state.toLowerCase()+'.csv');
+    toast(fmt(t.body.length)+' doctors saved as a spreadsheet');
+  };
+  map.on('click',()=>{ if(window.innerWidth<=860) el('rail').classList.remove('open'); });
+  el('detail').addEventListener('pointerdown',()=>chatFront(false),true);
+  window.addEventListener('resize',()=>{chatApplySize();dock();});
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&OPEN&&!e.target.closest('#chatPanel'))closeRec(); });
+}
+
+/* ===================================================================
+   Chat window ("Ask the data")
+   The person talks to the dataset in plain English. The model never
+   receives the whole dataset: it is given a short menu of lookups
+   (CHAT_TOOLS) that run here in the page over the summary and the
+   per-state files, and send back only the rows it asked for. Long
+   lists are handed over as downloadable files the page builds itself.
+=================================================================== */
+// Address of the shared relay (one Cloudflare Worker for every tool). It holds the API
+// key, so visitors need no setup and no key is ever in this page or this repository.
+const CHAT_RELAY_URL="https://br-demand-mapper-chat.zohairmmadhani.workers.dev";
+const CHAT_MODEL="claude-haiku-5-5";   // the only model the relay allows
+const CHAT_MAX_STEPS=10;               // lookups-then-answer rounds per question
+const CHAT_RESULT_CAP=26000;           // characters of data sent back per lookup
+const CHAT_HIST_MAX=40;                // conversations kept in this browser
+// Sent to the relay with each question so its log can tell this tool apart.
+const CHAT_TOOL_NAME="corner-market-checker";
+const chatNewConvId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+let chatMessages=[], chatBusy=false, chatStream=null, chatSdk=null, chatOrgIds=new Map();
+let chatConv=null;               // the conversation on screen: {id,title,ts,turns:[{q,a,steps,files}]}
+let chatTurnFiles=null;          // files made by lookups during the question being answered
+
+const chatYears=()=>{ const y=SUMMARY.data_years||{}; return {by:y.partb_base||"base", ly:y.partb_latest||"latest"}; };
+const CHAT_STATUS=["winding_down","steep_drop_or_stopped","stopped_billing","declining","slight_decline_or_stable","no_medicare_data"];
+const CHAT_STATE_PROP={type:"string",description:"US state name or two-letter code, e.g. Arizona or AZ."};
+const CHAT_DOCTOR_FILTERS={
+  state:Object.assign({},CHAT_STATE_PROP,{description:CHAT_STATE_PROP.description+" Leave out to search every state."}),
+  county:{type:"string",description:"County name, e.g. Maricopa County."},
+  city:{type:"string"}, zip:{type:"string",description:"Five-digit ZIP code."},
+  name_contains:{type:"string",description:"Part of the doctor's name."},
+  status:{type:"string",enum:CHAT_STATUS,description:"winding_down = 20% or more fewer Medicare patients, or stopped billing. steep_drop_or_stopped = 40% or more fewer, or stopped."},
+  thin_local_supply_only:{type:"boolean",description:"Only doctors with fewer than 20 active PCPs within 4 miles."},
+  steeper_than_local_market_only:{type:"boolean",description:"Only doctors whose drop is far steeper than other PCPs in the same county."},
+  specialty:{type:"string",enum:["Internal Medicine","Family Practice","General Practice","Geriatric Medicine"]}
+};
+const CHAT_COUNTY_FILTERS={
+  state:CHAT_DOCTOR_FILTERS.state, name_contains:{type:"string",description:"Part of the county name."},
+  below_shortage_line_only:{type:"boolean",description:"Only counties under 2.9 PCPs per 10k residents."},
+  minimum_winding_down:{type:"integer",description:"Only counties with at least this many solo doctors winding down."}
+};
+const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
+const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply"];
+const CHAT_STATE_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","most_winding_down_with_thin_supply","most_patients_losing_their_doctor","fewest_pcps_per_10k_residents"];
+const CHAT_CATEGORY=["corner_market","planned_expansion","np_can_own_clinic","np_ownership_restricted"];
+const CHAT_FILE_PROP={type:"string",description:"Short file name, no extension."};
+
+const CHAT_TOOLS=[
+  {name:"search_states",
+   description:"Rank or filter the states I cover, with each state's headline numbers and the national totals. Use it for \"which states\", \"where next\" and national roll-up questions. Returns at most `limit` rows and says how many matched.",
+   input_schema:{type:"object",properties:{
+     category:{type:"string",enum:CHAT_CATEGORY,description:"corner_market = Corner already operates there. np_can_own_clinic = a nurse practitioner can own a clinic (Full Practice Authority), not yet a Corner market."},
+     np_can_own_clinic:{type:"boolean",description:"true = every state where a nurse practitioner can own a clinic, Corner markets included."},
+     sort_by:{type:"string",enum:CHAT_STATE_SORTS,description:"Default most_winding_down."},
+     limit:{type:"integer",description:"Rows to return, 1 to 52. Default 10."}}}},
+  {name:"get_state",
+   description:"Everything headline about one state: its numbers, its category, the payer talking points written from its figures, its five counties with the most solo doctors winding down, and its largest Medicare Advantage insurers.",
+   input_schema:{type:"object",properties:{state:CHAT_STATE_PROP},required:["state"]}},
+  {name:"search_counties",
+   description:"Rank or filter counties with their numbers: solo doctors winding down, solo doctors age 66+, Medicare patients attached, active PCPs, residents and PCPs per 10k residents. Returns at most `limit` rows and says how many matched. For more than about 15 rows use make_counties_file.",
+   input_schema:{type:"object",properties:Object.assign({},CHAT_COUNTY_FILTERS,{
+     sort_by:{type:"string",enum:CHAT_COUNTY_SORTS,description:"Default most_winding_down."},
+     limit:{type:"integer",description:"Rows to return, 1 to 40. Default 10."}})}},
+  {name:"get_county",
+   description:"Everything about one county: its numbers, the named solo doctors winding down there, ZIP codes where two or more are winding down at once, and the Medicare Advantage insurers that list it among their most exposed counties.",
+   input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,county:{type:"string",description:"County name."}},required:["state","county"]}},
+  {name:"search_doctors",
+   description:"Find solo doctors age 66+ that match the filters, ranked, each with their city, county, Medicare patient counts for both years, the change, status and nearby supply. All filters are optional and combine with AND. Returns at most `limit` rows and says how many matched. For more than about 15 rows use make_doctors_file.",
+   input_schema:{type:"object",properties:Object.assign({},CHAT_DOCTOR_FILTERS,{
+     sort_by:{type:"string",enum:CHAT_DOCTOR_SORTS,description:"Default steepest_patient_loss."},
+     limit:{type:"integer",description:"Rows to return, 1 to 30. Default 10."}})}},
+  {name:"get_doctor",
+   description:"Everything about one solo doctor: practice address and phone from the CMS public directory, estimated age, Medicare patients in both years, the change set against other PCPs in the same county, and supply within 4 miles. Give the NPI when you have it, otherwise the name and the state.",
+   input_schema:{type:"object",properties:{npi:{type:"string",description:"10-digit NPI."},name:{type:"string"},state:CHAT_STATE_PROP}}},
+  {name:"list_insurers",
+   description:"Medicare Advantage insurers ranked by members living in counties where solo doctors are winding down. With a state: that state's insurers (up to ten). Without one: the same insurers added up across every state.",
+   input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state,limit:{type:"integer",description:"Rows to return, 1 to 30. Default 10."}}}},
+  {name:"get_insurer",
+   description:"One Medicare Advantage insurer in one state: members in the state, members in counties with solo doctors winding down, its most exposed counties with its share of each county's Medicare Advantage members, and the talking points written from those figures.",
+   input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,insurer:{type:"string",description:"Insurer name or part of it, e.g. Humana."}},required:["state","insurer"]}},
+  {name:"make_doctors_file",
+   description:"Build a spreadsheet of every solo doctor that matches the filters (same filters as search_doctors), with address, phone and all figures. Use it when asked for a file, export or spreadsheet, or for more rows than fit in the chat.",
+   input_schema:{type:"object",properties:Object.assign({},CHAT_DOCTOR_FILTERS,{file_name:CHAT_FILE_PROP})}},
+  {name:"make_counties_file",
+   description:"Build a spreadsheet of every county that matches the filters (same filters as search_counties).",
+   input_schema:{type:"object",properties:Object.assign({},CHAT_COUNTY_FILTERS,{file_name:CHAT_FILE_PROP})}},
+  {name:"make_insurer_exposure_file",
+   description:"Build a spreadsheet with one row per insurer and county: members, share of the county's Medicare Advantage members, and solo doctors winding down there. Optional filters: state, insurer.",
+   input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state,insurer:{type:"string",description:"Insurer name or part of it."},file_name:CHAT_FILE_PROP}}},
+  {name:"get_dataset_overview",
+   description:"How the data is built: national totals, the sources with their dates and links, the exact definitions, and the known limits. Use it for questions about method, dates, coverage or what I do not hold.",
+   input_schema:{type:"object",properties:{}}}
+].map(t=>Object.assign({eager_input_streaming:true},t));
+
+function chatSystemPrompt(){
+  const n=SUMMARY.national||{}, y=chatYears(), S=SUMMARY.states;
+  const markets=(SUMMARY.corner_active||[]).map(s=>S[s]?S[s].name:s).join(" and ")||"none listed";
+  const next=(SUMMARY.corner_expansion||[]).map(s=>S[s]?S[s].name:s).join(", ")||"none listed";
+  return `You are the voice of the database behind Open Territory, a map built for Corner Health's growth, payer-contracting and site-selection team. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 17 solo doctors winding down in that county", "I don't hold email addresses for doctors".
+
+What they are trying to do: Corner Health opens nurse-practitioner-led primary-care clinics. The team uses me for two jobs: choosing where to place the next clinic, and showing a Medicare Advantage insurer where its members are about to lose their doctor. They already know Corner's own clinics, contracts, rates and patients. What I add is what they cannot see from inside: which solo doctors near retirement age are losing Medicare patients, exactly where, how thin the surrounding primary-care supply is, and which insurers' members live in those counties. When a question is open, lean toward the states where a nurse practitioner can own a clinic, and toward doctors who are winding down with thin local supply.
+
+Today is ${new Date().toISOString().slice(0,10)}. I hold ${(n.vulnerable_total||0).toLocaleString()} solo doctors age 66+ in ${n.states_covered||"?"} states and territories, of whom ${(n.winddown_total||0).toLocaleString()} are winding down, set against ${(n.active_pcps_total||0).toLocaleString()} active PCPs for local supply, with Medicare patient counts for ${y.by} and ${y.ly} and Medicare Advantage enrollment by insurer and county. Corner markets today: ${markets}. Planned expansion: ${next}. You cannot see any of it directly. The lookup tools fetch it, so use them for every factual question, and call several in one step when the question needs several.
+
+Every number, name, date, email and link you give has to come from a lookup result in this conversation. Never fill a gap from general knowledge. If a lookup comes back empty or I don't hold what was asked, say so in one line and offer the nearest thing I do hold.
+- Do not rank or compare ("the biggest", "the most", "the only") unless a lookup in this conversation ranked it that way.
+- Do not guess what a named person works on, plans or intends beyond what their own row says.
+- When you offer a list or a file, quote the number of rows a lookup returned, never a headline count.
+- Quote each row's own figure. Never give one figure for a group unless a lookup returned it for that group.
+
+Known limits. State a limit once, the first time it bears directly on the answer, in one short sentence. Never list several limits together, and never repeat one already given in this conversation:
+- Patient counts are fee-for-service Medicare only, so a drop can also mean patients moved to Medicare Advantage. Mention it when you explain why a doctor's count fell.
+- CMS withholds counts under 11, so a doctor can show no figure without having stopped.
+- Age is estimated from medical-school graduation year. Always write "estimated age".
+- "Patients losing their doctor" is an estimate of 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
+- Insurer figures show where an insurer's Medicare Advantage members live by county. They do not show whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down. Mention this when you tie an insurer to doctors.
+- PCPs per 10k residents is approximate in sparse rural areas, and active PCPs are physicians only: nurse practitioners and physician assistants are not counted.
+- Which states let a nurse practitioner own a clinic comes from a 2025 list and laws change. Say "verify before acting" when a recommendation depends on it.
+
+Use the same words the site uses:
+- Solo doctor: a primary-care physician (family, internal, general or geriatric medicine) who is a sole owner or in a practice of two or fewer.
+- Solo doctors age 66+: solo doctors who graduated in 1986 or earlier. This is the full list I watch.
+- Winding down: 20% or more fewer Medicare patients from ${y.by} to ${y.ly}, or billing stopped.
+- Steep drop or stopped: 40% or more fewer, or billed in ${y.by} and not in ${y.ly}. Declining: 20% to 40% fewer.
+- Steeper than the local market: the doctor's drop is far larger than the change for other PCPs in the same county.
+- Thin local supply: fewer than 20 active PCPs within 4 miles of the practice.
+- Shortage line: 2.9 PCPs per 10k residents.
+- Corner market, Planned expansion, NP can own a clinic, NP ownership restricted: the four state categories.
+- Members in counties with doctors winding down: an insurer's Medicare Advantage members living in those counties.
+Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned or hex. The site no longer uses them.
+For a doctor or a county, never write "winding down" on its own: give the figure, as in "Medicare patients fell 45%, from 310 to 170" or "17 of 67 solo doctors winding down".
+When asked why a doctor, county or state shows a decline, or whether a doctor is retiring, do not stop at "I don't hold reasons". Call get_doctor or get_county and answer from what it returns: the two patient counts, the change for other PCPs in the same county, whether the drop is steeper than that market, and estimated age. Then add this one sentence, worded exactly: "This is a pattern in Medicare billing, not a confirmed retirement."
+
+These are named individuals. A falling patient count and an estimated age are public-record facts, not evidence of retirement plans, illness or poor care. Describe them neutrally and never state that a named doctor is retiring. If asked to draft outreach to a doctor or to patients, leave out the doctor's age and patient decline. Those figures are fine in a pitch to an insurer when given as county totals. Addresses and phone numbers come from the CMS public directory. I hold no email addresses, so never write or construct one.
+
+How to answer. The person wants to leave with what they need without opening anything else, so be complete and brief at once:
+- Professional, plain and brief, the way a good analyst writes to a growth leader. No chattiness, no enthusiasm, no hedging beyond what the data requires.
+- The reader works at Corner Health and already knows its clinics, contracts and markets. Do not tell them those. Give them what they cannot see from inside: named doctors, counties, patient counts, supply and insurer membership, with dates.
+- Lead with the answer in one or two sentences. No preamble, no recap of the question.
+- For several records, use a markdown table with only the columns that matter to the question. Short numbers for large counts (162k members). Up to about 15 rows in the chat; beyond that, build a file.
+- When the question is who to contact or why, give the specifics that make the contact possible: the name, the practice address and phone written out in full, and the dated figures.
+- Write links as markdown links with a short label, e.g. [CMS file](https://…).
+- If they ask for a file, spreadsheet, export, or more rows than fit, call make_doctors_file, make_counties_file or make_insurer_exposure_file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents into the chat and never claim a file exists unless that tool returned it. Do not write a link to the file yourself.
+- When you show part of a longer list, say how many there are in total.
+- Write each state, county, doctor and insurer name exactly as the data gives it, because the page turns those names into links that open the record on the map. Write the name as plain text and never wrap it in a link yourself.
+- End with one short line offering the most useful next step, only if there is an obvious one.
+- Never mention the lookups by name (no "get_county", no "search_doctors"). Offer the next step in plain words, such as "I can list the doctors behind that county".
+- Some earlier answers in this conversation (a county's doctors or insurers, an insurer's counties, the sources) were written by the page straight from my data. Treat them as lookup results.
+- Keep the words outside tables short: a busy reader should be able to read the whole answer in under a minute. No headings for short answers, no filler, no closing summary.`;
+}
+
+/* ---------- lookups (run in the page) ---------- */
+function chatValidate(schema, v, path){
+  path=path||"input";
+  if(schema.type==="object"){
+    if(v===null||typeof v!=="object"||Array.isArray(v)) return path+" must be an object";
+    for(const k of (schema.required||[])) if(v[k]===undefined) return path+"."+k+" is required";
+    for(const k in v){
+      const s=(schema.properties||{})[k];
+      if(!s) return path+"."+k+" is not a known field";
+      const e=chatValidate(s, v[k], path+"."+k); if(e) return e;
+    }
+    return null;
+  }
+  if(schema.type==="string"){ if(typeof v!=="string") return path+" must be text"; }
+  else if(schema.type==="boolean"){ if(typeof v!=="boolean") return path+" must be true or false"; }
+  else if(schema.type==="integer"){ if(typeof v!=="number"||!Number.isInteger(v)) return path+" must be a whole number"; }
+  if(schema.enum && !schema.enum.includes(v)) return path+" must be one of: "+schema.enum.join(", ");
+  return null;
+}
+const chatLc=s=>(s==null?"":""+s).toLowerCase().trim();
+const chatLimit=(v,d,max)=>Math.max(1,Math.min(max,Number.isInteger(v)?v:d));
+// Names that came back from a lookup become links that open the record on the map.
+function chatSeen(r){ if(r&&r.name&&r._id) chatOrgIds.set(r.name,r._id); return r; }
+function chatSeenState(st){ const s=SUMMARY.states[st]; if(s) chatOrgIds.set(s.name,"s|"+st); }
+function chatStateCode(x){
+  const s=(""+(x||"")).trim(); if(!s) return null;
+  if(SUMMARY.states[s.toUpperCase()]) return s.toUpperCase();
+  return SUMMARY.state_list.find(k=>chatLc(SUMMARY.states[k].name)===chatLc(s))||null;
+}
+async function chatStates(a){
+  if(a.state){
+    const c=chatStateCode(a.state);
+    if(!c) throw new Error('I hold no state called "'+a.state+'". Use a US state name or its two-letter code.');
+    return [await loadState(c)];
+  }
+  return Promise.all(SUMMARY.state_list.map(loadState));
+}
+const CHAT_CAT_LABEL={active:"Corner market",expansion:"Planned expansion",fpa:"NP can own a clinic",non_fpa:"NP ownership restricted"};
+const CHAT_CAT_KEY={corner_market:"active",planned_expansion:"expansion",np_can_own_clinic:"fpa",np_ownership_restricted:"non_fpa"};
+// The ranked list carries the headline columns; one state on its own carries them all.
+function chatStateRow(st, full){
+  const s=SUMMARY.states[st]; chatSeenState(st);
+  const o={state:s.name, category:CHAT_CAT_LABEL[s.corner_status]||s.corner_status, np_can_own_clinic:!!s.fpa,
+    solo_doctors_winding_down:s.winddown, solo_doctors_age_66_plus:s.vulnerable, steep_drop_or_stopped:s.steep_stopped,
+    winding_down_with_thin_local_supply:s.tier_a, medicare_patients_with_doctors_winding_down:s.medicare_at_risk,
+    estimated_patients_losing_their_doctor:s.est_patients_at_risk, pcps_per_10k_residents:s.pcp_per_10k};
+  if(full) Object.assign(o,{code:st, drop_steeper_than_local_market:s.provider_specific, solo_doctors_with_thin_local_supply:s.thin,
+    active_pcps:s.active_pcps, residents:s.population, zip_codes_with_2_or_more_winding_down:s.compliance_zips,
+    counties_below_shortage_line:s.shortage_counties});
+  return o;
+}
+const CHAT_STATE_SORT={most_winding_down:s=>-s.winddown, most_solo_doctors_age_66_plus:s=>-s.vulnerable,
+  most_winding_down_with_thin_supply:s=>-s.tier_a, most_patients_losing_their_doctor:s=>-s.est_patients_at_risk,
+  fewest_pcps_per_10k_residents:s=>s.pcp_per_10k==null?1e9:s.pcp_per_10k};
+function chatSearchStates(a){
+  const S=SUMMARY.states, key=CHAT_STATE_SORT[a.sort_by||"most_winding_down"];
+  let list=SUMMARY.state_list.filter(st=>(!a.category||S[st].corner_status===CHAT_CAT_KEY[a.category]) && (a.np_can_own_clinic==null||!!S[st].fpa===a.np_can_own_clinic));
+  list.sort((x,y)=>key(S[x])-key(S[y]));
+  const lim=chatLimit(a.limit,10,52), n=SUMMARY.national||{};
+  return {matched:list.length, showing:Math.min(lim,list.length), sorted_by:a.sort_by||"most_winding_down",
+    states:list.slice(0,lim).map(st=>chatStateRow(st)),
+    national_totals:{states_and_territories_covered:n.states_covered, solo_doctors_age_66_plus:n.vulnerable_total, solo_doctors_winding_down:n.winddown_total,
+      winding_down_with_thin_local_supply:n.tier_a_total, medicare_patients_with_doctors_winding_down:n.medicare_at_risk_total,
+      active_pcps:n.active_pcps_total, solo_doctors_age_66_plus_in_states_where_np_can_own_clinic:n.fpa_vulnerable},
+    note:"estimated_patients_losing_their_doctor is 1,200 patients per doctor winding down: an estimate, say \"about\". NP ownership follows a 2025 list; verify before acting."};
+}
+function chatCountyRow(c){
+  chatSeen(c); chatSeenState(c._st);
+  return {county:c.name, state:SUMMARY.states[c._st].name, solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk,
+    steep_drop_or_stopped:c.steep, winding_down_with_thin_local_supply:c.wd_thin, medicare_patients_with_doctors_winding_down:c.patients,
+    active_pcps:c.active_pcps, residents:c.residents, pcps_per_10k_residents:c.per10k,
+    below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE};
+}
+const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
+  fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
+  most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down};
+async function chatCountyRows(a){
+  const ds=await chatStates(a), q=chatLc(a.name_contains);
+  let rows=[]; ds.forEach(d=>rows=rows.concat(d.counties));
+  rows=rows.filter(c=>(!q||chatLc(c.name).includes(q)) && (!a.below_shortage_line_only||(c.per10k!=null&&c.per10k<SHORTAGE)) &&
+    (a.minimum_winding_down==null||c.winding_down>=a.minimum_winding_down));
+  return {rows, states:ds.length};
+}
+async function chatSearchCounties(a){
+  const r=await chatCountyRows(a), lim=chatLimit(a.limit,10,40);
+  r.rows.sort(CHAT_COUNTY_SORT[a.sort_by||"most_winding_down"]);
+  return {matched:r.rows.length, showing:Math.min(lim,r.rows.length), states_searched:r.states, sorted_by:a.sort_by||"most_winding_down",
+    counties:r.rows.slice(0,lim).map(chatCountyRow)};
+}
+function chatFindCounty(d, name){
+  const q=chatLc(name).replace(/,.*$/,""), bare=q.replace(/ (county|parish|borough|municipio)$/,"");
+  return d.counties.find(c=>chatLc(c.name)===q) || d.counties.find(c=>chatLc(c.name).replace(/ (county|parish|borough|municipio)$/,"")===bare) ||
+    d.counties.find(c=>chatLc(c.name).includes(bare)) || null;
+}
+function chatDoctorBrief(p){
+  const y=chatYears(); chatSeen(p);
+  const o={name:p.name, npi:p.npi, city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
+  o["medicare_patients_"+y.by]=p.benes_base; o["medicare_patients_"+y.ly]=p.benes_latest;
+  o.change_in_medicare_patients_percent=p.benes_pct_change; o.winding_down=!!p.is_winddown;
+  o.drop_steeper_than_local_market=!!p.provider_specific; o.active_pcps_within_4_miles=p.nearby_active_pcps; o.thin_local_supply=!!p.thin_local_supply;
+  return o;
+}
+async function chatCounty(a){
+  const d=(await chatStates({state:a.state}))[0], c=chatFindCounty(d,a.county);
+  if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+".", counties_i_hold:d.counties.map(x=>x.name).slice(0,60)};
+  const wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
+  c.insurers.forEach(i=>chatOrgIds.set(i.name,i._id));
+  return Object.assign(chatCountyRow(c),{
+    doctors_winding_down:wd.slice(0,25).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(25,wd.length), doctors_winding_down_total:wd.length,
+    zip_codes_with_2_or_more_winding_down:c.zips.map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
+    insurers_listing_this_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
+    how_to_read:"Insurers appear here only if this county is among their five largest with doctors winding down, so the list can be incomplete. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
+}
+const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p=>p.decline_band==="steep"||p.decline_band==="stopped",
+  stopped_billing:p=>p.decline_band==="stopped", declining:p=>p.decline_band==="declining",
+  slight_decline_or_stable:p=>p.decline_band==="slight"||p.decline_band==="stable", no_medicare_data:p=>p.decline_band==="nodata"};
+const CHAT_DOCTOR_SORT={steepest_patient_loss:SORTS.doctors.loss, most_medicare_patients:SORTS.doctors.panel, fewest_pcps_nearby:SORTS.doctors.near, oldest:SORTS.doctors.age};
+async function chatDoctorRows(a){
+  const ds=await chatStates(a), nm=chatLc(a.name_contains), city=chatLc(a.city), zip=chatLc(a.zip);
+  const cty=chatLc(a.county).replace(/,.*$/,"").replace(/ (county|parish|borough|municipio)$/,"");
+  const test=a.status?CHAT_STATUS_TEST[a.status]:null;
+  let rows=[]; ds.forEach(d=>rows=rows.concat(d.doctors));
+  rows=rows.filter(p=>(!test||test(p)) && (!nm||chatLc(p.name).includes(nm)) && (!city||chatLc(p.city)===city) && (!zip||p.zip===zip) &&
+    (!cty||chatLc(p.county).replace(/ (county|parish|borough|municipio)$/,"")===cty) && (!a.thin_local_supply_only||p.thin_local_supply) &&
+    (!a.steeper_than_local_market_only||p.provider_specific) && (!a.specialty||p.specialty===a.specialty));
+  return {rows, states:ds.length};
+}
+async function chatSearchDoctors(a){
+  const r=await chatDoctorRows(a), lim=chatLimit(a.limit,10,30);
+  r.rows.sort(CHAT_DOCTOR_SORT[a.sort_by||"steepest_patient_loss"]);
+  return {matched:r.rows.length, showing:Math.min(lim,r.rows.length), states_searched:r.states, sorted_by:a.sort_by||"steepest_patient_loss",
+    doctors:r.rows.slice(0,lim).map(chatDoctorBrief),
+    note:"Patient counts are fee-for-service Medicare only. Age is estimated from graduation year."};
+}
+async function chatDoctor(a){
+  if(!a.npi && !a.name) return {found:false, message:"Give an NPI, or a name and a state."};
+  const ds=await chatStates(a), q=chatLc(a.name);
+  let hits=[]; ds.forEach(d=>hits=hits.concat(d.doctors.filter(p=>a.npi?p.npi===(""+a.npi).trim():chatLc(p.name).includes(q))));
+  if(!hits.length) return {found:false, message:"I hold no solo doctor age 66+ matching that. I only hold solo primary-care doctors who graduated in 1986 or earlier."};
+  if(hits.length>1) return {found:false, several_matches:hits.slice(0,12).map(p=>({name:p.name, npi:p.npi, city:titlecase(p.city), state:p._st})), message:"More than one doctor matches. Ask again with the NPI."};
+  const p=hits[0], y=chatYears(), o=chatDoctorBrief(p);
+  return Object.assign(o,{credential:p.credential, medical_school_graduation_year:p.grad_year,
+    practice_type:p.practice_type==="sole_proprietor"?"sole owner":"practice of two or fewer doctors", facility:p.facility||null,
+    practice_address:p.address, practice_phone:phoneFmt(p.phone)||null,
+    change_for_other_pcps_in_same_county_percent:p.local_market_trend, difference_from_local_market_percentage_points:p.excess_vs_market,
+    pcps_per_10k_residents_within_4_miles:p.pcps_per_10k, residents_within_4_miles:p.catchment_population||null,
+    location_precision:p.geo_source==="zcta_centroid"?"centre of the ZIP code":"street address",
+    how_to_read:"Counts are fee-for-service Medicare patients in "+y.by+" and "+y.ly+"; a drop can also mean patients moved to Medicare Advantage, which the same-county comparison helps to control for. CMS withholds counts under 11. Age is estimated from graduation year. Address and phone are from the CMS public directory, as of "+((SUMMARY.data_years||{}).care_compare||"the latest file")+"."});
+}
+async function chatState(a){
+  const d=(await chatStates({state:a.state}))[0], row=chatStateRow(d.state,true);
+  d.insurers.forEach(chatSeen);
+  return Object.assign(row,{summary:d.sum.lede, payer_talking_points:(d.raw.talking_points||[]).map(t=>sitewords(t).replace(/\*\*/g,"")),
+    counties_with_most_winding_down:d.counties.slice().sort(SORTS.counties.wd).filter(c=>c.at_risk>0).slice(0,5).map(chatCountyRow),
+    largest_insurers:d.insurers.slice().sort(SORTS.insurers.exp).slice(0,5).map(chatInsurerRow)});
+}
+function chatInsurerRow(i){
+  chatSeen(i);
+  return {insurer:i.name, state:SUMMARY.states[i._st].name, medicare_advantage_members_in_state:i.members,
+    members_in_counties_with_doctors_winding_down:i.exposed, most_exposed_county:i.counties[0]?i.counties[0].county:null};
+}
+async function chatInsurers(a){
+  const ds=await chatStates(a), lim=chatLimit(a.limit,10,30);
+  const note="Membership shows where an insurer's Medicare Advantage members live, not which doctors are in its network. I hold up to ten insurers per state.";
+  if(ds.length===1){
+    const rows=ds[0].insurers.slice().sort(SORTS.insurers.exp);
+    if(!rows.length) return {matched:0, message:"I hold no Medicare Advantage enrollment for "+ds[0].name+"."};
+    return {matched:rows.length, showing:Math.min(lim,rows.length), state:ds[0].name, insurers:rows.slice(0,lim).map(chatInsurerRow), note};
+  }
+  const by=new Map();
+  ds.forEach(d=>d.insurers.forEach(i=>{ const o=by.get(i.name)||{insurer:i.name, states_where_i_hold_it:0, medicare_advantage_members_in_those_states:0, members_in_counties_with_doctors_winding_down:0};
+    o.states_where_i_hold_it++; o.medicare_advantage_members_in_those_states+=i.members; o.members_in_counties_with_doctors_winding_down+=i.exposed; by.set(i.name,o); }));
+  const rows=[...by.values()].sort((x,y)=>y.members_in_counties_with_doctors_winding_down-x.members_in_counties_with_doctors_winding_down);
+  return {matched:rows.length, showing:Math.min(lim,rows.length), states_searched:ds.length, insurers:rows.slice(0,lim),
+    note:note+" Totals add up only the states where that insurer is among the ten largest, so they understate its national membership."};
+}
+function chatFindInsurer(d, name){
+  const q=chatLc(name); return d.insurers.filter(i=>chatLc(i.name)===q).concat(d.insurers.filter(i=>chatLc(i.name)!==q&&chatLc(i.name).includes(q)));
+}
+async function chatInsurer(a){
+  const d=(await chatStates({state:a.state}))[0], hits=chatFindInsurer(d,a.insurer);
+  if(!hits.length) return {found:false, message:"I hold no insurer matching \""+a.insurer+"\" in "+d.name+".", insurers_i_hold_in_this_state:d.insurers.map(i=>i.name)};
+  const i=hits[0];
+  i.counties.forEach(c=>chatOrgIds.set(c.county,"c|"+d.state+"|"+c.fips));
+  return Object.assign(chatInsurerRow(i),{
+    most_exposed_counties:i.counties.map(c=>({county:c.county, medicare_advantage_members:c.members, share_of_county_medicare_advantage_percent:c.share, solo_doctors_winding_down:c.winddown})),
+    counties_listed:i.counties.length, talking_points:i.tps.map(t=>sitewords(t).replace(/\*\*/g,"")),
+    how_to_read:"A county-level estimate of where this insurer's members live. It does not show whether any doctor is in its network. Only its five largest counties with doctors winding down are listed."});
+}
+function chatOverview(){
+  const n=SUMMARY.national||{}, m=SUMMARY.methodology||{}, y=SUMMARY.data_years||{};
+  return {built_on:SUMMARY.generated,
+    totals:{states_and_territories:n.states_covered, solo_doctors_age_66_plus:n.vulnerable_total, solo_doctors_winding_down:n.winddown_total,
+      winding_down_with_thin_local_supply:n.tier_a_total, medicare_patients_with_doctors_winding_down:n.medicare_at_risk_total, active_pcps:n.active_pcps_total},
+    data_dates:{medicare_patient_counts:y.partb_base+" and "+y.partb_latest, cms_doctor_directory:y.care_compare, census_population:y.acs},
+    sources:(SUMMARY.sources||[]).map(s=>({name:s.name, as_of:s.modified, page:s.landing||null, file:s.url||null})),
+    definitions:{solo_doctor_age_66_plus:m.vulnerable, winding_down:m.winddown, thin_local_supply:m.thin_supply, shortage_line:m.shortage_county,
+      patients_losing_their_doctor:"1,200 patients per doctor winding down (an estimate)"},
+    what_i_hold_per_doctor:"name, NPI, credential, specialty, graduation year, estimated age, practice address and phone, Medicare patients in two years, change, same-county market change, PCPs within 4 miles",
+    what_i_do_not_hold:["email addresses","commercial or Medicare Advantage patient counts for a doctor","which insurers a doctor is in network with","nurse practitioners or physician assistants in the supply counts","a doctor's stated retirement plans"],
+    limits:["Patient counts are fee-for-service Medicare only; a drop can mean patients moved to Medicare Advantage.","CMS withholds counts under 11.","Age is estimated from graduation year.","PCPs per 10k residents is approximate in sparse rural areas.","Insurer figures are county-level membership, not network membership; up to ten insurers per state and five counties per insurer.","NP ownership follows a 2025 list and laws change."]};
+}
+
+/* ---------- file exports ---------- */
+async function chatDoctorsTable(a){
+  const r=await chatDoctorRows(a), y=chatYears();
+  r.rows.sort((p,q)=>p._st.localeCompare(q._st)||CHAT_DOCTOR_SORT.steepest_patient_loss(p,q));
+  return {head:["state","county","name","credential","specialty","estimated_age","graduation_year","practice_type","address","city","zip","phone","npi",
+      "medicare_patients_"+y.by,"medicare_patients_"+y.ly,"change_percent","status","winding_down","drop_steeper_than_local_market","local_market_change_percent",
+      "active_pcps_within_4_miles","pcps_per_10k_residents_nearby","thin_local_supply"],
+    body:r.rows.map(p=>[p._st,p.county,p.name,p.credential,p.specialty,p.est_age,p.grad_year,p.practice_type==="sole_proprietor"?"sole owner":"two or fewer doctors",
+      p.address,titlecase(p.city),p.zip,phoneFmt(p.phone),p.npi,p.benes_base,p.benes_latest,p.benes_pct_change,p.band_label,p.is_winddown?"yes":"no",
+      p.provider_specific?"yes":"no",p.local_market_trend,p.nearby_active_pcps,p.pcps_per_10k,p.thin_local_supply?"yes":"no"]),
+    states:r.states};
+}
+async function chatCountiesTable(a){
+  const r=await chatCountyRows(a);
+  r.rows.sort((p,q)=>p._st.localeCompare(q._st)||SORTS.counties.wd(p,q));
+  return {head:["state","county","solo_doctors_winding_down","solo_doctors_age_66_plus","steep_drop_or_stopped","winding_down_with_thin_local_supply",
+      "medicare_patients_with_doctors_winding_down","active_pcps","residents","pcps_per_10k_residents","below_shortage_line"],
+    body:r.rows.map(c=>[c._st,c.name,c.winding_down,c.at_risk,c.steep,c.wd_thin,c.patients,c.active_pcps,c.residents,c.per10k,c.per10k!=null&&c.per10k<SHORTAGE?"yes":"no"]),
+    states:r.states};
+}
+async function chatExposureTable(a){
+  const ds=await chatStates(a), q=chatLc(a.insurer), body=[];
+  ds.forEach(d=>d.insurers.forEach(i=>{ if(q&&!chatLc(i.name).includes(q)) return;
+    i.counties.forEach(c=>body.push([d.state,i.name,c.county,c.members,c.share,c.winddown,i.members,i.exposed])); }));
+  return {head:["state","insurer","county","medicare_advantage_members_in_county","share_of_county_medicare_advantage_percent","solo_doctors_winding_down_in_county",
+    "insurer_members_in_state","insurer_members_in_counties_with_doctors_winding_down"], body, states:ds.length};
+}
+function chatCsv(head, rows){
+  const q=v=>{ if(v==null) return ""; const s=Array.isArray(v)?v.join("; "):""+v; return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  return "\ufeff"+[head].concat(rows).map(r=>r.map(q).join(",")).join("\r\n");
+}
+function chatFileName(n,fallback){
+  const s=(n||"").toLowerCase().replace(/\.csv$/,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60);
+  return (s||fallback)+".csv";
+}
+const CHAT_FILE_BUILD={make_doctors_file:chatDoctorsTable, make_counties_file:chatCountiesTable, make_insurer_exposure_file:chatExposureTable};
+const CHAT_FILE_NAME={make_doctors_file:"solo-doctors", make_counties_file:"counties", make_insurer_exposure_file:"insurer-exposure"};
+async function chatMakeFile(tool, a){
+  const t=await CHAT_FILE_BUILD[tool](a), name=chatFileName(a.file_name, CHAT_FILE_NAME[tool]);
+  const out={file_attached:name, rows:t.body.length, states_covered:t.states, columns:t.head,
+    first_rows:t.body.slice(0,3).map(r=>{ const o={}; t.head.forEach((h,k)=>{ if(r[k]!=null&&r[k]!=="") o[h]=r[k]; }); return o; })};
+  if(!t.body.length){ out.file_attached=null; out.message="Nothing matched, so no file was made."; return out; }
+  const input=Object.assign({},a); delete input.file_name;
+  if(chatTurnFiles) chatTurnFiles.push({name, rows:t.body.length, tool, input});
+  return out;
+}
+// Files are rebuilt from the lookup that made them when the button is pressed, so
+// nothing large is kept in the saved conversation.
+async function chatDownloadFile(f){
+  const t=await CHAT_FILE_BUILD[f.tool](f.input||{});
+  chatSaveBlob(chatCsv(t.head,t.body), f.name);
+}
+function chatSaveBlob(text, name){
+  const url=URL.createObjectURL(new Blob([text],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a"); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+const CHAT_RUN={search_states:chatSearchStates, get_state:chatState, search_counties:chatSearchCounties, get_county:chatCounty,
+  search_doctors:chatSearchDoctors, get_doctor:chatDoctor, list_insurers:chatInsurers, get_insurer:chatInsurer, get_dataset_overview:chatOverview,
+  make_doctors_file:a=>chatMakeFile("make_doctors_file",a), make_counties_file:a=>chatMakeFile("make_counties_file",a),
+  make_insurer_exposure_file:a=>chatMakeFile("make_insurer_exposure_file",a)};
+const CHAT_STEP_LABEL={search_states:"Comparing states", get_state:"Opening a state", search_counties:"Searching counties", get_county:"Opening a county",
+  search_doctors:"Searching solo doctors", get_doctor:"Opening a doctor's record", list_insurers:"Reading insurer enrollment", get_insurer:"Opening an insurer",
+  get_dataset_overview:"Checking how the data is built", make_doctors_file:"Building a doctor list", make_counties_file:"Building a county list",
+  make_insurer_exposure_file:"Building an insurer exposure list"};
+
+// Runs one lookup the model asked for. Returns the tool_result block to send back.
+async function chatRunTool(block){
+  const def=CHAT_TOOLS.find(t=>t.name===block.name);
+  if(!def) return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"Unknown tool: "+block.name};
+  // Inputs arrive unvalidated (eager_input_streaming), so check them against the schema first.
+  const bad=chatValidate(def.input_schema, block.input||{});
+  if(bad) return {type:"tool_result", tool_use_id:block.id, is_error:true, content:JSON.stringify({INVALID_JSON:JSON.stringify(block.input), problem:bad})};
+  let result;
+  try{ result=await CHAT_RUN[block.name](block.input||{}); }
+  catch(e){ return {type:"tool_result", tool_use_id:block.id, is_error:true, content:"The lookup failed: "+(e&&e.message||e)}; }
+  const text=JSON.stringify(result);
+  if(text.length>CHAT_RESULT_CAP){
+    return {type:"tool_result", tool_use_id:block.id, is_error:true,
+      content:"The result was too large to send ("+text.length+" characters). Ask for fewer rows with a smaller limit, add filters, or build a file instead."};
+  }
+  return {type:"tool_result", tool_use_id:block.id, content:text};
+}
+
+/* ---------- rendering ---------- */
+function chatInline(s){
+  // Finished pieces (code, links) are parked so later rules cannot touch them.
+  const keep=[], hold=h=>{ keep.push(h); return "\u0001"+(keep.length-1)+"\u0001"; };
+  const link=(u,label)=>'<a href="'+u+'"'+(/^mailto:/.test(u)?"":' target="_blank" rel="noopener"')+">"+label+"</a>";
+  let t=esc(s);
+  t=t.replace(/`([^`]+)`/g,(m,c)=>hold("<code>"+c+"</code>"));
+  t=t.replace(/\[([^\]]+)\]\(((?:https?:\/\/|mailto:)[^\s)]+)\)/g,(m,a,u)=>hold(link(u,a)));
+  // a link to anything else (the model sometimes writes one to a file it attached) shows as its label only
+  t=t.replace(/\[([^\]]+)\]\((?!https?:\/\/[^\s)\/]+\.[^\s)]|mailto:[^\s)]+@)[^)\s]*\)/g,"$1");
+  t=t.replace(/https?:\/\/[^\s<]*[^\s<).,;:!?*|]/g,u=>hold(link(u,u.replace(/^https?:\/\/(www\.)?/,"").slice(0,48))));
+  t=t.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/g,e=>hold('<a href="mailto:'+e+'">'+e+"</a>"));
+  t=t.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>")
+     .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,;:!?]|$)/g,"$1<i>$2</i>");
+  return t.replace(/\u0001(\d+)\u0001/g,(m,n)=>keep[+n]);
+}
+function chatMarkdown(src){
+  const lines=(src||"").replace(/\r/g,"").split("\n"), out=[];
+  const cells=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
+  let n=0;
+  while(n<lines.length){
+    const l=lines[n];
+    if(!l.trim() || /^\s*([-*_])\s*\1\s*\1[\s\-*_]*$/.test(l)){ n++; continue; }
+    if(/^\s*\|/.test(l) && n+1<lines.length && /^\s*\|?[\s:|-]*-[\s:|-]*$/.test(lines[n+1])){
+      const head=cells(l); n+=2; const body=[];
+      while(n<lines.length && /^\s*\|/.test(lines[n])){ body.push(cells(lines[n])); n++; }
+      out.push('<div class="chat-tblwrap"><table><thead><tr>'+head.map(c=>"<th>"+chatInline(c)+"</th>").join("")+"</tr></thead><tbody>"+
+        body.map(r=>"<tr>"+r.map(c=>"<td>"+chatInline(c)+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>");
+      continue;
+    }
+    const h=l.match(/^\s*#{1,6}\s+(.*)$/);
+    if(h){ out.push("<h4>"+chatInline(h[1])+"</h4>"); n++; continue; }
+    const ul=/^\s*[-*•]\s+/, ol=/^\s*\d+[.)]\s+/;
+    if(ul.test(l)||ol.test(l)){
+      const re=ul.test(l)?ul:ol, tag=re===ul?"ul":"ol", items=[];
+      while(n<lines.length && re.test(lines[n])){ items.push("<li>"+chatInline(lines[n].replace(re,""))+"</li>"); n++; }
+      out.push("<"+tag+">"+items.join("")+"</"+tag+">"); continue;
+    }
+    const para=[];
+    while(n<lines.length && lines[n].trim() && !/^\s*(\||#{1,6}\s|[-*•]\s|\d+[.)]\s)/.test(lines[n])){ para.push(lines[n]); n++; }
+    if(!para.length){ para.push(lines[n]); n++; }   // a lone "|" line that is not a table
+    out.push("<p>"+para.map(chatInline).join("<br>")+"</p>");
+  }
+  return out.join("");
+}
+// Turn record names that came back from a lookup into links that open the record.
+function chatLinkOrgs(el){
+  if(!chatOrgIds.size) return;
+  const names=[...chatOrgIds.keys()].sort((a,b)=>b.length-a.length);
+  const walker=document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes=[];
+  while(walker.nextNode()){ const t=walker.currentNode; if(!t.parentElement.closest("a,code,.chat-org,button")) nodes.push(t); }
+  nodes.forEach(node=>{
+    let rest=node.nodeValue, frag=null;
+    for(;;){
+      let at=-1, hit=null;
+      for(const nm of names){ const p=rest.indexOf(nm); if(p>=0 && (at<0||p<at)){ at=p; hit=nm; } }
+      if(at<0) break;
+      frag=frag||document.createDocumentFragment();
+      if(at) frag.appendChild(document.createTextNode(rest.slice(0,at)));
+      const s=document.createElement("span"); s.className="chat-org"; s.dataset.rec=chatOrgIds.get(hit);
+      s.title="Open this on the map"; s.textContent=hit; frag.appendChild(s);
+      rest=rest.slice(at+hit.length);
+    }
+    if(frag){ if(rest) frag.appendChild(document.createTextNode(rest)); node.parentNode.replaceChild(frag,node); }
+  });
+}
+function chatLogEl(){ return document.getElementById("chatLog"); }
+function chatScroll(){ const l=chatLogEl(); l.scrollTop=l.scrollHeight; }
+function chatAdd(cls, html){
+  const d=document.createElement("div"); d.className=cls; if(html!=null) d.innerHTML=html;
+  chatLogEl().appendChild(d); chatScroll(); return d;
+}
+// Plain-text version of an answer for the clipboard: tables become tab-separated rows
+// (they paste into a spreadsheet as cells), links keep their address.
+function chatPlain(el){
+  const c=el.cloneNode(true), out=[];
+  c.querySelectorAll(".chat-tblbar").forEach(x=>x.remove());
+  c.querySelectorAll("a[href]").forEach(a=>{ const h=a.getAttribute("href"), t=a.textContent;
+    if(/^https?:/.test(h)) a.textContent=h.includes(t)?h:t+" ("+h+")"; });
+  [...c.children].forEach(n=>{
+    if(n.classList.contains("chat-tblwrap")){ n.querySelectorAll("tr").forEach(tr=>out.push([...tr.children].map(x=>x.textContent.trim()).join("\t"))); }
+    else if(n.tagName==="UL"||n.tagName==="OL"){ [...n.children].forEach((li,k)=>out.push((n.tagName==="OL"?(k+1)+". ":"- ")+li.textContent.trim())); }
+    else { n.querySelectorAll("br").forEach(b=>b.replaceWith("\n")); out.push(n.textContent.trim()); }
+    out.push("");
+  });
+  return out.join("\n").trim();
+}
+async function chatCopy(el, btn){
+  const c=el.cloneNode(true); c.querySelectorAll(".chat-tblbar").forEach(x=>x.remove());
+  c.querySelectorAll(".chat-org").forEach(x=>x.replaceWith(document.createTextNode(x.textContent)));
+  c.querySelectorAll("table").forEach(t=>{ t.setAttribute("border","1"); t.style.borderCollapse="collapse"; });
+  const html=c.innerHTML, text=chatPlain(el);
+  let ok=false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      await navigator.clipboard.write([new ClipboardItem({"text/html":new Blob([html],{type:"text/html"}),"text/plain":new Blob([text],{type:"text/plain"})})]); ok=true;
+    }else if(navigator.clipboard){ await navigator.clipboard.writeText(text); ok=true; }
+  }catch(e){}
+  if(!ok){   // older browsers, or the page is not allowed to use the clipboard directly
+    const ta=document.createElement("textarea"); ta.value=text; ta.style.cssText="position:fixed;opacity:0"; document.body.appendChild(ta);
+    ta.select(); try{ ok=document.execCommand("copy"); }catch(e){} ta.remove();
+  }
+  const was=btn.textContent; btn.textContent=ok?"Copied":"Could not copy"; setTimeout(()=>{ btn.textContent=was; },1600);
+}
+function chatTableCsv(table){
+  const rows=[...table.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>{
+    const a=c.querySelector("a[href^='http']"); const t=c.textContent.trim();
+    return (a && c.querySelectorAll("a").length===1 && a.textContent.trim()===t) ? a.getAttribute("href") : t; }));
+  return chatCsv(rows[0]||[], rows.slice(1));
+}
+// The finished answer: links on record names, a download bar under each table,
+// buttons for any files, and Copy.
+function chatFinish(turn, t){
+  const b=turn.querySelector(".chat-msg.bot");
+  if(b){
+    chatLinkOrgs(b);
+    b.querySelectorAll(".chat-tblwrap").forEach(w=>{
+      if(w.nextElementSibling && w.nextElementSibling.classList.contains("chat-tblbar")) return;
+      const bar=document.createElement("div"); bar.className="chat-tblbar";
+      bar.innerHTML='<button type="button" class="chat-tblbtn" title="Save this table as a spreadsheet file">&darr; Download table</button>';
+      w.after(bar);
+    });
+  }
+  const files=(t&&t.files)||[];
+  if(files.length){
+    const box=document.createElement("div"); box.className="chat-files";
+    files.forEach(f=>{
+      const btn=document.createElement("button"); btn.type="button"; btn.className="chat-file";
+      btn.innerHTML='<span class="chat-file-ic">&darr;</span><span><b>'+esc(f.name)+"</b><small>"+(f.rows||0).toLocaleString()+" rows &middot; spreadsheet (CSV)</small></span>";
+      btn.onclick=async()=>{ btn.disabled=true; try{ await chatDownloadFile(f); }catch(e){} btn.disabled=false; };
+      box.appendChild(btn);
+    });
+    turn.appendChild(box);
+  }
+  if(b && b.textContent.trim()){
+    const acts=document.createElement("div"); acts.className="chat-acts";
+    const c=document.createElement("button"); c.type="button"; c.textContent="Copy"; c.title="Copy this answer, tables included";
+    c.onclick=()=>chatCopy(b,c); acts.appendChild(c);
+    turn.appendChild(acts);
+  }
+}
+
+/* ---------- welcome, starters and context chips ---------- */
+// Three opening questions, each on something Corner cannot see in its own systems:
+// one ranking, one list, one export.
+function chatStarters(){
+  const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
+  return [
+    ["Where to open next","States where a nurse practitioner can own a clinic, ranked by solo doctors winding down",
+     "Which states where a nurse practitioner can own a clinic have the most solo doctors winding down? Rank the top 10 and show for each the doctors winding down, how many of those also have thin local supply, and about how many patients are losing their doctor."],
+    ["Insurer exposure in "+s,"Medicare Advantage insurers by members living where doctors are winding down",
+     "Which Medicare Advantage insurers have the most members in "+s+" counties where solo doctors are winding down? List them with their members in the state, their members in those counties and their most exposed county."],
+    ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
+     "Make me a spreadsheet of every solo doctor in "+s+" who is winding down and has thin local supply, with the practice address, phone and the change in Medicare patients."]
+  ];
+}
+// Questions about whichever record is open on the left. A chip shows only when the
+// data can answer it for that record. {n} = its name, {s} = its state, {c} = its county.
+const CHAT_ABOUT={
+  county:[
+    ["Site read",()=>true,"Give me a site read for {n}, {s}: solo doctors winding down, Medicare patients with those doctors, local primary-care supply, and the ZIP codes where two or more are winding down at once."],
+    ["Doctors",r=>r.winding_down>0,"List the solo doctors winding down in {n}, {s}, with their city, the change in Medicare patients and how many PCPs are within 4 miles."],
+    ["Insurer exposure",r=>r.insurers.length>0,"Which Medicare Advantage insurers have the most members in {n}, {s}? Give their members there and their share of the county."],
+    ["Payer pitch",r=>r.winding_down>0&&r.insurers.length>0,"What are the three points to make to the largest insurer in {n}, {s}? Use only figures you hold for this county."],
+    ["Export doctors",r=>r.at_risk>0,"Make me a spreadsheet of every solo doctor age 66+ in {n}, {s}."]],
+  doctor:[
+    ["Summary",()=>true,"Summarise what you hold on {n} (NPI {id}) in {s}: the practice, the change in Medicare patients against the local market, and nearby supply."],
+    ["Why flagged",p=>p.benes_pct_change!=null||p.decline_band==="stopped","Why is {n} (NPI {id}) in {s} shown as \"{band}\"? Give the figures and what else could explain them."],
+    ["Nearby doctors",p=>{ const c=D.counties.find(x=>x.name===p.county); return !!c&&c.doctors.some(x=>x.is_winddown&&x!==p); },"Which other solo doctors are winding down in {c}, {s}, besides {n}?"],
+    ["County read",p=>!!p.county,"What does {c}, {s} look like for a new clinic: solo doctors winding down, local supply and insurers?"]],
+  insurer:[
+    ["Pitch",i=>i.tps.length>0,"What are the points to make to {n} in {s}? Use its members, its most exposed counties and the solo doctors winding down there."],
+    ["Exposed counties",i=>i.counties.length>0,"List the most exposed counties for {n} in {s}, with its members, its share of each county's Medicare Advantage members and the solo doctors winding down."],
+    ["Doctors behind it",i=>i.counties.length>0&&i.counties[0].winddown>0,"Which solo doctors are winding down in the most exposed county for {n} in {s}?"],
+    ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]]
+};
+function chatFill(q, r){
+  return q.replace(/\{n\}/g,r.name).replace(/\{s\}/g,SUMMARY.states[r._st].name).replace(/\{c\}/g,r.county||"").replace(/\{id\}/g,r.npi||"").replace(/\{band\}/g,r.band_label||"");
+}
+function chatPaintCtx(){
+  const box=document.getElementById("chatCtx"); if(!box) return;
+  const r=document.getElementById("detail").classList.contains("open")?OPEN:null;
+  const key=r?r._id:""; if(box.dataset.k===key) return; box.dataset.k=key;
+  box.innerHTML=""; box.classList.toggle("on",!!r); if(!r) return;
+  const lab=document.createElement("span"); lab.innerHTML="About <b>"+esc(r.name)+"</b>:"; box.appendChild(lab);
+  (CHAT_ABOUT[r._type]||[]).forEach(([t,ok,q])=>{ if(!ok(r)) return; const b=document.createElement("button"); b.type="button"; b.textContent=t;
+    b.onclick=()=>{ chatSeen(r); chatAsk(chatFill(q,r)); }; box.appendChild(b); });
+}
+// When the window is too narrow for the record and the chat side by side they overlap.
+// Whichever one was used last sits on top.
+function chatFront(on){ document.body.classList.toggle("chat-front",!!on); }
+function chatAskAbout(){ chatOpen(); chatFront(true); chatPaintCtx(); const t=document.getElementById("chatInput"); if(t && !chatPhone()) t.focus(); }
+function chatWelcome(){
+  chatLogEl().innerHTML="";
+  const n=SUMMARY.national||{};
+  const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
+    '<div class="chat-sub">'+(n.vulnerable_total||0).toLocaleString()+' solo doctors age 66+ in '+(n.states_covered||"")+' states: Medicare patient trends, local supply and insurer membership by county. Open a county, doctor or insurer to ask about it directly.</div>');
+  const chips=document.createElement("div"); chips.className="chat-starters";
+  chatStarters().forEach(([title,sub,q])=>{
+    const b=document.createElement("button"); b.type="button";
+    b.innerHTML="<b>"+esc(title)+"</b><span>"+esc(sub)+"</span>";
+    b.onclick=()=>chatAsk(q); chips.appendChild(b);
+  });
+  d.appendChild(chips);
+  const s=document.createElement("div"); s.className="chat-small"; s.style.marginTop="12px"; s.textContent="Questions and answers are recorded to improve the tool."; d.appendChild(s);
+  chatLogEl().scrollTop=0;
+}
+// The starters name the state on screen, so repaint them when it changes.
+function chatWelcomeRefresh(){ if(chatConv && !chatConv.turns.length && !chatBusy) chatWelcome(); }
+
+/* ---------- instant answers ----------
+   Long, fixed tables open here instead of in a side panel, written straight from the
+   data with no call to the AI service: immediate, exact and free. They join the
+   conversation like any other answer, so follow-up questions can build on them. */
+const chatCell=v=>(v==null||v==="")?"—":(""+v).replace(/\|/g,"/").replace(/\s+/g," ").trim();
+function chatMdTable(head, rows){
+  return "| "+head.join(" | ")+" |\n|"+head.map(()=>"---").join("|")+"|\n"+rows.map(r=>"| "+r.map(chatCell).join(" | ")+" |").join("\n");
+}
+function chatMdCountyDoctors(c){
+  const y=chatYears(), all=c.doctors.slice().sort(SORTS.doctors.loss), show=all.slice(0,40);
+  show.forEach(chatSeen);
+  return plu(c.winding_down,"solo doctor")+" winding down, out of "+c.at_risk+" age 66+ that I hold in "+c.name+"."+(all.length>show.length?" Showing the "+show.length+" with the steepest loss.":"")+"\n\n"+
+    chatMdTable(["Doctor","City","Status","Medicare patients "+y.by,"Medicare patients "+y.ly,"Change","PCPs within 4 miles"],
+      show.map(p=>[p.name,titlecase(p.city),p.band_label||"No Medicare data",fmt(p.benes_base),fmt(p.benes_latest),p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change),fmt(p.nearby_active_pcps)]))+
+    "\n\nFee-for-service Medicare only; CMS withholds counts under 11.";
+}
+function chatMdCountyInsurers(c){
+  c.insurers.forEach(i=>chatOrgIds.set(i.name,i._id));
+  return "I hold "+plu(c.insurers.length,"insurer")+" that list "+c.name+" among their five largest counties with doctors winding down.\n\n"+
+    chatMdTable(["Insurer","Medicare Advantage members in county","Share of county Medicare Advantage"],c.insurers.map(i=>[i.name,fmt(i.members),i.share+"%"]))+
+    "\n\nMembership shows where members live, not which doctors are in network.";
+}
+function chatMdInsurerCounties(i){
+  i.counties.forEach(c=>chatOrgIds.set(c.county,"c|"+i._st+"|"+c.fips));
+  return i.name+" has "+fmt(i.members)+" Medicare Advantage members in "+SUMMARY.states[i._st].name+", "+fmt(i.exposed)+" of them in counties where solo doctors are winding down.\n\n"+
+    chatMdTable(["County","Members","Share of county Medicare Advantage","Solo doctors winding down"],i.counties.map(c=>[c.county,fmt(c.members),c.share+"%",c.winddown]))+
+    "\n\nThese are its five largest such counties. Membership shows where members live, not which doctors are in network.";
+}
+function chatMdSources(){
+  const m=SUMMARY.methodology||{};
+  return "Every figure comes from these public files.\n\n"+
+    chatMdTable(["Source","As of","Links"],(SUMMARY.sources||[]).map(s=>[s.name,s.modified||"—",[s.landing?"[page]("+s.landing+")":"",s.url?"[file]("+s.url+")":""].filter(Boolean).join(" · ")]))+
+    "\n\n- **Solo doctors age 66+:** "+(m.vulnerable||"")+"\n- **Winding down:** "+(m.winddown||"")+"\n- **Thin local supply:** "+(m.thin_supply||"")+"\n- **Shortage line:** "+(m.shortage_county||"")+
+    "\n\nPatient counts are fee-for-service Medicare only, and age is estimated from graduation year. Verify before outreach.";
+}
+const CHAT_INSTANT={
+  county_doctors:{q:r=>r.name+", "+r._st+": solo doctors", step:"From the doctor list", md:chatMdCountyDoctors},
+  county_insurers:{q:r=>r.name+", "+r._st+": insurers", step:"From Medicare Advantage enrollment", md:chatMdCountyInsurers},
+  insurer_counties:{q:r=>r.name+" in "+SUMMARY.states[r._st].name+": most exposed counties", step:"From Medicare Advantage enrollment", md:chatMdInsurerCounties},
+  sources:{q:()=>"Sources and data dates", step:"From the source list", md:chatMdSources}
+};
+function chatInstant(kind, r){
+  const K=CHAT_INSTANT[kind]; if(!K) return;
+  chatOpen(true); chatFront(true);
+  if(chatBusy){ toast("The chat is still answering. Try again in a moment."); return; }
+  chatShowHist(false);
+  if(!chatConv) chatNewConv();
+  const conv=chatConv;
+  if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
+  if(r) chatSeen(r);
+  const q=K.q(r), a=K.md(r), l=chatLogEl();
+  const top=x=>{ l.scrollTop+=x.getBoundingClientRect().top-l.getBoundingClientRect().top-8; };
+  // Asked already in this conversation and nothing changed: show that answer again.
+  const was=conv.turns.find(t=>t.q===q&&t.a===a), old=was&&[...l.querySelectorAll(".chat-msg.user")].filter(e=>e.textContent===q).pop();
+  if(old){ top(old); old.classList.remove("flash"); void old.offsetWidth; old.classList.add("flash"); return; }
+  const qEl=chatAdd("chat-msg user"); qEl.textContent=q;
+  const turn=chatAdd("chat-turn");
+  const s=document.createElement("div"); s.className="chat-step"; s.textContent=K.step; turn.appendChild(s);
+  const b=document.createElement("div"); b.className="chat-msg bot"; b.innerHTML=chatMarkdown(a); turn.appendChild(b);
+  const t={q, a, steps:[K.step], files:[]};
+  conv.turns.push(t); if(!conv.title) conv.title=q;
+  chatMessages.push({role:"user",content:q},{role:"assistant",content:a});
+  chatFinish(turn,t); chatSaveConv(); chatPaintTitle();
+  top(qEl);                                             // show the answer from its first line, not its last
+}
+
+/* ---------- saved conversations (kept in this browser) ---------- */
+function chatHist(){ const h=LS.get("chatHist",[]); return Array.isArray(h)?h:[]; }
+function chatHistWrite(h){
+  // If the browser's storage is full, drop the oldest conversations until it fits.
+  for(;;){
+    try{ localStorage.setItem("ot:chatHist",JSON.stringify(h)); return; }
+    catch(e){ if(h.length<=1) return; h=h.slice(0,h.length-1); }
+  }
+}
+function chatSaveConv(){
+  if(!chatConv||!chatConv.turns.length) return;
+  chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-400);
+  const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(chatConv);
+  chatHistWrite(h.slice(0,CHAT_HIST_MAX)); LS.set("chatCur",chatConv.id);
+}
+function chatNewConv(){ chatConv={id:chatNewConvId(), title:"", ts:Date.now(), turns:[]}; chatMessages=[]; chatOrgIds=new Map(); }
+function chatPaintTitle(){ const t=(chatConv&&chatConv.title)||"Ask the data"; document.getElementById("chatTitle").textContent=t.charAt(0).toUpperCase()+t.slice(1); }
+function chatLoadConv(id){
+  const c=chatHist().find(x=>x.id===id); if(!c||!Array.isArray(c.turns)) return false;
+  if(chatStream){ try{ chatStream.abort(); }catch(e){} }
+  chatConv=c; chatOrgIds=new Map(c.orgs||[]); chatMessages=[];
+  chatLogEl().innerHTML="";
+  c.turns.forEach(t=>{
+    chatAdd("chat-msg user").textContent=t.q;
+    const turn=chatAdd("chat-turn");
+    if(t.steps&&t.steps.length){ const s=document.createElement("div"); s.className="chat-step"; s.textContent=t.steps.join(" · "); turn.appendChild(s); }
+    const b=document.createElement("div"); b.className="chat-msg bot"; b.innerHTML=chatMarkdown(t.a); turn.appendChild(b);
+    chatFinish(turn,t);
+    // The model is given the earlier questions and answers as text, not the raw lookups.
+    chatMessages.push({role:"user",content:t.q},{role:"assistant",content:t.a||"(no answer)"});
+  });
+  LS.set("chatCur",c.id); chatPaintTitle(); chatScroll(); return true;
+}
+function chatAgo(ts){
+  const m=Math.round((Date.now()-ts)/60000);
+  if(m<1) return "just now"; if(m<60) return m+" min ago"; if(m<1440) return Math.round(m/60)+" h ago";
+  const d=Math.round(m/1440); return d===1?"yesterday":d<30?d+" days ago":new Date(ts).toLocaleDateString();
+}
+function chatPaintHist(){
+  const box=document.getElementById("chatHistList"), h=chatHist();
+  box.innerHTML="";
+  if(!h.length){ box.innerHTML='<div class="chat-small" style="padding:6px 4px">No saved chats yet. Each conversation is saved here automatically, in this browser.</div>'; }
+  h.forEach(c=>{
+    const row=document.createElement("div"); row.className="chat-hrow"+(chatConv&&c.id===chatConv.id?" on":"");
+    const open=document.createElement("button"); open.type="button"; open.className="chat-hopen";
+    open.innerHTML="<b>"+esc(c.title||"Untitled chat")+"</b><span>"+esc(chatAgo(c.ts))+" &middot; "+c.turns.length+" question"+(c.turns.length!==1?"s":"")+"</span>";
+    open.onclick=()=>{ if(chatBusy) return; chatLoadConv(c.id); chatShowHist(false); document.getElementById("chatInput").focus(); };
+    const del=document.createElement("button"); del.type="button"; del.className="chat-hdel"; del.title="Delete this chat"; del.innerHTML="&times;";
+    del.onclick=()=>{ chatHistWrite(chatHist().filter(x=>x.id!==c.id)); if(chatConv&&chatConv.id===c.id&&!chatBusy){ chatNewConv(); chatWelcome(); chatPaintTitle(); } chatPaintHist(); };
+    row.appendChild(open); row.appendChild(del); box.appendChild(row);
+  });
+  document.getElementById("chatHistClear").style.display=h.length?"":"none";
+}
+function chatShowHist(on){
+  const p=document.getElementById("chatPanel");
+  if(on==null) on=!p.classList.contains("hist");
+  p.classList.toggle("hist",on); if(on) chatPaintHist();
+}
+
+/* ---------- open, close, new ---------- */
+function chatPhone(){ return window.matchMedia("(max-width:640px)").matches; }
+function chatOpen(quiet){
+  const p=document.getElementById("chatPanel"); p.classList.add("open"); LS.set("chatOpen",true); dock();
+  if(!chatConv){ const cur=LS.get("chatCur",""); if(!(cur && chatLoadConv(cur))){ chatNewConv(); chatWelcome(); chatPaintTitle(); } }
+  if(!quiet && !chatPhone()) document.getElementById("chatInput").focus();
+}
+function chatClose(){ document.getElementById("chatPanel").classList.remove("open"); LS.set("chatOpen",false); dock(); }
+function chatReset(){
+  if(chatStream){ try{ chatStream.abort(); }catch(e){} }
+  chatNewConv(); LS.del("chatCur");
+  chatShowHist(false); chatWelcome(); chatPaintTitle();
+  if(!chatPhone()) document.getElementById("chatInput").focus();
+}
+// The Anthropic SDK is a separate file, fetched the first time a question is sent.
+function chatLoadSdk(){
+  if(chatSdk) return chatSdk;
+  chatSdk=new Promise((resolve,reject)=>{
+    if(window.__AnthropicSDK) return resolve(window.__AnthropicSDK.default);
+    const s=document.createElement("script"); s.src="vendor/anthropic-sdk.js";
+    s.onload=()=>window.__AnthropicSDK?resolve(window.__AnthropicSDK.default):reject(new Error("sdk"));
+    s.onerror=()=>reject(new Error("sdk"));
+    document.head.appendChild(s);
+  });
+  chatSdk.catch(()=>{ chatSdk=null; });
+  return chatSdk;
+}
+function chatSetBusy(b){
+  chatBusy=b;
+  const btn=document.getElementById("chatSend"); btn.innerHTML=b?"&#9632;":"&uarr;"; btn.title=b?"Stop":"Send";
+  btn.classList.toggle("stop",b);
+}
+
+/* ---------- one question: the model asks for lookups until it can answer ---------- */
+async function chatAsk(text){
+  text=(text||"").trim();
+  if(!text||chatBusy) return;
+  chatOpen(true); chatShowHist(false);
+  if(!chatConv) chatNewConv();
+  const conv=chatConv;
+  if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
+  chatAdd("chat-msg user").textContent=text;
+  const turnStart=chatMessages.length;
+  chatMessages.push({role:"user", content:text});
+  chatSetBusy(true);
+  const turn=chatAdd("chat-turn");
+  const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
+  const steps=[]; chatTurnFiles=[];
+  const settle=()=>{ step.classList.remove("live"); if(steps.length) step.textContent=steps.join(" · "); else step.remove(); };
+  const fail=(msg,err)=>{ const n=document.createElement("div"); n.className="chat-note"+(err?" err":""); n.textContent=msg; turn.appendChild(n); chatScroll(); };
+  let Anthropic;
+  try{ Anthropic=await chatLoadSdk(); }
+  catch(e){
+    settle(); chatMessages.length=turnStart; chatSetBusy(false); chatTurnFiles=null;
+    fail("The chat could not load its helper file (vendor/anthropic-sdk.js). Check that the vendor folder sits beside this page, then try again.",true);
+    return;
+  }
+  // dangerouslyAllowBrowser: no real key is in the page at all. The relay adds it,
+  // and only answers pages served from an address on its list.
+  const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
+    defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
+  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemPrompt(), tools:CHAT_TOOLS,
+    cache_control:{type:"ephemeral"}, messages:chatMessages};
+  let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
+  const full=()=>(done&&shown?done+"\n\n":done)+shown;
+  const paint=()=>{ if(bubble && conv===chatConv){ bubble.innerHTML=chatMarkdown(full()); chatScroll(); } };
+  try{
+    for(let round=0; round<CHAT_MAX_STEPS; round++){
+      shown="";
+      const stream=client.messages.stream(params); chatStream=stream;
+      let raf=0;
+      stream.on("text",delta=>{
+        if(!bubble){ bubble=document.createElement("div"); bubble.className="chat-msg bot"; turn.appendChild(bubble); }
+        shown+=delta;
+        if(!raf) raf=requestAnimationFrame(()=>{ raf=0; paint(); });
+      });
+      let message;
+      try{ message=await stream.finalMessage(); retries=0; }
+      catch(err){
+        // API errors and a pressed Stop button end the question; a dropped
+        // connection or an unreadable tool input is tried again, twice.
+        if(raf){ cancelAnimationFrame(raf); raf=0; }
+        if(err instanceof Anthropic.APIError || retries++>=2) throw err;
+        shown=""; paint(); round--; continue;
+      }
+      if(raf){ cancelAnimationFrame(raf); raf=0; }
+      paint();
+      const uses=message.content.filter(b=>b.type==="tool_use");
+      if(message.stop_reason==="refusal"){ fail("I can't answer that one. Try asking it a different way."); dropped=true; break; }
+      if(message.stop_reason==="max_tokens"){ fail("The answer was cut off because it got too long. Ask for a shorter list, or ask for it as a file."); dropped=true; break; }
+      chatMessages.push({role:"assistant", content:message.content});
+      done=full(); shown="";
+      if(message.stop_reason==="pause_turn") continue;
+      if(!uses.length){ ok=true; break; }
+      uses.forEach(u=>{ const l=CHAT_STEP_LABEL[u.name]||"Looking something up"; if(!steps.includes(l)) steps.push(l); });
+      step.textContent=steps.join(" · "); step.classList.add("live"); chatScroll();
+      chatMessages.push({role:"user", content:await Promise.all(uses.map(chatRunTool))});
+      if(round===CHAT_MAX_STEPS-1){ fail("That question needed more lookups than one answer allows. Try splitting it into smaller questions."); dropped=true; }
+    }
+  }catch(err){
+    dropped=true;
+    const detail=(err&&err.error&&err.error.error&&err.error.error.message)||(err&&err.message)||err;
+    if(err instanceof Anthropic.APIUserAbortError){ fail("Stopped."); }
+    else if(err instanceof Anthropic.AuthenticationError){ fail("The chat is not available right now. Please tell whoever shared this site.",true); }
+    else if(err instanceof Anthropic.PermissionDeniedError){ fail("The chat is not available from this address.",true); }
+    else if(err instanceof Anthropic.RateLimitError){ fail("The chat is busy right now. Wait a minute and ask again.",true); }
+    else if(err instanceof Anthropic.APIConnectionError){ fail("Could not reach the chat service. Check your internet connection and try again.",true); }
+    else if(err instanceof Anthropic.APIError){ fail("The chat is not available right now. It may have reached its monthly spending limit. ("+detail+")",true); }
+    else { fail("Something went wrong in the chat: "+detail,true); }
+  }finally{
+    const files=chatTurnFiles||[]; chatTurnFiles=null;
+    settle(); chatStream=null; chatSetBusy(false);
+    const answer=full().trim();
+    if(dropped){
+      // Drop the half-finished exchange so the next question starts clean.
+      chatMessages.length=turnStart;
+      if(bubble && !answer) bubble.remove();
+    }
+    if(ok && answer){
+      // Keep the conversation as plain question-and-answer text. The raw lookups stay
+      // in memory for this session only, which keeps follow-up questions cheap.
+      const t={q:text, a:answer, steps:steps.slice(), files};
+      conv.turns.push(t);
+      if(!conv.title) conv.title=text.length>64?text.slice(0,61).trim()+"…":text;
+      if(conv===chatConv){ chatFinish(turn,t); chatSaveConv(); chatPaintTitle(); chatScroll(); }
+    }
+  }
+}
+
+/* ---------- size: drag the left edge, or use the large view ---------- */
+function chatApplySize(){
+  const p=document.getElementById("chatPanel"), s=LS.get("chatSize",null);
+  p.style.width=(s && s.w && !chatPhone())?Math.min(s.w,window.innerWidth-24)+"px":"";
+  p.classList.toggle("max",!!LS.get("chatMax",false));
+  document.getElementById("chatMax").innerHTML=p.classList.contains("max")?"&#8690;":"&#8689;";
+  document.getElementById("chatMax").title=p.classList.contains("max")?"Shrink the chat":"Make the chat large";
+}
+function initChatResize(){
+  const p=document.getElementById("chatPanel"), h=p.querySelector(".chat-rz");
+  h.addEventListener("pointerdown",e=>{
+    if(chatPhone()||p.classList.contains("max")) return;
+    e.preventDefault(); h.setPointerCapture(e.pointerId);
+    const r=p.getBoundingClientRect(), x0=e.clientX;
+    const move=ev=>{ p.style.width=Math.max(340,Math.min(r.width+(x0-ev.clientX),r.right-10))+"px"; dock(); };
+    const up=()=>{ h.removeEventListener("pointermove",move); h.removeEventListener("pointerup",up); h.removeEventListener("pointercancel",up);
+      LS.set("chatSize",{w:Math.round(p.offsetWidth)}); dock(); };
+    h.addEventListener("pointermove",move); h.addEventListener("pointerup",up); h.addEventListener("pointercancel",up);
+  });
+}
+function initChat(){
+  el("chatBtn").onclick=()=>el("chatPanel").classList.contains("open")?chatClose():chatOpen();
+  el("chatClose").onclick=chatClose;
+  el("chatPanel").addEventListener("pointerdown",()=>chatFront(true),true);
+  el("chatNew").onclick=chatReset;
+  // Text size for the chat only, remembered on this device.
+  const TXT=[0.85,0.92,1,1.1,1.2,1.32,1.45]; let txt=TXT.indexOf(+LS.get("chatTxt",1)); if(txt<0) txt=2;
+  const txtPaint=()=>{ ["chatLog","chatCtx","chatForm"].forEach(id=>{ el(id).style.zoom=TXT[txt]; });
+    el("chatTxtDn").disabled=txt===0; el("chatTxtUp").disabled=txt===TXT.length-1; };
+  el("chatTxtDn").onclick=()=>{ if(txt>0){ txt--; LS.set("chatTxt",TXT[txt]); txtPaint(); } };
+  el("chatTxtUp").onclick=()=>{ if(txt<TXT.length-1){ txt++; LS.set("chatTxt",TXT[txt]); txtPaint(); } };
+  txtPaint();
+  el("chatHistBtn").onclick=()=>chatShowHist();
+  el("chatHistBack").onclick=()=>chatShowHist(false);
+  el("chatHistClear").onclick=()=>{ chatHistWrite([]); LS.del("chatHist"); if(!chatBusy){ chatNewConv(); chatWelcome(); chatPaintTitle(); } chatPaintHist(); };
+  el("chatMax").onclick=()=>{ LS.set("chatMax",!el("chatPanel").classList.contains("max")); chatApplySize(); dock(); };
+  chatApplySize(); initChatResize();
+  // On a computer the chat is open from the start, unless the person closed it last time.
+  // The single-file offline copy has no web address the relay will accept, so the chat is left out of it.
+  if(window.__EMBED__){ document.body.classList.add("no-chat"); return; }
+  if(!chatPhone() && window.innerWidth>=1100 && LS.get("chatOpen",true)) chatOpen(true);
+  el("chatForm").onsubmit=e=>{
+    e.preventDefault();
+    if(chatBusy){ if(chatStream){ try{ chatStream.abort(); }catch(x){} } return; }
+    const t=el("chatInput"), v=t.value; t.value=""; t.style.height=""; chatAsk(v);
+  };
+  el("chatInput").addEventListener("keydown",e=>{
+    if(e.key==="Enter" && !e.shiftKey && !e.isComposing){ e.preventDefault(); el("chatForm").requestSubmit(); }
+  });
+  el("chatInput").addEventListener("input",e=>{ const t=e.target; t.style.height=""; t.style.height=Math.min(160,t.scrollHeight)+"px"; });
+  el("chatLog").addEventListener("click",e=>{
+    const tb=e.target.closest(".chat-tblbtn");
+    if(tb){ const w=tb.parentElement.previousElementSibling, t=w&&w.querySelector("table");
+      if(t) chatSaveBlob(chatTableCsv(t),"table-"+new Date().toISOString().slice(0,10)+".csv"); return; }
+    const o=e.target.closest(".chat-org"); if(!o) return;
+    if(chatPhone()) el("chatPanel").classList.remove("open");   // the chat covers the map on a phone
+    openRec(o.dataset.rec);
+  });
+}
+
+boot().catch(e=>{ el("loading").innerHTML='<div class="box">Failed to load: '+esc(e.message)+'</div>'; console.error(e); });
+
 </script>
+</body>
+</html>
