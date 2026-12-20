@@ -1926,6 +1926,10 @@ function chatStarters(){
      "Where should we open a clinic in "+s+"? Rank the counties where solo doctors age 66+ are winding down and few other doctors are nearby. For each county show the doctors winding down, the Medicare patients with those doctors, the primary-care doctors per 10k residents and how many of the winding-down doctors have thin local supply. Then say which county you would start with and why, and what would change that."],
     ["Which insurer should we pitch?","Insurers with the most members living in those "+s+" counties, with the evidence",
      "Which insurer should we pitch in "+s+", and with what evidence? List the Medicare Advantage insurers with the most members living in counties where solo doctors are winding down, with their members in the state, their members in those counties and their most exposed county. Then give the evidence for pitching the top one: the counties, the doctors winding down there and the Medicare patients with them."],
+    ["Who is consolidating practices?","Practices absorbed by larger groups, solo doctors joining them, sites no longer listed and facility billing in "+s,
+     "Who is consolidating primary care in "+s+"? Show the practices absorbed by a larger group (and which carry a hospital or health-system name), the solo doctors who joined groups of 25+, the primary-care sites no longer listed with the Medicare patients involved, and the counties where the share of visits billed at facility rates rose. Then say what this means for where we open and for an insurer pitch."],
+    ["Where are patients underserved?","Dual-eligible (D-SNP) members, wellness visits, ER use and urgent care by county in "+s,
+     "Where are patients underserved in "+s+"? Rank the counties on dual-eligible (D-SNP) members, wellness visits per 100 Medicare patients, ER visits per 1,000 and urgent-care centres, and show where these overlap with solo doctors winding down or few PCPs per 10k residents. Say which counties stand out and what else could explain the figures."],
     ["How does "+s+" compare?",s+" set against the other states on the same facts",
      "How does "+s+" compare with the other states? Show its rank and the median state for solo doctors winding down, the share winding down, Medicare patients with those doctors and PCPs per 10k residents, then say what separates it from the states just above and below it."],
     ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
@@ -1940,6 +1944,8 @@ const CHAT_ABOUT={
     ["Run the numbers",r=>r.winding_down>0,"Run the numbers for a clinic in {n}, {s}: how many patients could a new clinic pick up and how many nurse practitioners would that need? Show the assumptions you used."],
     ["Doctors",r=>r.winding_down>0,"List the solo doctors winding down in {n}, {s}, with their city, the change in Medicare patients and how many PCPs are within 4 miles."],
     ["Payer pitch",r=>r.winding_down>0&&r.insurers.length>0,"Which insurer should we pitch about {n}, {s}, and what are the three points to make? Use only figures you hold for this county."],
+    ["Practice changes",r=>nz(sg(r,'absorbed'))+nz(sg(r,'closed'))+nz(sg(r,'to_group'))>0,"What practice changes do you hold for {n}, {s}: practices absorbed by a larger group, solo doctors who joined groups of 25+, primary-care sites no longer listed and facility billing? Say what they mean for a clinic and an insurer pitch here."],
+    ["Patients and plans",r=>sg(r,'dsnp')!=null||sg(r,'awv24')!=null||sg(r,'er')!=null,"For {n}, {s}: how many dual-eligible (D-SNP) members, how many wellness visits per 100 Medicare patients and ER visits per 1,000, and how many urgent-care centres? Set each beside the state figure and say what it suggests about access."],
     ["Export doctors",r=>r.at_risk>0,"Make me a spreadsheet of every solo doctor age 66+ in {n}, {s}."]],
   doctor:[
     ["Summary",()=>true,"Summarise what you hold on {n} (NPI {id}) in {s}: the practice, the change in Medicare patients against the local market, and nearby supply."],
@@ -1949,12 +1955,15 @@ const CHAT_ABOUT={
   insurer:[
     ["Pitch",i=>i.counties.length>0,"Build the case for pitching {n} in {s}: its members, its most exposed counties, the solo doctors winding down there, and why that matters to an insurer. Then say what weakens the case."],
     ["Exposed counties",i=>i.counties.length>0,"List the most exposed counties for {n} in {s}, with its members, its share of each county's Medicare Advantage members and the solo doctors winding down."],
+    ["D-SNP members",i=>i.dsnp>0,"How many dual-eligible (D-SNP) members does {n} have in {s}, and in which counties? Where do those counties also have solo doctors winding down or practices absorbed by a larger group?"],
     ["Versus other insurers",()=>true,"How does {n} compare with the other insurers in {s} on members living in counties where solo doctors are winding down? Say which is the stronger first pitch and why."],
     ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]],
   state:[
     ["Big picture",()=>true,"What stands out in {n}? Give me the big picture and the two or three distinct cases the data supports."],
     ["Where to open",()=>true,"Where should we open a clinic in {n}? Give a shortlist of counties with the numbers that put each there and the main drawback of each."],
     ["Which insurer",()=>true,"Which insurer should we pitch in {n}, and with what evidence?"],
+    ["Practice changes",()=>true,"Who is consolidating primary care in {n}? Show practices absorbed by a larger group, solo doctors who joined groups of 25+, primary-care sites no longer listed and facility billing, by county."],
+    ["Underserved patients",()=>true,"Where are patients underserved in {n}? Use D-SNP members, wellness visits, ER visits and urgent care by county, and show where they overlap with solo doctors winding down."],
     ["Compare",()=>true,"How does {n} compare with the other states on solo doctors winding down, the share winding down and PCPs per 10k residents?"]]
 };
 function chatFill(q, r){
