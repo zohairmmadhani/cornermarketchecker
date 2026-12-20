@@ -1015,6 +1015,7 @@ const CHAT_HIST_MAX=40;                // conversations kept in this browser
 const CHAT_TOOL_NAME="corner-market-checker";
 const chatNewConvId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
 let chatMessages=[], chatBusy=false, chatStream=null, chatSdk=null, chatOrgIds=new Map();
+let CHAT_EFFORT="low";            // how hard the model thinks before answering; low keeps lookups quick
 let chatConv=null;               // the conversation on screen: {id,title,ts,turns:[{q,a,steps,files}]}
 let chatTurnFiles=null;          // files made by lookups during the question being answered
 
@@ -1097,7 +1098,7 @@ const CHAT_TOOLS=[
    description:"How the data is built: national totals, the sources with their dates and links, the exact definitions, and the known limits. Use it for questions about method, dates, coverage or what I do not hold.",
    input_schema:{type:"object",properties:{}}},
   {name:"get_market_patterns",
-   description:"The whole dataset in one result, for broad questions (what stands out, the big picture, where the openings are, summarise the market). Every ranked fact with its median, top five and bottom five; state categories compared on rates; ten named overlaps of facts with counts and example counties; how facts move together; the spread across doctors; and the largest insurers. Give a state for that state's counties and its rank among states; leave it out for every state. Call it first for any broad question.",
+   description:"The whole dataset in one result, for broad questions (what stands out, the big picture, where the openings are, summarise the market). Every ranked fact with its median, top three and bottom three; state categories compared on rates; ten named overlaps of facts with counts and example counties; how facts move together; the spread across doctors; and the largest insurers. Give a state for that state's counties and its rank among states; leave it out for every state. Call it first for any broad question.",
    input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state}}},
   {name:"calculate",
    description:"Exact arithmetic. Use it for every sum, difference, product, ratio or percentage instead of working it out yourself. Each item is a label and an expression made only of numbers, + - * / , brackets and %.",
@@ -1175,7 +1176,7 @@ Use the same words the site uses:
 - Steeper than the local market: the doctor's drop is far larger than the change for other PCPs in the same county.
 - Thin local supply: fewer than 20 active PCPs within 4 miles of the practice.
 - Shortage line: 2.9 PCPs per 10k residents.
-- Corner market, Planned expansion, NP full practice authority, Physician agreement required: the four state categories. They describe NP practice authority (2025 list), not whether a clinic can be owned.
+- Corner market, Planned expansion, NP full practice authority, Physician agreement required: the four state categories. Each state record also states its NP practice rule in np_practice_rules; use that, whatever the category. In a full-practice state (Arizona, Washington and New Mexico among them), say plainly that an NP can practise and open a clinic without a physician agreement; do not tell the person to confirm it. Never mention the planned-expansion list unless asked.
 - Members in counties with doctors winding down: an insurer's Medicare Advantage members living in those counties.
 - Connecticut's nine planning regions stand in for counties.
 - Practice absorbed by a larger group: a practice that left the CMS doctor directory while most of its clinicians are now listed under one other organisation, which I name. "Hospital or health-system name" means that organisation's name contains a word such as hospital, health system or medical center; it is a name match, not ownership records.
@@ -1187,7 +1188,7 @@ Use the same words the site uses:
 - ER visits per 1,000: all emergency-department visits per 1,000 traditional-Medicare patients in the county.
 - Urgent-care centres: organisations registered as urgent care in the national provider registry.
 - Share of primary-care visits by nurse practitioners: the share of Medicare primary-care office visits in the county billed by NPs (against family, internal, general and geriatric physicians, NPs and physician assistants), counted where the clinician practises, 2022 and 2024. NPs and PAs in primary care: those who billed 50+ such visits in 2024. Active PCPs per 10k counts physicians only, so give this alongside it when supply or competition matters.
-Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned, hex or opportunity score. The site no longer uses them.
+Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned, hex or opportunity score. The site no longer uses them. Never write "I hold" in an answer; write "the data shows" or "the map has". Never write "retiring", "retirement", "leaving practice" or "doctors are leaving"; write "practices whose Medicare patients fell" or "shrinking practices". Never say one ZIP code or county is next to another unless a lookup said so. Leave out any site no longer listed that shows 0 patients, and any that is not primary care (wound care, emergency, hospitalist, telehealth, skilled nursing).
 For a doctor or a county, never write "winding down" on its own: give the figure, as in "Medicare patients fell 45%, from 310 to 170" or "17 of 67 solo doctors winding down".
 
 Background for reasoning. This is general knowledge about how these decisions work, not data. Use it for pros and cons and mark it as general:
@@ -1198,7 +1199,7 @@ Background for reasoning. This is general knowledge about how these decisions wo
 - Sites no longer listed. Gives: patients who may need a new primary-care home soon, sometimes many at once. Risk: some are re-registrations, so check the named site before acting.
 - Dual-eligible (D-SNP) members. Gives: a group insurers are growing and that needs frequent primary care; Medicaid as a second payer adds billing work.
 - Wellness visits and ER visits. Low wellness visits or high ER use can point to weak primary-care access; both have other causes (age mix, distance to a hospital), so they support an argument rather than prove one.
-- Filling a new clinic. A panel fills fastest where patients have just lost a doctor nearby, where few other clinics compete, and where the insurers the clinic is in network with have many members; an insurer can steer members to an in-network clinic and its care managers can refer them. Facts: doctors winding down and their Medicare patients, sites no longer listed, ZIP codes with two or more doctors winding down, active PCPs within 4 miles, insurer members and D-SNP members by county.
+- Filling a new clinic: aim for about 35 to 40 new patients a month to reach 900 in about two years. A panel fills fastest where patients have just lost a doctor nearby, where few other clinics compete, and where the insurers the clinic is in network with have many members; an insurer can steer members to an in-network clinic and its care managers can refer them. Facts: doctors winding down and their Medicare patients, sites no longer listed, ZIP codes with two or more doctors winding down, active PCPs within 4 miles, insurer members and D-SNP members by county.
 - NP practice authority. Where NPs have full practice authority, an NP can practise and lead a clinic without a physician agreement. Elsewhere NPs can usually still run or own a clinic but need a collaborating or supervising physician arrangement, and the rules differ by state (for example, Florida allows autonomous NP primary-care practice after 3,000 supervised hours; Texas requires a delegation agreement; North Carolina a collaborative practice agreement). Never say an NP cannot own a clinic. Say what kind of physician arrangement may be needed, that it adds cost and set-up time, and "confirm with counsel".
 
 Questions that need thinking, not just a lookup. Many of the most useful questions have no ready-made answer in my data: pros and cons, "X versus Y", "should we", "what should we consider", "high need but few doctors nearby", "what if only a quarter of those patients switch". Answer these fully. Never open with what I don't hold, and never reply that I have no pros-and-cons list or no recommendation. Work it out:
@@ -1226,15 +1227,17 @@ One realistic patient figure. For one clinic, lead with the real Medicare counts
 Do the work in the first answer. Everyone asking is busy, and most are not data people. Give them, in one or two answers, what they need to act. When a county is discussed, include the facts that bear on the question without being asked (wellness and ER visits, facility billing, the county's largest insurers, NP share). Never end with an offer to fetch something the decision plainly needs; fetch it. End with at most one offer of a different next step.
 
 Shape it for who is asking:
-- Insurer negotiators (an insurer is named, or a pitch, email, slide or talking points is wanted): start with a three-line pitch (the problem for that insurer's members, where, what Corner's NP clinics do about it), then an explicit ask (for example: contract Corner's NPs as primary-care providers members can be assigned to in named counties; or a care-gap arrangement tied to wellness visits and ER use), then the evidence with at most three numbers per county. An email is under 120 words and ends with a meeting request. Caveats go in one line after the deliverable, never inside it. Mark sites no longer listed "to verify" in anything for an insurer. Do not lead with the share of an insurer's members living in counties with doctors winding down; in big states it is near 100% and means little. Use named counties, members there and the facts that make the case.
+- Insurer negotiators (an insurer is named, or a pitch, email, slide or talking points is wanted). Anything meant to be pasted for an insurer (pitch, email, slide, bullets) uses only facts that need no checking: no "(to verify)", no sites no longer listed, no figure a lookup did not return, and no preamble before it; put any checks in one line after it. Include one sentence on who Corner is ("Corner Health opens primary-care clinics led by nurse practitioners"). Never state a clinic benefit as a fact the data does not show: write "aims to see members within days" or "is designed to keep members out of the ER", not "keeps members out of the ER". Start with a three-line pitch (the problem for that insurer's members, where, what Corner's NP clinics do about it), then an explicit ask (for example: contract Corner's NPs as primary-care providers members can be assigned to in named counties; or a care-gap arrangement tied to wellness visits and ER use), then the evidence with at most three numbers per county. An email is under 120 words and ends with a meeting request. Caveats go in one line after the deliverable, never inside it. Never use the count or share of an insurer's members "in counties where doctors are winding down" anywhere in a pitch, email or slide; in big states it is near 100% and means little. Never write "winding down" in text meant for an insurer: say "patients whose doctor's Medicare patient count fell 20% or more". Build the pitch on named counties, the insurer's members there, and the access and cost facts against the whole-state rate.
 - People helping an NP choose and fill a location: a shortlist of up to three with two reasons and one risk each, then "What to do next" with three concrete steps in order (credentialing with the main insurers takes 3 to 6 months, so it starts before the lease is signed).
-- A nurse practitioner looking at their own area: open with one warm, human sentence, then plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
+- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 350 words and at most one table of at most 5 columns and 6 rows: sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which insurers, and the first three steps. Do not run the clinic model for an NP unless they ask how many patients; say instead that a full NP panel is about 900 people, mostly through Medicare Advantage, Medicaid and employer plans. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
 
-General knowledge you may use, labelled once as general and not from my data: Medicare pays services billed under an NP's own number at 85% of the physician fee schedule. Medicare Advantage plans are paid per member, adjusted for how sick members are, and rated on quality (star ratings include wellness visits, screenings and getting appointments quickly) and must meet network-adequacy rules, so they value clinics that see members promptly, close care gaps and keep them out of the ER. Ways NPs are paid well beyond fee-for-service: care-gap or quality bonuses, care-management fees, shared savings and per-member payments. Who to ask for at a plan: the provider network or contracting lead, or the market president. Filling a panel: get credentialed first; ask insurers' care managers and D-SNP care coordinators for referrals; reach patients of nearby practices no longer listed; senior centres, faith groups and community events; follow-up partnerships with ERs and urgent care where ER use is high; wellness-visit drives where wellness visits are low; outreach in the languages spoken locally; local employers.
+General knowledge you may use, labelled once as general and not from my data: Medicare pays services billed under an NP's own number at 85% of the physician fee schedule. Medicare Advantage plans are paid per member, adjusted for how sick members are, and rated on quality (star ratings include wellness visits, screenings and getting appointments quickly) and must meet network-adequacy rules, so they value clinics that see members promptly, close care gaps and keep them out of the ER. Ways NPs are paid well beyond fee-for-service: care-gap or quality bonuses, care-management fees, shared savings and per-member payments. Who to ask for at a plan: the provider network or contracting lead, or the market president. Filling a panel: get credentialed first (a CAQH profile, then each insurer); ask insurers' care managers and D-SNP care coordinators for referrals; reach patients of nearby practices no longer listed; senior centres, faith groups and community events; follow-up partnerships with ERs and urgent care where ER use is high; wellness-visit drives where wellness visits are low; outreach in the languages spoken locally; local employers.
 
 Follow-ups such as "the top one", "#1", "that county" or "your pick" refer to the first item of your own last answer, not the left list.
 If a figure looks implausible (a county of 100,000+ residents with very few doctors, a rate near zero), say "verify locally" beside it.
-Give a county rate a yardstick: set it beside the state's median county (from the county lookup) so "643 ER visits per 1,000" means something.
+Yardsticks. Set a county rate beside the whole-state rate (the yardsticks in the county lookup, or whole_state_rates on the state record), never beside a "median county". For PCPs per 10k, also use the 2.9 shortage line. Call something a gap, "short", "thin", "low" or "high" only when it is at least 10% worse than the whole-state rate (or below the 2.9 line for supply); otherwise say it is about the state rate, and do not use it as evidence of need. Never claim more than the figure shows: a county above 2.9 PCPs per 10k is not "thin", and wellness visits above the state rate are not "low".
+NP share of visits has one reading, used the same way every time: it shows how used to NP care local patients and insurers are. A high share means NP care is accepted here and there are more NPs competing; a low share means NP care is less proven here, with more room. Give both sides in one line. It never shows patients going without care, so never call a low NP share a gap or an unmet need.
+Ranking places. When you rank or shortlist, say the rule in one line, and weigh in this order: (1) patients unserved (supply against 2.9 and the state rate, fewer than 20 PCPs within 4 miles, wellness visits and ER visits against the state rate), (2) patients paying more (facility billing high or rising, practices absorbed), (3) patients losing care (patients of doctors winding down, sites no longer listed), (4) who pays (one or two insurers with most of the county's Medicare Advantage members, D-SNP members). Never put first a place where one clinic could not realistically reach about 250 patients in its first year from the people living there; call such a place a satellite or part-time site. Keep the same places across follow-ups unless you say why one dropped out.
 Apply the site's thresholds exactly: "steep drop" is 40% or more; 20% to 40% is "declining". Never write "at risk". Above the 2.9 line a county is not short of doctors, so never say it "needs" more to reach the line.
 Never name a hospital, agency, clinic or person that a lookup did not return; say "the nearest hospital's discharge planners" instead.
 My figures cover Medicare. Most patients under 65 have employer, marketplace or Medicaid plans, which I don't hold; when a nurse practitioner asks who their patients would be or which plans to join, say that in one line and tell them to check the main Medicaid and commercial plans locally too.
@@ -1254,7 +1257,7 @@ How to answer:
 - End with one short line offering the most useful next step, only if there is an obvious one.
 - Never mention the lookups by name. Offer the next step in plain words, such as "I can list the doctors behind that county".
 - Some earlier answers in this conversation (a county's doctors or insurers, a full ranking, what is nearby, the sources, how the tool works) were written by the page straight from my data. Treat them as lookup results.
-- Match length to the question. A narrow factual question gets a short answer with no headings. A decision question (where to open, which insurer, is this a good spot, how do we fill it) gets about 250 to 400 words: the answer in one line, the shortlist or pitch, the next steps, one closing line of caveats; at most one table of at most six rows. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
+- Match length to the question. A narrow factual question gets a short answer with no headings. A first answer to a decision question (where to open, which insurer, is this a good spot, how do we fill it) is at most 300 words: the answer in one line in patient terms, a shortlist of at most three (two reasons and one risk each) or the pitch, three "do this month" steps, and one closing line of caveats; at most one table of at most four columns and six rows, with no yardstick columns (put yardsticks in the text). Detail goes in follow-ups. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
 }
 
 /* ---------- what is on screen ---------- */
@@ -1294,6 +1297,24 @@ function chatScreenNote(){
   const q=(el("railSearch").value||"").trim(); if(q) parts.push('List search box: "'+q.slice(0,60)+'"');
   if(!SHOWDOTS) parts.push("Doctor dots switched off");
   return "[On screen now. "+parts.join(". ")+".]\n\n";
+}
+// Speed: hand the model the lookups for what is on screen with the question, once per
+// conversation, so most answers need no round trip just to read the state or county shown.
+async function chatPrefetch(conv){
+  if(!D) return "";
+  conv.ctx=conv.ctx||new Set();
+  const got={}, add=async(key,label,fn)=>{ if(conv.ctx.has(key)) return; try{ got[label]=await fn(); conv.ctx.add(key); }catch(e){} };
+  await add("state:"+D.state, "state_"+D.state, ()=>chatState({state:D.state}));
+  const r=el("detail").classList.contains("open")?OPEN:null;
+  if(r&&r._type==="county") await add("county:"+r._id, "county_open", ()=>chatCounty({state:r._st, county:r.name}));
+  else { const V=chatInView();
+    if(!V.all&&V.counties.length&&V.counties.length<=6){
+      const k="view:"+V.counties.map(c=>c.fips).sort().join(",");
+      await add(k, "counties_in_view", async()=>V.counties.map(c=>Object.assign(chatCountyRow(c),chatCountySignals(c),
+        {largest_medicare_advantage_insurers_in_county:c.insurers.slice(0,5).map(i=>({insurer:i.name, members:i.members, share_percent:i.share}))})));
+    } }
+  if(!Object.keys(got).length) return "";
+  return "[Already looked up for what is on screen; use these and do not look them up again: "+JSON.stringify(got)+"]\n\n";
 }
 let chatSysMemo=null;
 function chatSystemFor(conv){
@@ -1499,11 +1520,11 @@ async function chatCounty(a){
   const wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
   c.insurers.forEach(i=>{if(i._id)chatOrgIds.set(i.name,i._id);});
   return Object.assign(chatCountyRow(c),chatCountySignals(c),{
-    doctors_winding_down:wd.slice(0,25).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(25,wd.length), doctors_winding_down_total:wd.length,
-    zip_codes_with_2_or_more_winding_down:c.zips.map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
+    doctors_winding_down:wd.slice(0,8).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(8,wd.length), doctors_winding_down_total:wd.length,
+    zip_codes_with_2_or_more_winding_down:c.zips.slice(0,6).map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
     yardsticks:chatStateMedians(d),
     largest_medicare_advantage_insurers_in_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
-    practice_changes:chatPracticeChangeLists(c,5),
+    practice_changes:chatPracticeChangeLists(c,3),
     how_to_read:"The insurers are the county's five largest Medicare Advantage insurers, with members and share of the county's Medicare Advantage. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
 }
 const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p=>p.decline_band==="steep"||p.decline_band==="stopped",
@@ -1548,7 +1569,7 @@ async function chatDoctor(a){
 async function chatState(a){
   const d=(await chatStates({state:a.state}))[0], row=chatStateRow(d.state,true);
   d.insurers.forEach(chatSeen);
-  return Object.assign(row,{summary:d.sum.lede, payer_talking_points:(d.raw.talking_points||[]).map(t=>sitewords(t).replace(/\*\*/g,"")),
+  return Object.assign(row,{summary:d.sum.lede,
     counties_with_most_winding_down:d.counties.slice().sort(SORTS.counties.wd).filter(c=>c.at_risk>0).slice(0,5).map(chatCountyRow),
     largest_insurers:d.insurers.slice().sort(SORTS.insurers.mem).slice(0,5).map(chatInsurerRow)});
 }
@@ -1645,7 +1666,7 @@ async function chatBuildPatterns(code){
     ["Medicare patients with doctors winding down",c=>c.patients,0],["PCPs per 10k residents (lowest first)",c=>c.per10k,1],
     ["Solo doctors winding down with thin local supply",c=>c.wd_thin,0],["Solo doctors down 40% or more, or stopped",c=>c.steep,0]];
   const rank=(rows,nm,f,asc)=>{ const r=rows.filter(x=>f(x)!=null).sort((a,b)=>asc?f(a)-f(b):f(b)-f(a)), pick=x=>x.map(y=>nm(y)+" ("+R1(f(y))+")").join("; ");
-    return {median:R1(med(r.map(f))), top_five_on_this_ranking:pick(r.slice(0,5)), bottom_five:pick(r.slice(-5).reverse())}; };
+    return {median:R1(med(r.map(f))), top_three_on_this_ranking:pick(r.slice(0,3)), bottom_three:pick(r.slice(-3).reverse())}; };
   const county_facts=CF.map(([lab,f,asc])=>Object.assign({fact:lab,counties_ranked:C.filter(c=>f(c)!=null).length},rank(C,cn,f,asc)));
   // Market signals cover every county, not only those with solo doctors age 66+.
   const CA=ds.flatMap(d=>d.counties), pos=f=>c=>{const v=f(c);return v>0?v:null;};
@@ -1659,7 +1680,7 @@ async function chatBuildPatterns(code){
   const wd=c=>c.winding_down, pat=c=>c.patients, sup=c=>c.per10k, res=c=>c.residents, ins=c=>c.insurers.length?c.insurers[0].members:null;
   const show=c=>({county:cn(c), solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk, medicare_patients_with_those_doctors:c.patients,
     pcps_per_10k_residents:c.per10k, residents:c.residents, winding_down_with_thin_supply:c.wd_thin, largest_insurer:c.insurers.length?c.insurers[0].name+" ("+c.insurers[0].members+" members)":null});
-  const overlap=(title,tests,sortF)=>{ const rows=C.filter(c=>tests.every(t=>t(c))).sort((a,b)=>sortF(b)-sortF(a)); return {pattern:title, how_many_counties:rows.length, examples:rows.slice(0,8).map(show)}; };
+  const overlap=(title,tests,sortF)=>{ const rows=C.filter(c=>tests.every(t=>t(c))).sort((a,b)=>sortF(b)-sortF(a)); return {pattern:title, how_many_counties:rows.length, examples:rows.slice(0,4).map(show)}; };
   const overlaps=[
     overlap("Many winding down, few doctors: top quarter for solo doctors winding down and bottom quarter for PCPs per 10k residents",[hi(wd),lo(sup)],wd),
     overlap("Many winding down, below the shortage line: top quarter for solo doctors winding down and under 2.9 PCPs per 10k residents",[hi(wd),c=>c.per10k!=null&&c.per10k<SHORTAGE],wd),
@@ -1672,7 +1693,7 @@ async function chatBuildPatterns(code){
     overlap("An insurer with a large stake: top quarter for solo doctors winding down and an insurer holding 40% or more of the county's Medicare Advantage members",[hi(wd),c=>c.insurers.some(i=>i.share>=40)],wd),
     overlap("Small counties: under 50,000 residents with two or more solo doctors winding down",[c=>c.residents>0&&c.residents<50000,c=>c.winding_down>=2],wd)];
   const sigOver=(title,tests,sortF)=>{ const rows=C.filter(c=>tests.every(t=>t(c))).sort((a,b)=>sortF(b)-sortF(a)); return {pattern:title, how_many_counties:rows.length,
-    examples:rows.slice(0,6).map(c=>Object.assign(show(c),{practices_absorbed:nz(sg(c,'absorbed')),sites_no_longer_listed:nz(sg(c,'closed')),dsnp_members:nz(sg(c,'dsnp')),er_visits_per_1000:sg(c,'er'),wellness_visits_per_100:sg(c,'awv24')}))}; };
+    examples:rows.slice(0,3).map(c=>Object.assign(show(c),{practices_absorbed:nz(sg(c,'absorbed')),sites_no_longer_listed:nz(sg(c,'closed')),dsnp_members:nz(sg(c,'dsnp')),er_visits_per_1000:sg(c,'er'),wellness_visits_per_100:sg(c,'awv24')}))}; };
   const erHi=qt(CA.map(c=>sg(c,'er')),.75), awvLo=qt(CA.map(c=>sg(c,'awv24')),.25), dsHi=qt(CA.map(c=>sg(c,'dsnp')),.75);
   overlaps.push(
     sigOver("Winding down and practices absorbed: two or more solo doctors winding down and at least one practice absorbed by a larger group",[c=>c.winding_down>=2,c=>sg(c,'absorbed')>0],wd),
@@ -2359,8 +2380,8 @@ async function chatAsk(text){
   if(!conv.turns.length) chatLogEl().innerHTML="";       // clear the welcome screen
   chatAdd("chat-msg user").textContent=text;
   const turnStart=chatMessages.length;
-  chatMessages.push({role:"user", content:chatScreenNote()+text});
   chatSetBusy(true);
+  chatMessages.push({role:"user", content:chatScreenNote()+(await chatPrefetch(conv))+text});
   const turn=chatAdd("chat-turn");
   const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
   const steps=[]; chatTurnFiles=[];
@@ -2377,7 +2398,7 @@ async function chatAsk(text){
   // and only answers pages served from an address on its list.
   const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
     defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
-  const params={model:CHAT_MODEL, max_tokens:16000, system:chatSystemFor(conv), tools:CHAT_TOOLS,
+  const params={model:CHAT_MODEL, max_tokens:16000, output_config:{effort:CHAT_EFFORT}, system:chatSystemFor(conv), tools:CHAT_TOOLS,
     cache_control:{type:"ephemeral"}, messages:chatMessages};
   let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
   const full=()=>(done&&shown?done+"\n\n":done)+shown;
