@@ -102,6 +102,30 @@ TX_SDA = {
 }
 
 
+def _tx_mrsa_regions(fips: list) -> dict:
+    """Approximate Texas MRSA region (WEST, NORTHEAST or CENTRAL) for each rural county, from its position.
+    HHSC's maps: West is the Panhandle, Permian Basin and Big Country; Northeast is East Texas; Central is the rest."""
+    g = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
+    box = {}
+    for f in g["features"]:
+        k = f["properties"].get("GEOID")
+        if k not in fips:
+            continue
+        xs, ys = [], []
+        def walk(x):
+            if isinstance(x[0], (int, float)):
+                xs.append(x[0]); ys.append(x[1])
+            else:
+                for y in x:
+                    walk(y)
+        walk(f["geometry"]["coordinates"])
+        box[k] = ((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2)
+    out = {}
+    for k, (lon, lat) in box.items():
+        out[k] = "WEST" if lon < -99.6 else "NORTHEAST" if lon > -96.8 and lat > 31.0 else "CENTRAL"
+    return out
+
+
 def counties_for(area: str, st: str, by_name: dict) -> tuple:
     """-> ("all", None) | ("counties", [fips]) | ("region", None)."""
     a = area or ""
@@ -188,10 +212,12 @@ def main() -> None:
     tx = tmp.get("TX", [])
     sda_cty = {f for p, c in tx if c and "SDA" in p["area"] for f in c}
     rural = [f for f in names if f[:2] == code_to_f2["TX"] and f not in sda_cty]
+    region = _tx_mrsa_regions(rural)
     for p, c in tx:
         if "MRSA" in p["area"]:
+            want = {r for r in ("WEST", "CENTRAL", "NORTHEAST") if re.search(r"MRSA\)?\s*" + r, p["area"], re.I)}
             p["area_kind"] = "counties_partly_named" if c else "rural_service_area"
-            tmp["TX"][tmp["TX"].index((p, c))] = (p, sorted(set((c or []) + rural)))
+            tmp["TX"][tmp["TX"].index((p, c))] = (p, sorted(set((c or []) + [f for f in rural if region.get(f) in want])))
     county_plans = {}
     for st, lst in tmp.items():
         lst.sort(key=lambda x: -x[0]["members"])
