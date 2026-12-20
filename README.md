@@ -143,6 +143,13 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   visits per 100, ER visits per 1,000, facility-billing share, NP share of visits and Medicare
   Advantage share, worked out by adding up every county's counts (so large counties weigh in by size).
   The chat compares a county with these, not with the "median county".
+- *Employers* (`pipeline/step7_employers.py`) — jobs and workplaces with 100+/500+ staff from Census
+  County Business Patterns (2022, change since 2019); jobs per employed resident; under-65 health cover
+  (through an employer, Medicaid, uninsured), median household income and limited-English households by
+  county and ZIP code from the ACS 5-year 2023 tables; employer health plans with 100+ members from
+  Department of Labor Form 5500 filings (2024), counted at the sponsor's address with its filed phone;
+  workplace and occupational-health clinics matched by name in the national provider registry. The
+  filings' funding flags do not reliably show which employers self-insure, so the site does not say.
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
   now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
   billers, which many doctors bill through for nursing-home visits, are left out).

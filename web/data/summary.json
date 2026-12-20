@@ -119,7 +119,19 @@
    "er": 595.0,
    "fac24": 6.8,
    "np24": 29.4,
-   "ma_rate": 54.4
+   "ma_rate": 54.4,
+   "cov_emp": 56.5,
+   "cov_mcd": 19.3,
+   "cov_none": 10.1,
+   "jobs": 135748405,
+   "job_growth": 2.1,
+   "est100": 191022,
+   "est500": 20869,
+   "jobs_per_worker": 0.84,
+   "hp_n": 62048,
+   "hp_lives": 83789716,
+   "ws": 1918,
+   "occ": 2469
   }
  },
  "states": {
@@ -160,7 +172,19 @@
      "er": 549.0,
      "fac24": 14.3,
      "np24": 27.9,
-     "ma_rate": 2.6
+     "ma_rate": 2.6,
+     "cov_emp": 47.9,
+     "cov_mcd": 19.8,
+     "cov_none": 12.8,
+     "jobs": 253409,
+     "job_growth": -2.2,
+     "est100": 295,
+     "est500": 25,
+     "jobs_per_worker": 0.75,
+     "hp_n": 107,
+     "hp_lives": 89454,
+     "ws": 5,
+     "occ": 13
     }
    },
    "shortage_counties": 0
@@ -202,7 +226,19 @@
      "er": 600.0,
      "fac24": 5.4,
      "np24": 38.9,
-     "ma_rate": 64.1
+     "ma_rate": 64.1,
+     "cov_emp": 54.4,
+     "cov_mcd": 18.1,
+     "cov_none": 11.3,
+     "jobs": 1702557,
+     "job_growth": 0.6,
+     "est100": 2430,
+     "est500": 236,
+     "jobs_per_worker": 0.76,
+     "hp_n": 655,
+     "hp_lives": 505377,
+     "ws": 49,
+     "occ": 29
     }
    },
    "shortage_counties": 3
@@ -244,7 +280,19 @@
      "er": 597.0,
      "fac24": 8.7,
      "np24": 39.3,
-     "ma_rate": 47.6
+     "ma_rate": 47.6,
+     "cov_emp": 48.5,
+     "cov_mcd": 26.1,
+     "cov_none": 10.7,
+     "jobs": 1042335,
+     "job_growth": 1.5,
+     "est100": 1360,
+     "est500": 110,
+     "jobs_per_worker": 0.79,
+     "hp_n": 389,
+     "hp_lives": 2046132,
+     "ws": 23,
+     "occ": 6
     }
    },
    "shortage_counties": 2
@@ -286,7 +334,19 @@
      "er": 533.0,
      "fac24": 4.0,
      "np24": 33.7,
-     "ma_rate": 54.6
+     "ma_rate": 54.6,
+     "cov_emp": 54.3,
+     "cov_mcd": 19.4,
+     "cov_none": 12.9,
+     "jobs": 2636618,
+     "job_growth": 6.4,
+     "est100": 4075,
+     "est500": 437,
+     "jobs_per_worker": 0.79,
+     "hp_n": 1068,
+     "hp_lives": 1198194,
+     "ws": 34,
+     "occ": 85
     }
    },
    "shortage_counties": 0
@@ -328,7 +388,19 @@
      "er": 586.0,
      "fac24": 4.2,
      "np24": 14.8,
-     "ma_rate": 56.6
+     "ma_rate": 56.6,
+     "cov_emp": 54.1,
+     "cov_mcd": 24.3,
+     "cov_none": 8.0,
+     "jobs": 14981537,
+     "job_growth": 2.3,
+     "est100": 21438,
+     "est500": 2303,
+     "jobs_per_worker": 0.8,
+     "hp_n": 7102,
+     "hp_lives": 8032932,
+     "ws": 98,
+     "occ": 403
     }
    },
    "shortage_counties": 2
@@ -370,7 +442,19 @@
      "er": 538.0,
      "fac24": 5.8,
      "np24": 27.5,
-     "ma_rate": 57.0
+     "ma_rate": 57.0,
+     "cov_emp": 58.9,
+     "cov_mcd": 16.5,
+     "cov_none": 8.9,
+     "jobs": 2385297,
+     "job_growth": 2.2,
+     "est100": 3403,
+     "est500": 330,
+     "jobs_per_worker": 0.78,
+     "hp_n": 1084,
+     "hp_lives": 909998,
+     "ws": 63,
+     "occ": 88
     }
    },
    "shortage_counties": 1
@@ -412,7 +496,19 @@
      "er": 705.0,
      "fac24": 5.5,
      "np24": 29.2,
-     "ma_rate": 61.8
+     "ma_rate": 61.8,
+     "cov_emp": 61.9,
+     "cov_mcd": 20.4,
+     "cov_none": 6.3,
+     "jobs": 1478176,
+     "job_growth": null,
+     "est100": 2255,
+     "est500": 195,
+     "jobs_per_worker": 0.81,
+     "hp_n": 752,
+     "hp_lives": 1157044,
+     "ws": 8,
+     "occ": 31
     }
    },
    "shortage_counties": 0
@@ -454,7 +550,19 @@
      "er": null,
      "fac24": 7.6,
      "np24": 26.4,
-     "ma_rate": null
+     "ma_rate": null,
+     "cov_emp": 61.6,
+     "cov_mcd": 21.9,
+     "cov_none": 3.8,
+     "jobs": 527355,
+     "job_growth": -0.3,
+     "est100": 903,
+     "est500": 97,
+     "jobs_per_worker": 1.42,
+     "hp_n": 430,
+     "hp_lives": 6268587,
+     "ws": 0,
+     "occ": 1
     }
    },
    "shortage_counties": 0
@@ -496,7 +604,19 @@
      "er": 563.0,
      "fac24": 4.8,
      "np24": 30.1,
-     "ma_rate": 34.0
+     "ma_rate": 34.0,
+     "cov_emp": 59.2,
+     "cov_mcd": 19.6,
+     "cov_none": 7.6,
+     "jobs": 413492,
+     "job_growth": 2.4,
+     "est100": 611,
+     "est500": 62,
+     "jobs_per_worker": 0.86,
+     "hp_n": 198,
+     "hp_lives": 192934,
+     "ws": 7,
+     "occ": 13
     }
    },
    "shortage_counties": 0
@@ -538,7 +658,19 @@
      "er": 630.0,
      "fac24": 2.9,
      "np24": 27.0,
-     "ma_rate": 59.9
+     "ma_rate": 59.9,
+     "cov_emp": 49.0,
+     "cov_mcd": 16.0,
+     "cov_none": 14.8,
+     "jobs": 7756741,
+     "job_growth": 4.9,
+     "est100": 11541,
+     "est500": 1027,
+     "jobs_per_worker": 0.76,
+     "hp_n": 3163,
+     "hp_lives": 3892425,
+     "ws": 108,
+     "occ": 157
     }
    },
    "shortage_counties": 3
@@ -580,7 +712,19 @@
      "er": 566.0,
      "fac24": 3.6,
      "np24": 29.3,
-     "ma_rate": 59.7
+     "ma_rate": 59.7,
+     "cov_emp": 54.0,
+     "cov_mcd": 15.9,
+     "cov_none": 14.6,
+     "jobs": 4010215,
+     "job_growth": 3.9,
+     "est100": 6052,
+     "est500": 598,
+     "jobs_per_worker": 0.78,
+     "hp_n": 1940,
+     "hp_lives": 2787646,
+     "ws": 102,
+     "occ": 89
     }
    },
    "shortage_counties": 4
@@ -622,7 +766,19 @@
      "er": 505.0,
      "fac24": 6.8,
      "np24": 18.8,
-     "ma_rate": 61.9
+     "ma_rate": 61.9,
+     "cov_emp": 59.2,
+     "cov_mcd": 17.5,
+     "cov_none": 4.5,
+     "jobs": 468634,
+     "job_growth": -10.0,
+     "est100": 658,
+     "est500": 75,
+     "jobs_per_worker": 0.7,
+     "hp_n": 213,
+     "hp_lives": 185438,
+     "ws": 0,
+     "occ": 8
     }
    },
    "shortage_counties": 0
@@ -664,7 +820,19 @@
      "er": 540.0,
      "fac24": 14.8,
      "np24": 36.5,
-     "ma_rate": 39.3
+     "ma_rate": 39.3,
+     "cov_emp": 63.1,
+     "cov_mcd": 18.1,
+     "cov_none": 5.8,
+     "jobs": 1338207,
+     "job_growth": -0.2,
+     "est100": 1757,
+     "est500": 168,
+     "jobs_per_worker": 0.82,
+     "hp_n": 652,
+     "hp_lives": 489832,
+     "ws": 9,
+     "occ": 15
     }
    },
    "shortage_counties": 0
@@ -706,7 +874,19 @@
      "er": 520.0,
      "fac24": 21.4,
      "np24": 31.6,
-     "ma_rate": 51.9
+     "ma_rate": 51.9,
+     "cov_emp": 55.7,
+     "cov_mcd": 16.5,
+     "cov_none": 11.0,
+     "jobs": 671835,
+     "job_growth": 11.5,
+     "est100": 817,
+     "est500": 58,
+     "jobs_per_worker": 0.75,
+     "hp_n": 283,
+     "hp_lives": 339417,
+     "ws": 5,
+     "occ": 4
     }
    },
    "shortage_counties": 0
@@ -748,7 +928,19 @@
      "er": 611.0,
      "fac24": 7.6,
      "np24": 29.7,
-     "ma_rate": 46.8
+     "ma_rate": 46.8,
+     "cov_emp": 62.4,
+     "cov_mcd": 18.5,
+     "cov_none": 8.1,
+     "jobs": 5306001,
+     "job_growth": -0.4,
+     "est100": 7960,
+     "est500": 813,
+     "jobs_per_worker": 0.85,
+     "hp_n": 2942,
+     "hp_lives": 4301539,
+     "ws": 69,
+     "occ": 92
     }
    },
    "shortage_counties": 2
@@ -790,7 +982,19 @@
      "er": 619.0,
      "fac24": 6.5,
      "np24": 41.2,
-     "ma_rate": 52.6
+     "ma_rate": 52.6,
+     "cov_emp": 61.1,
+     "cov_mcd": 18.5,
+     "cov_none": 8.9,
+     "jobs": 2758277,
+     "job_growth": 1.1,
+     "est100": 4220,
+     "est500": 409,
+     "jobs_per_worker": 0.84,
+     "hp_n": 1243,
+     "hp_lives": 1018224,
+     "ws": 134,
+     "occ": 84
     }
    },
    "shortage_counties": 2
@@ -832,7 +1036,19 @@
      "er": 573.0,
      "fac24": 9.3,
      "np24": 36.7,
-     "ma_rate": 35.6
+     "ma_rate": 35.6,
+     "cov_emp": 62.2,
+     "cov_mcd": 12.4,
+     "cov_none": 10.5,
+     "jobs": 1170990,
+     "job_growth": -0.5,
+     "est100": 1666,
+     "est500": 133,
+     "jobs_per_worker": 0.8,
+     "hp_n": 605,
+     "hp_lives": 410141,
+     "ws": 18,
+     "occ": 21
     }
    },
    "shortage_counties": 0
@@ -874,7 +1090,19 @@
      "er": 640.0,
      "fac24": 7.9,
      "np24": 46.6,
-     "ma_rate": 57.4
+     "ma_rate": 57.4,
+     "cov_emp": 53.4,
+     "cov_mcd": 26.6,
+     "cov_none": 7.0,
+     "jobs": 1629272,
+     "job_growth": -0.1,
+     "est100": 2298,
+     "est500": 200,
+     "jobs_per_worker": 0.8,
+     "hp_n": 740,
+     "hp_lives": 715150,
+     "ws": 49,
+     "occ": 43
     }
    },
    "shortage_counties": 2
@@ -916,7 +1144,19 @@
      "er": 638.0,
      "fac24": 9.6,
      "np24": 34.7,
-     "ma_rate": 59.7
+     "ma_rate": 59.7,
+     "cov_emp": 47.4,
+     "cov_mcd": 29.7,
+     "cov_none": 9.5,
+     "jobs": 1596738,
+     "job_growth": -4.1,
+     "est100": 2268,
+     "est500": 149,
+     "jobs_per_worker": 0.79,
+     "hp_n": 682,
+     "hp_lives": 478496,
+     "ws": 13,
+     "occ": 30
     }
    },
    "shortage_counties": 3
@@ -958,7 +1198,19 @@
      "er": 647.0,
      "fac24": 13.8,
      "np24": 32.1,
-     "ma_rate": 38.9
+     "ma_rate": 38.9,
+     "cov_emp": 64.2,
+     "cov_mcd": 20.1,
+     "cov_none": 3.1,
+     "jobs": 3296774,
+     "job_growth": -0.5,
+     "est100": 4980,
+     "est500": 559,
+     "jobs_per_worker": 0.89,
+     "hp_n": 1921,
+     "hp_lives": 2180950,
+     "ws": 12,
+     "occ": 19
     }
    },
    "shortage_counties": 0
@@ -1000,7 +1252,19 @@
      "er": 559.0,
      "fac24": 3.3,
      "np24": 31.1,
-     "ma_rate": 27.2
+     "ma_rate": 27.2,
+     "cov_emp": 61.5,
+     "cov_mcd": 17.7,
+     "cov_none": 7.2,
+     "jobs": 2295458,
+     "job_growth": -1.2,
+     "est100": 3520,
+     "est500": 299,
+     "jobs_per_worker": 0.73,
+     "hp_n": 1145,
+     "hp_lives": 1343711,
+     "ws": 26,
+     "occ": 45
     }
    },
    "shortage_counties": 0
@@ -1042,7 +1306,19 @@
      "er": 684.0,
      "fac24": 21.0,
      "np24": 40.8,
-     "ma_rate": 61.6
+     "ma_rate": 61.6,
+     "cov_emp": 57.9,
+     "cov_mcd": 17.3,
+     "cov_none": 8.4,
+     "jobs": 519509,
+     "job_growth": 0.4,
+     "est100": 652,
+     "est500": 50,
+     "jobs_per_worker": 0.75,
+     "hp_n": 249,
+     "hp_lives": 201913,
+     "ws": 5,
+     "occ": 23
     }
    },
    "shortage_counties": 0
@@ -1084,7 +1360,19 @@
      "er": 643.0,
      "fac24": 8.8,
      "np24": 20.4,
-     "ma_rate": 65.5
+     "ma_rate": 65.5,
+     "cov_emp": 60.1,
+     "cov_mcd": 21.3,
+     "cov_none": 6.0,
+     "jobs": 3755271,
+     "job_growth": -1.3,
+     "est100": 5505,
+     "est500": 522,
+     "jobs_per_worker": 0.8,
+     "hp_n": 2173,
+     "hp_lives": 2333130,
+     "ws": 36,
+     "occ": 71
     }
    },
    "shortage_counties": 1
@@ -1126,7 +1414,19 @@
      "er": 658.0,
      "fac24": 13.3,
      "np24": 30.2,
-     "ma_rate": 64.0
+     "ma_rate": 64.0,
+     "cov_emp": 65.7,
+     "cov_mcd": 16.9,
+     "cov_none": 5.4,
+     "jobs": 2628627,
+     "job_growth": -0.6,
+     "est100": 3882,
+     "est500": 356,
+     "jobs_per_worker": 0.88,
+     "hp_n": 1345,
+     "hp_lives": 2915886,
+     "ws": 16,
+     "occ": 21
     }
    },
    "shortage_counties": 0
@@ -1168,7 +1468,19 @@
      "er": 623.0,
      "fac24": 13.1,
      "np24": 44.1,
-     "ma_rate": 56.9
+     "ma_rate": 56.9,
+     "cov_emp": 60.8,
+     "cov_mcd": 14.6,
+     "cov_none": 11.0,
+     "jobs": 2487758,
+     "job_growth": 0.1,
+     "est100": 3379,
+     "est500": 329,
+     "jobs_per_worker": 0.84,
+     "hp_n": 1124,
+     "hp_lives": 1573783,
+     "ws": 41,
+     "occ": 67
     }
    },
    "shortage_counties": 0
@@ -1210,7 +1522,19 @@
      "er": 641.0,
      "fac24": 8.4,
      "np24": 54.0,
-     "ma_rate": 44.9
+     "ma_rate": 44.9,
+     "cov_emp": 49.3,
+     "cov_mcd": 22.0,
+     "cov_none": 13.8,
+     "jobs": 918100,
+     "job_growth": -1.7,
+     "est100": 1094,
+     "est500": 73,
+     "jobs_per_worker": 0.74,
+     "hp_n": 280,
+     "hp_lives": 144177,
+     "ws": 20,
+     "occ": 1
     }
    },
    "shortage_counties": 2
@@ -1252,7 +1576,19 @@
      "er": 510.0,
      "fac24": 30.7,
      "np24": 28.9,
-     "ma_rate": 31.3
+     "ma_rate": 31.3,
+     "cov_emp": 51.0,
+     "cov_mcd": 20.7,
+     "cov_none": 10.4,
+     "jobs": 392121,
+     "job_growth": 6.4,
+     "est100": 366,
+     "est500": 7,
+     "jobs_per_worker": 0.73,
+     "hp_n": 172,
+     "hp_lives": 87987,
+     "ws": 6,
+     "occ": 3
     }
    },
    "shortage_counties": 0
@@ -1294,7 +1630,19 @@
      "er": 575.0,
      "fac24": 4.5,
      "np24": 27.2,
-     "ma_rate": 59.0
+     "ma_rate": 59.0,
+     "cov_emp": 53.7,
+     "cov_mcd": 17.0,
+     "cov_none": 12.3,
+     "jobs": 3985574,
+     "job_growth": 3.9,
+     "est100": 5483,
+     "est500": 518,
+     "jobs_per_worker": 0.8,
+     "hp_n": 1729,
+     "hp_lives": 2299740,
+     "ws": 129,
+     "occ": 48
     }
    },
    "shortage_counties": 5
@@ -1336,7 +1684,19 @@
      "er": 554.0,
      "fac24": 32.5,
      "np24": 45.1,
-     "ma_rate": 36.8
+     "ma_rate": 36.8,
+     "cov_emp": 64.9,
+     "cov_mcd": 10.4,
+     "cov_none": 7.8,
+     "jobs": 333316,
+     "job_growth": -3.7,
+     "est100": 419,
+     "est500": 17,
+     "jobs_per_worker": 0.82,
+     "hp_n": 182,
+     "hp_lives": 156164,
+     "ws": 0,
+     "occ": 1
     }
    },
    "shortage_counties": 0
@@ -1378,7 +1738,19 @@
      "er": 515.0,
      "fac24": 7.0,
      "np24": 26.2,
-     "ma_rate": 36.3
+     "ma_rate": 36.3,
+     "cov_emp": 63.1,
+     "cov_mcd": 13.0,
+     "cov_none": 8.7,
+     "jobs": 828015,
+     "job_growth": 0.4,
+     "est100": 1055,
+     "est500": 123,
+     "jobs_per_worker": 0.81,
+     "hp_n": 431,
+     "hp_lives": 346576,
+     "ws": 7,
+     "occ": 7
     }
    },
    "shortage_counties": 0
@@ -1420,7 +1792,19 @@
      "er": 588.0,
      "fac24": 15.6,
      "np24": 37.9,
-     "ma_rate": 38.3
+     "ma_rate": 38.3,
+     "cov_emp": 67.5,
+     "cov_mcd": 12.5,
+     "cov_none": 6.7,
+     "jobs": 569781,
+     "job_growth": -2.2,
+     "est100": 849,
+     "est500": 60,
+     "jobs_per_worker": 0.76,
+     "hp_n": 286,
+     "hp_lives": 185558,
+     "ws": 9,
+     "occ": 12
     }
    },
    "shortage_counties": 0
@@ -1462,7 +1846,19 @@
      "er": 563.0,
      "fac24": 1.7,
      "np24": 20.2,
-     "ma_rate": 45.1
+     "ma_rate": 45.1,
+     "cov_emp": 63.7,
+     "cov_mcd": 16.7,
+     "cov_none": 8.7,
+     "jobs": 3596679,
+     "job_growth": -1.1,
+     "est100": 5442,
+     "est500": 596,
+     "jobs_per_worker": 0.77,
+     "hp_n": 1616,
+     "hp_lives": 2503520,
+     "ws": 55,
+     "occ": 69
     }
    },
    "shortage_counties": 0
@@ -1504,7 +1900,19 @@
      "er": 564.0,
      "fac24": 12.5,
      "np24": 39.2,
-     "ma_rate": 54.3
+     "ma_rate": 54.3,
+     "cov_emp": 41.4,
+     "cov_mcd": 33.0,
+     "cov_none": 11.4,
+     "jobs": 625117,
+     "job_growth": -1.4,
+     "est100": 785,
+     "est500": 33,
+     "jobs_per_worker": 0.69,
+     "hp_n": 190,
+     "hp_lives": 124604,
+     "ws": 3,
+     "occ": 18
     }
    },
    "shortage_counties": 1
@@ -1546,7 +1954,19 @@
      "er": 605.0,
      "fac24": 3.0,
      "np24": 34.9,
-     "ma_rate": 56.3
+     "ma_rate": 56.3,
+     "cov_emp": 54.5,
+     "cov_mcd": 17.9,
+     "cov_none": 13.3,
+     "jobs": 1242105,
+     "job_growth": 0.6,
+     "est100": 1789,
+     "est500": 192,
+     "jobs_per_worker": 0.84,
+     "hp_n": 403,
+     "hp_lives": 355505,
+     "ws": 51,
+     "occ": 29
     }
    },
    "shortage_counties": 1
@@ -1588,7 +2008,19 @@
      "er": 590.0,
      "fac24": 5.1,
      "np24": 21.7,
-     "ma_rate": 56.9
+     "ma_rate": 56.9,
+     "cov_emp": 56.2,
+     "cov_mcd": 24.9,
+     "cov_none": 6.0,
+     "jobs": 7981025,
+     "job_growth": -3.4,
+     "est100": 11133,
+     "est500": 1537,
+     "jobs_per_worker": 0.83,
+     "hp_n": 3670,
+     "hp_lives": 4953040,
+     "ws": 48,
+     "occ": 19
     }
    },
    "shortage_counties": 0
@@ -1630,7 +2062,19 @@
      "er": 616.0,
      "fac24": 10.2,
      "np24": 36.6,
-     "ma_rate": 59.8
+     "ma_rate": 59.8,
+     "cov_emp": 60.8,
+     "cov_mcd": 20.3,
+     "cov_none": 7.6,
+     "jobs": 4738956,
+     "job_growth": -0.2,
+     "est100": 7214,
+     "est500": 668,
+     "jobs_per_worker": 0.83,
+     "hp_n": 2547,
+     "hp_lives": 3231844,
+     "ws": 99,
+     "occ": 65
     }
    },
    "shortage_counties": 3
@@ -1672,7 +2116,19 @@
      "er": 658.0,
      "fac24": 7.3,
      "np24": 30.8,
-     "ma_rate": 43.7
+     "ma_rate": 43.7,
+     "cov_emp": 49.7,
+     "cov_mcd": 18.8,
+     "cov_none": 15.8,
+     "jobs": 1322061,
+     "job_growth": -2.1,
+     "est100": 1739,
+     "est500": 131,
+     "jobs_per_worker": 0.73,
+     "hp_n": 637,
+     "hp_lives": 436861,
+     "ws": 46,
+     "occ": 28
     }
    },
    "shortage_counties": 3
@@ -1714,7 +2170,19 @@
      "er": 570.0,
      "fac24": 9.8,
      "np24": 26.3,
-     "ma_rate": 59.2
+     "ma_rate": 59.2,
+     "cov_emp": 57.3,
+     "cov_mcd": 21.2,
+     "cov_none": 7.5,
+     "jobs": 1631602,
+     "job_growth": 0.7,
+     "est100": 2137,
+     "est500": 170,
+     "jobs_per_worker": 0.8,
+     "hp_n": 847,
+     "hp_lives": 648994,
+     "ws": 18,
+     "occ": 15
     }
    },
    "shortage_counties": 0
@@ -1756,7 +2224,19 @@
      "er": 571.0,
      "fac24": 5.8,
      "np24": 23.5,
-     "ma_rate": 57.5
+     "ma_rate": 57.5,
+     "cov_emp": 61.6,
+     "cov_mcd": 18.5,
+     "cov_none": 6.8,
+     "jobs": 5446867,
+     "job_growth": -0.2,
+     "est100": 8135,
+     "est500": 844,
+     "jobs_per_worker": 0.86,
+     "hp_n": 3348,
+     "hp_lives": 3433019,
+     "ws": 32,
+     "occ": 80
     }
    },
    "shortage_counties": 1
@@ -1798,7 +2278,19 @@
      "er": null,
      "fac24": 2.0,
      "np24": 0.0,
-     "ma_rate": null
+     "ma_rate": null,
+     "cov_emp": 29.2,
+     "cov_mcd": 46.5,
+     "cov_none": 7.8,
+     "jobs": 0,
+     "job_growth": null,
+     "est100": 0,
+     "est500": 0,
+     "jobs_per_worker": 0.0,
+     "hp_n": 162,
+     "hp_lives": 71353,
+     "ws": 1,
+     "occ": 5
     }
    },
    "shortage_counties": 2
@@ -1840,7 +2332,19 @@
      "er": 580.0,
      "fac24": 4.7,
      "np24": 28.5,
-     "ma_rate": 65.8
+     "ma_rate": 65.8,
+     "cov_emp": 60.6,
+     "cov_mcd": 19.3,
+     "cov_none": 5.1,
+     "jobs": 431045,
+     "job_growth": -1.9,
+     "est100": 609,
+     "est500": 67,
+     "jobs_per_worker": 0.78,
+     "hp_n": 202,
+     "hp_lives": 681789,
+     "ws": 2,
+     "occ": 17
     }
    },
    "shortage_counties": 0
@@ -1882,7 +2386,19 @@
      "er": 569.0,
      "fac24": 3.9,
      "np24": 31.4,
-     "ma_rate": 48.1
+     "ma_rate": 48.1,
+     "cov_emp": 52.7,
+     "cov_mcd": 18.1,
+     "cov_none": 12.1,
+     "jobs": 1813213,
+     "job_growth": 2.8,
+     "est100": 2565,
+     "est500": 249,
+     "jobs_per_worker": 0.76,
+     "hp_n": 662,
+     "hp_lives": 477450,
+     "ws": 73,
+     "occ": 24
     }
    },
    "shortage_counties": 2
@@ -1924,7 +2440,19 @@
      "er": 482.0,
      "fac24": 37.1,
      "np24": 37.8,
-     "ma_rate": 38.6
+     "ma_rate": 38.6,
+     "cov_emp": 59.7,
+     "cov_mcd": 11.8,
+     "cov_none": 11.1,
+     "jobs": 370380,
+     "job_growth": 3.8,
+     "est100": 397,
+     "est500": 26,
+     "jobs_per_worker": 0.81,
+     "hp_n": 175,
+     "hp_lives": 71390,
+     "ws": 1,
+     "occ": 1
     }
    },
    "shortage_counties": 0
@@ -1966,7 +2494,19 @@
      "er": 537.0,
      "fac24": 4.4,
      "np24": 42.9,
-     "ma_rate": 56.2
+     "ma_rate": 56.2,
+     "cov_emp": 54.9,
+     "cov_mcd": 17.7,
+     "cov_none": 12.0,
+     "jobs": 2705054,
+     "job_growth": 2.6,
+     "est100": 4091,
+     "est500": 385,
+     "jobs_per_worker": 0.82,
+     "hp_n": 1318,
+     "hp_lives": 2639555,
+     "ws": 67,
+     "occ": 62
     }
    },
    "shortage_counties": 7
@@ -2008,7 +2548,19 @@
      "er": 585.0,
      "fac24": 5.7,
      "np24": 29.1,
-     "ma_rate": 58.4
+     "ma_rate": 58.4,
+     "cov_emp": 52.3,
+     "cov_mcd": 14.6,
+     "cov_none": 19.7,
+     "jobs": 10933982,
+     "job_growth": 2.9,
+     "est100": 16464,
+     "est500": 1733,
+     "jobs_per_worker": 0.77,
+     "hp_n": 5245,
+     "hp_lives": 6456434,
+     "ws": 159,
+     "occ": 345
     }
    },
    "shortage_counties": 7
@@ -2050,7 +2602,19 @@
      "er": 533.0,
      "fac24": 5.4,
      "np24": 28.4,
-     "ma_rate": 57.2
+     "ma_rate": 57.2,
+     "cov_emp": 66.3,
+     "cov_mcd": 8.5,
+     "cov_none": 9.7,
+     "jobs": 1401718,
+     "job_growth": 8.7,
+     "est100": 2056,
+     "est500": 235,
+     "jobs_per_worker": 0.84,
+     "hp_n": 710,
+     "hp_lives": 546236,
+     "ws": 30,
+     "occ": 12
     }
    },
    "shortage_counties": 0
@@ -2092,7 +2656,19 @@
      "er": 602.0,
      "fac24": 5.6,
      "np24": 27.1,
-     "ma_rate": 41.7
+     "ma_rate": 41.7,
+     "cov_emp": 59.9,
+     "cov_mcd": 14.2,
+     "cov_none": 8.3,
+     "jobs": 3411404,
+     "job_growth": 0.8,
+     "est100": 4868,
+     "est500": 453,
+     "jobs_per_worker": 0.8,
+     "hp_n": 1710,
+     "hp_lives": 2561124,
+     "ws": 45,
+     "occ": 27
     }
    },
    "shortage_counties": 2
@@ -2134,7 +2710,19 @@
      "er": 672.0,
      "fac24": 17.1,
      "np24": 31.8,
-     "ma_rate": 34.7
+     "ma_rate": 34.7,
+     "cov_emp": 58.2,
+     "cov_mcd": 22.8,
+     "cov_none": 4.9,
+     "jobs": 249694,
+     "job_growth": -3.8,
+     "est100": 305,
+     "est500": 20,
+     "jobs_per_worker": 0.74,
+     "hp_n": 156,
+     "hp_lives": 69395,
+     "ws": 4,
+     "occ": 6
     }
    },
    "shortage_counties": 0
@@ -2176,7 +2764,19 @@
      "er": 566.0,
      "fac24": 8.9,
      "np24": 28.1,
-     "ma_rate": 53.4
+     "ma_rate": 53.4,
+     "cov_emp": 59.9,
+     "cov_mcd": 18.6,
+     "cov_none": 7.4,
+     "jobs": 2920757,
+     "job_growth": 2.2,
+     "est100": 3964,
+     "est500": 412,
+     "jobs_per_worker": 0.77,
+     "hp_n": 1461,
+     "hp_lives": 4030202,
+     "ws": 31,
+     "occ": 68
     }
    },
    "shortage_counties": 1
@@ -2218,7 +2818,19 @@
      "er": 642.0,
      "fac24": 16.4,
      "np24": 31.9,
-     "ma_rate": 60.4
+     "ma_rate": 60.4,
+     "cov_emp": 65.6,
+     "cov_mcd": 15.6,
+     "cov_none": 6.4,
+     "jobs": 2520554,
+     "job_growth": -1.8,
+     "est100": 3967,
+     "est500": 378,
+     "jobs_per_worker": 0.83,
+     "hp_n": 1440,
+     "hp_lives": 1554690,
+     "ws": 38,
+     "occ": 43
     }
    },
    "shortage_counties": 0
@@ -2260,7 +2872,19 @@
      "er": 690.0,
      "fac24": 19.1,
      "np24": 38.7,
-     "ma_rate": 57.1
+     "ma_rate": 57.1,
+     "cov_emp": 53.3,
+     "cov_mcd": 26.3,
+     "cov_none": 7.7,
+     "jobs": 529212,
+     "job_growth": -2.8,
+     "est100": 629,
+     "est500": 28,
+     "jobs_per_worker": 0.71,
+     "hp_n": 167,
+     "hp_lives": 131219,
+     "ws": 10,
+     "occ": 6
     }
    },
    "shortage_counties": 1
@@ -2302,7 +2926,19 @@
      "er": 541.0,
      "fac24": 4.4,
      "np24": 39.3,
-     "ma_rate": 18.5
+     "ma_rate": 18.5,
+     "cov_emp": 59.1,
+     "cov_mcd": 10.2,
+     "cov_none": 14.0,
+     "jobs": 204171,
+     "job_growth": 0.3,
+     "est100": 164,
+     "est500": 3,
+     "jobs_per_worker": 0.71,
+     "hp_n": 86,
+     "hp_lives": 20454,
+     "ws": 2,
+     "occ": 0
     }
    },
    "shortage_counties": 0
