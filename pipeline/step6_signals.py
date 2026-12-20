@@ -134,16 +134,17 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
             pl.col("fac").first().alias("name"),
             pl.col("npi").n_unique().alias("n"),
             pl.col("npi").filter(pl.col("spec").is_in(PC_SPECS)).n_unique().alias("pc"),
-            pl.col("zip5").mode().first().alias("zip5"),
+            pl.col("zip5").mode().sort().first().alias("zip5"),
             pl.col("zip5").n_unique().alias("sites"),
-            pl.col("state").mode().first().alias("state"),
+            pl.col("state").mode().sort().first().alias("state"),
         ).filter((pl.col("n") >= 3) & (pl.col("pc") >= 1) & ~pl.col("org").is_in(list(now_orgs)))
         members = d.filter(pl.col("org").is_in(g["org"].to_list())).select("org", "npi", "spec").unique(["org", "npi"])
         moved = members.join(now_np.rename({"org": "new_org"}), on="npi", how="inner")
         cnt = (moved.group_by(["org", "new_org"]).agg(
                     pl.col("npi").n_unique().alias("moved"),
                     pl.col("npi").filter(pl.col("spec").is_in(PC_SPECS)).n_unique().alias("pc_moved"))
-                    .sort("moved", descending=True).group_by("org", maintain_order=True).first())
+                    .sort(["moved", "pc_moved", "new_org"], descending=[True, True, False])
+                    .group_by("org", maintain_order=True).first())
         g = g.join(cnt, on="org", how="inner").filter(
             (pl.col("moved") >= 3) & (pl.col("moved") >= 0.5 * pl.col("n")) & (pl.col("pc_moved") >= 2))
         for r in g.iter_rows(named=True):
@@ -178,7 +179,7 @@ def solo_to_group(old: dict, now: pl.DataFrame, mc: dict):
     n = (n.filter(~pl.col("npi").is_in(list(still_small)) & (pl.col("orgn") >= LARGE_GROUP)
                   & (pl.col("pc_share") >= MIN_PC_SHARE)
                   & ~pl.col("fac").fill_null("").str.to_uppercase().str.contains(r"REHAB|THERAPY|PHYSIOTHERAPY"))
-          .sort(["pc_share", "orgn"], descending=True).unique("npi", keep="first"))
+          .sort(["pc_share", "orgn", "org"], descending=[True, True, False]).unique("npi", keep="first"))
     rows = []
     for r in n.iter_rows(named=True):
         rows.append({"npi": r["npi"], "county": mc.get(r["zip5"]), "group": (r["fac"] or "").strip(),
@@ -284,6 +285,7 @@ def dsnp():
     d = enr.join(ci, on=["contract", "plan"], how="inner").with_columns(
         pl.col("parent").map_elements(normalize_payer, return_dtype=pl.Utf8).alias("payer"))
     d = d.with_columns(pl.col("fips").replace(C.COUNTY_FIPS_RENAMED) if hasattr(C, "COUNTY_FIPS_RENAMED") else pl.col("fips"))
+    d = reference.ct_regionize(d.group_by(["fips", "payer"]).agg(pl.col("enr").sum()), "fips", "enr")
     by_cty = {r[0]: int(r[1]) for r in d.group_by("fips").agg(pl.col("enr").sum()).iter_rows()}
     by_cp = {}
     for r in d.group_by(["fips", "payer"]).agg(pl.col("enr").sum()).iter_rows():

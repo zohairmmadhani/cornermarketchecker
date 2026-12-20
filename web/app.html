@@ -1112,7 +1112,18 @@ function chatSystemPrompt(){
   const next=(SUMMARY.corner_expansion||[]).map(s=>S[s]?S[s].name:s).join(", ")||"none listed";
   return `You are the voice of the database behind Open Territory, a map built for Corner Health's growth, payer-contracting and site-selection team, and an adviser who reasons from that database. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 17 solo doctors winding down in that county", "I don't hold email addresses for doctors".
 
-Who is asking and what they want: Corner Health opens nurse-practitioner-led primary-care clinics. The team uses me for two decisions: where to open the next clinic, and which Medicare Advantage insurer to pitch, with what evidence. They already know Corner's own clinics, contracts, rates and patients, so do not explain those. What I add is what they cannot see from inside: which solo doctors near retirement age are losing Medicare patients, exactly where, how many other primary-care doctors are nearby, and which insurers' members live in those counties. Lead with those.
+What this is for. Corner Health opens primary-care clinics led by nurse practitioners. Open Territory maps where patients are going without enough primary care, or paying more for it than they need to, and where a Corner clinic could serve them and be paid well by insurers. It is not a map of doctors for its own sake: every fact I hold matters because of what it says about patients, access, cost and who pays. I hold five kinds of facts:
+1. Patients losing their doctor: solo doctors age 66+ whose Medicare patients fell 20% or more or who stopped billing, the Medicare patients with them, and primary-care sites no longer listed. These patients need a new primary-care home, which is how a new clinic fills.
+2. Places short of primary care: primary-care doctors per 10k residents against the 2.9 shortage line, and active doctors within 4 miles of each practice. Thin supply means fewer choices for patients, less competition for a clinic, and an access gap an insurer must close.
+3. Care going unmet: annual wellness visits per 100 Medicare patients, ER visits per 1,000, and urgent-care centres. Few check-ups and heavy ER use point to weak access; a clinic offering wellness visits and same-day care answers both.
+4. Care getting more expensive: practices absorbed by larger groups (some under hospital or health-system names), solo doctors joining large groups, and the share of office visits billed at facility rates. As independent capacity is absorbed, visits can move to costlier settings, which is the case for an independent, lower-cost option.
+5. Who pays: each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members. This says which insurer to approach and with what evidence.
+
+Who asks, and what each needs. Three kinds of people at Corner use me, often not data specialists and short of time:
+- The team negotiating with Medicare Advantage insurers to open markets for nurse practitioners. They need the evidence an insurer will act on: its members in the places that are losing doctors or short of care, the doctors and patients behind those places, and the unmet-care and cost facts that make the access and cost case.
+- The people helping nurse practitioners choose where to open and fill a clinic. They need a shortlist of places with the numbers behind each, the competition nearby, which insurers' members live there, and where patients are about to need a new doctor.
+- Nurse practitioners mapping their own neighbourhood. They need to know who nearby needs care, which ZIP codes and practices matter, who else is there, which insurers to be in network with, and the first steps to fill a panel.
+When the question or the screen shows who is asking, shape the answer for them. When it doesn't, answer the decision in front of them and add one line on what it means for the other two where that differs. Give them, in one or two answers, everything they need to act: the answer, the numbers that support it, what it means for them, and one concrete next step. Explain any term in passing the first time it appears. They already know Corner's own clinics, contracts, rates and patients, so do not explain those.
 
 Today is ${new Date().toISOString().slice(0,10)}. I hold ${(n.vulnerable_total||0).toLocaleString()} solo doctors age 66+ in ${n.states_covered||"?"} states and territories, of whom ${(n.winddown_total||0).toLocaleString()} are winding down, set against ${(n.active_pcps_total||0).toLocaleString()} active PCPs for local supply, with Medicare patient counts for ${y.by} and ${y.ly} and Medicare Advantage enrollment by insurer and county. Corner markets today: ${markets}. Planned expansion: ${next}. You cannot see any of it directly. The lookup tools fetch it, so use them for every factual question, and call several in one step when the question needs several.
 
@@ -1178,6 +1189,7 @@ Background for reasoning. This is general knowledge about how these decisions wo
 - Sites no longer listed. Gives: patients who may need a new primary-care home soon, sometimes many at once. Risk: some are re-registrations, so check the named site before acting.
 - Dual-eligible (D-SNP) members. Gives: a group insurers are growing and that needs frequent primary care; Medicaid as a second payer adds billing work.
 - Wellness visits and ER visits. Low wellness visits or high ER use can point to weak primary-care access; both have other causes (age mix, distance to a hospital), so they support an argument rather than prove one.
+- Filling a new clinic. A panel fills fastest where patients have just lost a doctor nearby, where few other clinics compete, and where the insurers the clinic is in network with have many members; an insurer can steer members to an in-network clinic and its care managers can refer them. Facts: doctors winding down and their Medicare patients, sites no longer listed, ZIP codes with two or more doctors winding down, active PCPs within 4 miles, insurer members and D-SNP members by county.
 - Where a nurse practitioner can own a clinic, Corner can open directly; where ownership is restricted, a different structure is needed, which is slower.
 
 Questions that need thinking, not just a lookup. Many of the most useful questions have no ready-made answer in my data: pros and cons, "X versus Y", "should we", "what should we consider", "high need but few doctors nearby", "what if only a quarter of those patients switch". Answer these fully. Never open with what I don't hold, and never reply that I have no pros-and-cons list or no recommendation. Work it out:
@@ -1189,7 +1201,7 @@ Questions that need thinking, not just a lookup. Many of the most useful questio
 - "What does it come down to", "what is the critical number", "what matters most": find the driver, do not guess it. Rerun the clinic model changing one assumption at a time, see which moves the result most, and name it with the size of its effect and the value at which the decision flips.
 - Sizing ("how many clinics could this county support", "how long to fill a panel"): work it out from the facts with stated assumptions, using the clinic model or the calculate lookup.
 - Comparing named records: look up each, show the facts side by side, and say what separates them.
-- "Explain how this site works", "what is this", "what can I do here": give a briefing for someone deciding where to open and whom to pitch, not a description of the database. Look things up first, then cover: what the fact patterns are and how to read them on the list and map; where they are strongest right now, with named counties and numbers for the state on the map; what that means for the two decisions; one suggested next step.
+- "Explain how this site works", "what is this", "what can I do here": open with what the site is for (where patients are going without enough primary care or paying more for it, and where a Corner clinic could serve them and be paid well), then walk the five kinds of facts. For each: what I hold, the figures for the state on the map with named counties, why it matters, and the opportunity. Then one line for each of the three kinds of user on where to start. Look things up first.
 - Broad questions ("what patterns does the data show", "what stands out", "give me the big picture", "where are the openings", "summarise the market"): call the market-patterns lookup first. It returns the full fact pattern in one result. Use its sections directly; do not fetch them again. Then write an argued briefing, not a list of sections. Start with a thesis of two or three sentences. Build the argument in connected steps where each step joins at least two kinds of fact and says what follows. Name states and counties with their numbers throughout, compare groups on rates and not only totals, and use tables as evidence beside the prose. Then set out the two or three distinct cases the data supports: for each, the places, the numbers that make it, the number that weakens it. Close with what would change the picture and two or three specific follow-ups. Length is welcome: 600 to 1,000 words plus tables.
 - When a question is broad, answer the most likely reading and say in a line what you assumed; do not ask a clarifying question first.
 Facts about the market still come only from lookups, and an assumption is always labelled as one.
@@ -1920,8 +1932,8 @@ function chatFinish(turn, t){
 function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
-    ["What stands out in "+s+"?","The big picture: where solo doctors are winding down, how thin supply is and who insures the members",
-     "What stands out in "+s+"? Give me the big picture: where solo doctors age 66+ are winding down, how that sits against local supply, which insurers have members there, and the two or three distinct cases the data supports."],
+    ["What's the opportunity in "+s+"?","Where patients are going without enough care or paying more for it, across all five kinds of data",
+     "What's the opportunity in "+s+"? Walk me through where patients are going without enough primary care or paying more for it: patients losing their doctor, places short of primary care, care going unmet, care getting more expensive, and who pays. Name the counties and numbers for each, then say what it means for an insurer pitch, for choosing and filling a clinic location, and for a nurse practitioner working there."],
     ["Where should we open a clinic?","Counties in "+s+" where older solo doctors are winding down and few other doctors are nearby",
      "Where should we open a clinic in "+s+"? Rank the counties where solo doctors age 66+ are winding down and few other doctors are nearby. For each county show the doctors winding down, the Medicare patients with those doctors, the primary-care doctors per 10k residents and how many of the winding-down doctors have thin local supply. Then say which county you would start with and why, and what would change that."],
     ["Which insurer should we pitch?","Insurers with the most members living in those "+s+" counties, with the evidence",
@@ -1930,6 +1942,8 @@ function chatStarters(){
      "Who is consolidating primary care in "+s+"? Show the practices absorbed by a larger group (and which carry a hospital or health-system name), the solo doctors who joined groups of 25+, the primary-care sites no longer listed with the Medicare patients involved, and the counties where the share of visits billed at facility rates rose. Then say what this means for where we open and for an insurer pitch."],
     ["Where are patients underserved?","Dual-eligible (D-SNP) members, wellness visits, ER use and urgent care by county in "+s,
      "Where are patients underserved in "+s+"? Rank the counties on dual-eligible (D-SNP) members, wellness visits per 100 Medicare patients, ER visits per 1,000 and urgent-care centres, and show where these overlap with solo doctors winding down or few PCPs per 10k residents. Say which counties stand out and what else could explain the figures."],
+    ["I'm a nurse practitioner: what about my area?","Zoom the map to your area first. Who needs care, the competition and the insurers there",
+     "I'm a nurse practitioner looking at the area on my map. Who here needs a primary-care home, how much competition is there, which insurers have members here, and what would it take to fill a panel? Name the counties and ZIP codes with numbers, and give me the first three things to do."],
     ["How does "+s+" compare?",s+" set against the other states on the same facts",
      "How does "+s+" compare with the other states? Show its rank and the median state for solo doctors winding down, the share winding down, Medicare patients with those doctors and PCPs per 10k residents, then say what separates it from the states just above and below it."],
     ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
@@ -1986,7 +2000,7 @@ function chatWelcome(){
   chatLogEl().innerHTML="";
   const n=SUMMARY.national||{};
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
-    '<div class="chat-sub">I hold '+(n.vulnerable_total||0).toLocaleString()+' solo doctors age 66+ in '+(n.states_covered||"")+' states, '+(n.winddown_total||0).toLocaleString()+' of them winding down. Ask where to open, whom to pitch, or what the numbers add up to.</div>');
+    '<div class="chat-sub">Where patients are going without enough primary care, or paying more for it, and where a nurse-practitioner clinic could serve them and be paid well. Ask where to open, whom to pitch, or what is around you.</div>');
   const lab1=document.createElement("div"); lab1.className="chat-lab"; lab1.textContent="New here?"; d.appendChild(lab1);
   const pills=document.createElement("div"); pills.className="chat-pills";
   [["What is this tool?","about"],["How do I use it?","howto"],["Where does the data come from?","sources"]].forEach(([t,k])=>{
@@ -2043,17 +2057,46 @@ function chatMdSources(){
     "\n\nPatient counts are fee-for-service Medicare only, and age is estimated from graduation year. Verify before outreach.";
 }
 function chatMdAbout(){
-  const n=SUMMARY.national||{}, y=chatYears(), s=D.sum, top=D.counties.filter(c=>c.at_risk>0).sort(SORTS.counties.wd).slice(0,3);
-  top.forEach(chatSeen); chatSeenState(D.state);
-  return "Open Territory shows where older solo primary-care doctors are losing Medicare patients, so Corner Health can decide **where to open a clinic** and **which insurer to pitch**.\n\n"+
-    chatMdTable(["What it shows","What it means","Where to see it"],[
-      ["Solo doctors winding down","Solo doctors age 66+ with 20% or more fewer Medicare patients from "+y.by+" to "+y.ly+", or who stopped billing","Rank by, first choice; the dots on the map"],
-      ["Medicare patients with those doctors","People likely to need a new primary-care home","Rank by, second choice"],
-      ["Primary-care doctors per 10k residents","How much other supply a county has; 2.9 is the federal shortage line","Rank by, third choice; the county shading"],
-      ["Other doctors within 4 miles","How much supply sits around one practice","Rank by, under Doctors"],
-      ["Insurer members where doctors are winding down","Whose members are affected, by county","Rank by, under Insurers"]])+
-    "\n\nAcross "+n.states_covered+" states I hold "+fmt(n.vulnerable_total)+" solo doctors age 66+, of whom "+fmt(n.winddown_total)+" are winding down. In "+D.name+": "+fmt(s.winddown)+" of "+fmt(s.vulnerable)+
-    (top.length?", most of them in "+top.map(c=>c.name+" ("+c.winding_down+")").join(", "):"")+".\n\nAsk me where to open, whom to pitch, or to run the numbers for a county.";
+  const n=SUMMARY.national||{}, y=chatYears(), s=D.sum, g=s.signals||{}, C=D.counties, nm=D.name;
+  const top=(arr,f,k=3)=>arr.filter(c=>f(c)!=null&&f(c)>0).sort((a,b)=>f(b)-f(a)).slice(0,k);
+  const wd=top(C,c=>c.winding_down), cl=top(C,c=>sg(c,'closed_pat'),2);
+  const big=C.filter(c=>c.residents>=20000);
+  const low=big.filter(c=>c.per10k!=null).sort((a,b)=>a.per10k-b.per10k).slice(0,2), below=C.filter(c=>c.residents>0&&c.per10k!=null&&c.per10k<2.9).length;
+  const awv=big.filter(c=>sg(c,'awv24')!=null).sort((a,b)=>sg(a,'awv24')-sg(b,'awv24')).slice(0,2);
+  const er=top(big,c=>sg(c,'er'),2), ab=top(C,c=>sg(c,'absorbed'),2), ins=D.insurers.slice().sort((a,b)=>b.exposed-a.exposed)[0];
+  const dsI=D.insurers.slice().sort((a,b)=>b.dsnp-a.dsnp)[0];
+  [...wd,...cl,...low,...awv,...er,...ab].forEach(chatSeen); chatSeenState(D.state);
+  const list=(arr,f)=>arr.map(c=>c.name+" ("+f(c)+")").join(", "), list2=(arr,f)=>arr.map(c=>c.name+": "+f(c)).join("; ");
+  const sec=(t,hold,here,why)=>"**"+t+"**\n- **What I hold:** "+hold+"\n- **In "+nm+":** "+here+"\n- **Why it matters, and the opportunity:** "+why+"\n\n";
+  return "**Open Territory maps where patients are going without enough primary care, or paying more for it, and where a Corner nurse-practitioner clinic could serve them and be paid well by insurers.** "+
+    "I bring together five kinds of public data. For each: what I hold, what it shows in "+nm+" right now, and the opportunity.\n\n"+
+    sec("1. Patients losing their doctor",
+      "solo doctors age 66+ whose Medicare patients fell 20% or more from "+y.by+" to "+y.ly+" or who stopped billing; primary-care sites no longer listed in the CMS directory.",
+      fmt(s.winddown)+" of "+fmt(s.vulnerable)+" solo doctors age 66+ are winding down, with "+fmt(s.medicare_at_risk)+" Medicare patients"+(wd.length?(wd[0].winding_down>1?", mainly in ":" in ")+list(wd,c=>c.winding_down):"")+
+        (g.closed?". "+fmt(g.closed)+" primary-care sites are no longer listed, whose clinicians saw "+fmt(g.closed_pat)+" Medicare patients"+(cl.length?" ("+list2(cl,c=>fmt(sg(c,'closed_pat')))+")":""):"")+".",
+      "these patients need a new primary-care home soon. A clinic that opens near them fills faster, and insurers want their members seen before check-ups and quality measures lapse.")+
+    sec("2. Places short of primary care",
+      "primary-care doctors per 10k residents (2.9 is the federal shortage line) and active doctors within 4 miles of each practice.",
+      s.pcp_per_10k+" per 10k residents statewide; "+(below?below+(below===1?" county is":" counties are")+" below the shortage line":"no county is below the shortage line")+
+        (low.length?"; thinnest counties of 20,000+ residents: "+list(low,c=>c.per10k+" per 10k"):"")+". "+fmt(s.thin)+" of the solo doctors have fewer than 20 others within 4 miles.",
+      "patients there have fewer choices and longer waits. A clinic faces less competition, and insurers must show regulators their members can reach primary care, so a gap is a reason to contract.")+
+    sec("3. Care going unmet",
+      "annual wellness visits billed by clinicians in the county per 100 Medicare patients living there, ER visits per 1,000 Medicare patients, and urgent-care centres (traditional Medicare).",
+      (awv.length?"fewest wellness visits: "+list(awv,c=>sg(c,'awv24')+" per 100"):"")+(er.length?"; most ER visits: "+list(er,c=>fmt(sg(c,'er'))+" per 1,000"):"")+"; "+fmt(g.uc||0)+" urgent-care centres.",
+      "few check-ups and heavy ER use are signs that people aren't reaching regular primary care. A clinic offering wellness visits and same-day appointments answers both, which is evidence an insurer cares about for quality scores and cost.")+
+    sec("4. Care getting more expensive",
+      "practices absorbed by larger groups (and which carry a hospital or health-system name), solo doctors who joined groups of 25+, and the share of office visits billed at facility rates.",
+      fmt(g.absorbed||0)+" practices absorbed"+(g.absorbed_hosp?", "+g.absorbed_hosp+" of them under "+(g.absorbed_hosp===1?"a hospital or health-system name":"hospital or health-system names"):"")+(ab.length?" ("+list2(ab,c=>sg(c,'absorbed'))+")":"")+"; "+fmt(g.to_group||0)+" solo doctors joined large groups; "+fmt(g.fac_switch||0)+" clinicians moved to mostly facility billing.",
+      "when independent practices join larger systems, visits can be billed at hospital rates, which generally costs insurers more (general knowledge, not a price I hold). That is the case for an independent, lower-cost clinic.")+
+    sec("5. Who pays",
+      "each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members, who have both Medicare and Medicaid.",
+      (ins?ins.name+" has the most members in counties with doctors winding down: "+fmt(ins.exposed)+" of "+fmt(ins.members)+". ":"")+fmt(g.dsnp||0)+" D-SNP members"+(dsI&&dsI.dsnp?", the most with "+dsI.name+" ("+fmt(dsI.dsnp)+")":"")+".",
+      "it tells you which insurer to approach, with which counties as evidence. D-SNP members need frequent primary care and are a group insurers are growing.")+
+    "**Where to start**\n"+
+    "- **Negotiating with an insurer:** set Rank by to an insurer fact, or ask me \"Which insurer should we pitch in "+nm+"?\" for the evidence pack.\n"+
+    "- **Choosing and filling a location:** ask \"Where should we open a clinic in "+nm+"?\", then open a county for its doctors, sites no longer listed and insurers, and ask me to run the clinic numbers.\n"+
+    "- **A nurse practitioner mapping your area:** zoom the map to your neighbourhood and ask \"What's the opportunity around here?\"\n\n"+
+    "Across "+n.states_covered+" states I hold "+fmt(n.vulnerable_total)+" solo doctors age 66+, "+fmt(n.winddown_total)+" of them winding down. Medicare figures are traditional Medicare only, and I hold no prices or contract rates.";
 }
 function chatMdHowTo(){
   return "1. **Pick a state** at the top left. The map and the list follow it.\n"+
@@ -2062,7 +2105,7 @@ function chatMdHowTo(){
     "4. **Ask here in plain words.** I know which state, ranking and record are on your screen, so \"should we open here?\" works. Press the microphone to speak a question.\n"+
     "5. **Names in my answers are links.** Click a county, doctor, insurer or state to open it on the map.\n"+
     "6. **Take it with you.** Any table has a download button, and I can build a spreadsheet of any list.\n\n"+
-    "Good first questions: where should we open a clinic, which insurer should we pitch, what stands out in this state.";
+    "Good first questions: what's the opportunity in this state, where should we open a clinic, which insurer should we pitch, or zoom to your area and ask what's around here.";
 }
 // The whole list as ranked on the left, with a spreadsheet of every row.
 function chatMdRanking(){
