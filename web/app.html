@@ -1306,7 +1306,7 @@ function chatStateRow(st, full){
     estimated_patients_losing_their_doctor:s.est_patients_at_risk, pcps_per_10k_residents:s.pcp_per_10k};
   if(full) Object.assign(o,{code:st, drop_steeper_than_local_market:s.provider_specific, solo_doctors_with_thin_local_supply:s.thin,
     active_pcps:s.active_pcps, residents:s.population, zip_codes_with_2_or_more_winding_down:s.compliance_zips,
-    counties_below_shortage_line:s.shortage_counties, market_signals:s.signals?{practices_absorbed_by_a_larger_group:s.signals.absorbed,
+    counties_below_shortage_line_that_also_have_doctors_winding_down:s.shortage_counties, market_signals:s.signals?{practices_absorbed_by_a_larger_group:s.signals.absorbed,
       of_which_buyer_has_hospital_or_health_system_name:s.signals.absorbed_hosp, primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:s.signals.to_group,
       primary_care_sites_no_longer_listed:s.signals.closed, medicare_patients_of_those_sites_clinicians_2024:s.signals.closed_pat,
       dual_eligible_special_needs_plan_members:s.signals.dsnp, urgent_care_centres:s.signals.uc, clinicians_switched_to_mostly_facility_billing:s.signals.fac_switch}:null});
