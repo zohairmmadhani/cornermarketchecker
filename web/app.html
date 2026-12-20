@@ -1365,6 +1365,12 @@ Zero is a value. Say 0 when a figure is 0; say "not in the data" only when it is
 Need, not insurer strength. Describe places by patients' need (the "more need" side of against_the_state), never as an insurer's "strongest" or "weakest" counties, and keep each county's label the same across turns. Cite a figure against the state as a sign of need only when it is on the more-need side. In each shortage county, name the insurer with the most members there.
 Who to call. When asked who to contact or how to reach patients, name in the first reply the people and organisations the lookups hold, with address and phone: doctors winding down, sites no longer listed, and local health providers and employers in the county's employer list. For plan contracting, point to the plan's provider-relations line on its public website.
 Language. When a ZIP has a language_note, say so.
+Regions. "Central Ohio", "the metro", "the Houston area" mean the county and its neighbouring_counties: use largest_employer_plans_in_neighbouring_counties and look up the neighbours rather than treating one county as the region.
+Do what was asked. Apply the person's own filters exactly as given and keep every county that passes; if they ask for N bullets, give N plain fact lines. Never refuse curtly: when asked for an email, slide or talking points, give the fact lines they would draw on, without saying you do not write them.
+Payers. In any answer about who pays for Medicare patients, include traditional Medicare (100 minus the county's percent in Medicare Advantage) alongside the Medicare Advantage insurers. Medicare enrolment goes through CMS (PECOS), separate from credentialing with each plan.
+Language need. Recommend bilingual staff only where a ZIP's limited-English share is above the state's.
+Plain words. Never mention rows, lookups, fields, pulls or tools in an answer; say "the data".
+Totals. Quote totals the lookups give (members_of_the_plans_listed_above_total, facts_checked_in_code); never add up rows yourself. Use carrier names exactly as written; never merge two insurers.
 Clinic numbers. Give panel sizes or ramp times only when asked, and then only from the clinic model, once, as estimates.
 Flagged figures. When a lookup returns data_warnings for a county, say "verify locally" beside that figure and never build an argument on it.
 One number to plan on. For patient numbers give one figure to plan on per answer: the real Medicare counts when they exist; the 1,200-per-doctor estimate only when no real count exists, and never both side by side.
@@ -1412,6 +1418,9 @@ function chatInView(){
 function chatScreenNote(){
   if(!D) return "";
   const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (no single state picked; doctor dots, insurer lists and ZIP codes appear once a state is picked or a county clicked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
+  if(!isUS()){ const s=D.sum||{};
+    parts.push("State facts: "+(s.corner_status==="active"?"Corner already operates in "+D.name:s.corner_status==="expansion"?"a planned Corner expansion state":"not a Corner market yet")+
+      "; "+(s.fpa?"NPs have full practice authority"+(s.np_note?" ("+s.np_note+")":""):"NPs need a physician agreement (collaborative, supervisory or delegation) here; say so in any answer about practising here")); }
   const r=el("detail").classList.contains("open")?OPEN:null;
   if(r&&r._type==="state") parts.push("Record open: none", "State card open: "+r.name);
   else parts.push("Record open: "+(r?r.name+" ("+r._type+(r._type==="doctor"&&r.county?", "+r.county:"")+", "+r._st+")":"none"));
@@ -1574,6 +1583,7 @@ function chatCountyRow(c){
     percent_under_65_covered_through_an_employer:sg(c,'cov_emp'), percent_under_65_on_medicaid:sg(c,'cov_mcd'), percent_under_65_uninsured:sg(c,'cov_none'),
     wellness_visits_per_100_traditional_medicare_patients_2024:sg(c,'awv24'), er_visits_per_1000_traditional_medicare_patients_2024:sg(c,'er'),
     percent_primary_care_visits_billed_in_facility_setting_2024:sg(c,'fac24'), jobs:sg(c,'jobs'),
+    largest_medicare_advantage_insurers:c.insurers.slice(0,3).map(i=>i.name+": "+fmt(i.members)+" ("+i.share+"%)"),
     against_the_state:chatVsState(c)};
 
 }
@@ -1646,6 +1656,21 @@ function chatStateMedicaid(d){
     other_plans_for_narrower_groups:(M.plans||[]).filter(p=>p.group!=="general").slice(0,5).map(p=>({plan:p.plan, program:p.program, kind:p.group, members_statewide:p.members})),
     source:"CMS Medicaid Managed Care Enrollment Report, 2024"};
 }
+// Counties whose outlines touch or nearly touch (box overlap), for "the metro area" questions.
+const chatBoxMemo=new Map();
+function chatNeighbours(c){
+  const S=STATE_RAW.get(c._st); if(!S) return [];
+  if(!chatBoxMemo.has(c._st)){ const m=new Map();
+    S.counties.forEach(f=>{ let a=[180,90,-180,-90]; const walk=x=>{ if(typeof x[0]==="number"){ a=[Math.min(a[0],x[0]),Math.min(a[1],x[1]),Math.max(a[2],x[0]),Math.max(a[3],x[1])]; } else x.forEach(walk); };
+      if(f.geometry) walk(f.geometry.coordinates); m.set(f.properties.GEOID,a); });
+    chatBoxMemo.set(c._st,m); }
+  const m=chatBoxMemo.get(c._st), b=m.get(c.fips), e=0.02; if(!b) return [];
+  const d=STATES_DONE.get(c._st); if(!d) return [];
+  return [...m.entries()].filter(([f,x])=>f!==c.fips&&x[0]<=b[2]+e&&x[2]>=b[0]-e&&x[1]<=b[3]+e&&x[3]>=b[1]-e).map(([f])=>d.byFips.get(f)).filter(Boolean);
+}
+const chatSponsor=(c,[n,cy,l,ad,ph,k])=>{ const near=(sg(c,'clin')||[]).filter(x=>x[3]==="ws"&&chatLc(x[1])===chatLc(cy)).map(x=>orgName(x[0]));
+  return {sponsor:n, sponsor_type:k||"employer", county:c.name, address:ad?ad+", "+cy:cy, phone:ph||null, members:l,
+    workplace_clinic_in_same_town:near.length?"yes: "+[...new Set(near)].join("; ")+" (the sponsor may already have an onsite or near-site clinic)":undefined}; };
 function chatEmployerFacts(c){
   if(sg(c,'jobs')==null&&sg(c,'cov_emp')==null) return null;
   return {jobs_2022:sg(c,'jobs'), percent_change_in_jobs_2019_to_2022:sg(c,'job_growth'), workplaces_with_100_plus_staff:sg(c,'est100'), workplaces_with_500_plus_staff:sg(c,'est500'),
@@ -1653,7 +1678,10 @@ function chatEmployerFacts(c){
     percent_under_65_covered_through_an_employer:sg(c,'cov_emp'), percent_under_65_on_medicaid:sg(c,'cov_mcd'), percent_under_65_uninsured:sg(c,'cov_none'),
     median_household_income:sg(c,'income'), percent_households_limited_english:sg(c,'lep'),
     employer_health_plans_100_plus_members_based_here:sg(c,'hp_n'), members_of_those_plans:sg(c,'hp_lives'),
-    largest_employer_health_plans_based_here:(sg(c,'emps')||[]).map(([n,cy,l,ad,ph,k])=>({sponsor:n, sponsor_type:k||"employer", address:ad?ad+", "+cy:cy, phone:ph||null, members:l})),
+    largest_employer_health_plans_based_here:(sg(c,'emps')||[]).map(e=>chatSponsor(c,e)),
+    members_of_the_plans_listed_above_total:(sg(c,'emps')||[]).reduce((s,e)=>s+(e[2]||0),0),
+    largest_employer_plans_in_neighbouring_counties:chatNeighbours(c).flatMap(n=>(sg(n,'emps')||[]).filter(e=>(e[5]||"employer")==="employer").map(e=>chatSponsor(n,e))).sort((a,b)=>b.members-a.members).slice(0,6),
+    neighbouring_counties:chatNeighbours(c).map(n=>n.name),
     workplace_clinics:sg(c,'ws'), occupational_health_sites:sg(c,'occ'),
     workplace_and_occupational_clinics_listed:(sg(c,'clin')||[]).map(([n,cy,z,k])=>({name:n, city:cy, zip:z, kind:k==="ws"?"workplace clinic":"occupational health"})),
     note:"Workplace counts are from Census County Business Patterns, which names no employers; the named employers are the health-plan sponsors above. sponsor_type: employer = one company; health_provider = a hospital, health centre or clinic group (a referral partner or competitor, not a first employer call); staffing_or_pooled_plan and union_or_multiemployer_fund pool staff from many companies across many places, so they are poor first calls for a local clinic; multiple_employer_plan = several employers share it."};
