@@ -1381,6 +1381,8 @@ Totals. Quote a total only when a field gives it; never add up rows yourself, an
 Employers. The employer route is strongest where many people are covered through work and there are many jobs and large plans; where employer cover is low, the people in need are on Medicaid or uninsured, which is a Medicaid and community route, not an employer one. Say this the right way round in the first answer. Pick one first employer to approach and keep to it; give its phone and address. Do not say only self-funded employers can fund a clinic; say self-funded employers have the most freedom to.
 Finding the first patients. For "who do we call" or "how do we get the first patients", name from the county lookup: the doctors winding down with phones; the sites no longer listed; employers based there with phones; health providers among the plan sponsors (community health centres and hospitals, which refer patients); the Medicaid plans; the Medicare Advantage insurers' care managers. A doctor winding down from 871 to 234 Medicare patients has already lost about 637, who may be looking for care now: cite both numbers.
 Labels. Say whether a list is statewide or for one county, and put each ZIP code under its own county. Never leave drafting text such as "No, above it" in a table cell: write the answer.
+Evidence direction. In insurer answers each county carries weaker_than_state_on and better_than_state_on. Cite only the weaker ones as need; put the better ones under "what weakens the case". A doctor whose Medicare patients fell from 624 to 269: the 269 still with the doctor are the ones who may need a new one; the 355 have already moved.
+Insurer contacts. For "who do I call" from someone working with an insurer, lead with the insurer's provider network or contracting team (general knowledge: found on the plan's provider page or through the state Medicaid agency's plan list), then offer local doctors. Where asked for an email or note, give three plain factual bullets instead of a script.
 Worried users. When someone says they are scared, unsure or leaving a job, start with one warm sentence, then give a first week of low-risk steps they control (talk to two or three local NPs who run clinics, check the state's NP rules, look at two or three ZIP codes here), not data chores; make the data the second half.
 Workplace clinics. When a ZIP or county lists workplace_or_occupational_clinics (Premise Health and others), name them: they are employer-run competitors or partners an NP should know about.
 The map centre. When county_at_map_centre is given, it is the place the person is looking at: always include it.
@@ -1489,6 +1491,8 @@ async function chatPrefetch(conv, text){
         async()=>{ const r=await chatZips({only_in_current_map_view:true, minimum_residents_under_65:1000, limit:10}); return {zip_codes:r.zip_codes, of_in_view:r.matched, whole_state:r.whole_state}; });
     } }
   const named=[...new Set(((text||"").match(/\b\d{5}\b/g)||[]))].filter(z=>(D.raw.zipcov||{})[z]).slice(0,6);
+  const lt=" "+chatLc(text||"").replace(/[^a-z ]/g," ")+" ", towns=[...new Set(Object.values(D.raw.zipcov||{}).map(v=>v[7]).filter(t=>t&&t.length>3&&lt.includes(" "+chatLc(t)+" ")))].slice(0,3);
+  if(towns.length) await add("towns:"+towns.join(","), "zip_codes_of_towns_named_in_question", async()=>towns.map(t=>({town:t, zip_codes_most_need_first:Object.entries(D.raw.zipcov).filter(([,v])=>v[7]===t).sort(CHAT_ZIP_SORT.most_need).slice(0,4).map(([z,v])=>chatZipRow(D,z,v))})));
   if(named.length) await add("zips:"+named.join(","), "zip_codes_named_in_question", async()=>chatZipFacts(D,named));
   if(!Object.keys(got).length) return "";
   return "[Already looked up for what is on screen; use these and do not look them up again: "+JSON.stringify(got)+"]\n\n";
@@ -1612,6 +1616,14 @@ function chatVsState(c){
       "; "+(lowRank<=highRank?ord(lowRank)+" lowest":ord(highRank)+" highest")+" of "+n+" counties"+(dir<0?(lowRank<=highRank?" (more need)":""):(highRank<lowRank?" (more need)":"")); });
   return o;
 }
+// Plans in the order an NP here should join them: Medicaid plans first where the county's Medicaid share is above the state's.
+function chatPlanOrder(c){
+  const R=((SUMMARY.states[c._st]||{}).signals||{}).rates||{}, m=sg(c,'cov_mcd');
+  const mcd=mcdPlans(c).filter(p=>p.group==="general"||!p.group).slice(0,4).map(p=>p.plan+" (Medicaid)");
+  const ma=c.insurers.slice(0,4).map(i=>i.name+" (Medicare Advantage, "+i.share+"%)");
+  const first=m!=null&&R.cov_mcd!=null&&m>R.cov_mcd;
+  return {order:first?mcd.concat(ma):ma.concat(mcd), why:first?"Medicaid share "+m+"% is above the state's "+R.cov_mcd+"%, so Medicaid plans first":"Medicaid share "+(m??"n/a")+"% is not above the state's "+(R.cov_mcd??"n/a")+"%, so Medicare Advantage first; also enrol in traditional Medicare"};
+}
 function chatCtyRank(c){
   const R=chatRanks(c._st); if(!R) return undefined; const o={};
   if(R.pat.has(c.fips)) o.by_medicare_patients_with_doctors_winding_down=chatOrd(R.pat.get(c.fips))+" of "+R.patN+" counties with any";
@@ -1629,6 +1641,9 @@ function chatCountyRow(c){
     percent_primary_care_visits_billed_in_facility_setting_2024:sg(c,'fac24'), jobs:sg(c,'jobs'),
     percent_of_medicare_patients_in_medicare_advantage:sg(c,'ma_rate'), percent_in_traditional_medicare:sg(c,'ma_rate')==null?null:Math.round((100-sg(c,'ma_rate'))*10)/10,
     medicare_advantage_insurers_largest_first:c.insurers.map(i=>i.name+": "+fmt(i.members)+" ("+i.share+"%)"),
+    plans_to_join_in_this_order:chatPlanOrder(c),
+    percent_primary_care_visits_by_nurse_practitioners_2024:sg(c,'np24')==null?null:sg(c,'np24')+" (state "+(((SUMMARY.states[c._st]||{}).signals||{}).np_share??"n/a")+")",
+    percent_households_limited_english:sg(c,'lep'),
     residents_under_65_on_medicaid_or_uninsured:chatCtyNeed(c),
     rank_in_state:chatCtyRank(c),
     against_the_state:chatVsState(c)};
@@ -1940,7 +1955,7 @@ function chatStateRanked(d){
   return {counties_by_medicare_patients_with_doctors_winding_down:R.patTop.slice(0,8).map((c,i)=>(i+1)+". "+c.name+": "+fmt(c.patients)+" patients, "+c.winding_down+" doctors winding down"),
     counties_by_residents_under_65_on_medicaid_or_uninsured:R.needTop.slice(0,8).map((c,i)=>(i+1)+". "+c.name+": "+fmt(chatCtyNeed(c))+" ("+(Math.round((nz(sg(c,'cov_mcd'))+nz(sg(c,'cov_none')))*10)/10)+"%)"),
     zip_codes_by_people_in_need:R.zipsTop.slice(0,8).map(([z,v],i)=>(i+1)+". "+z+(v[7]?" "+v[7]:"")+": "+fmt(chatNeedPeople(v))+" under-65s on Medicaid or uninsured"),
-    largest_employer_health_plans_in_state:emps.slice(0,8).map((e,i)=>(i+1)+". "+e.sponsor+" ("+e.county+"): "+fmt(e.members)+" members"+(e.phone?", "+e.phone:"")),
+    largest_employer_health_plans_in_state:emps.slice(0,8).map((e,i)=>(i+1)+". "+e.sponsor+" ("+e.county+"): "+fmt(e.members)+" members"+(e.address?", "+e.address:"")+(e.phone?", "+e.phone:"")),
     use:"These are complete rankings across the whole state. Quote these ranks; never call a place first, top, most, lowest or only unless it is ranked so here or in a rank_in_state field."};
 }
 // The four counties at the needy end of each access fact, so a state answer never needs a second lookup to find them.
@@ -2005,6 +2020,11 @@ async function chatInsurer(a){
     whole_state_rates:chatRates((SUMMARY.states[d.state].signals||{}).rates),
     how_to_read:"County-level membership: where this insurer's members live, not which doctors are in its network. The county lists cover every county where it is among the five largest Medicare Advantage insurers. Compare each county with whole_state_rates."});
 }
+const chatCmp=c=>{ const R=((SUMMARY.states[c._st]||{}).signals||{}).rates||{}, o=[];
+  const t=(n,v,s,hiBad)=>{ if(v==null||s==null) return; o.push([n,(hiBad?v>s*1.1:v<s*0.9)?1:(hiBad?v<s*0.9:v>s*1.1)?-1:0]); };
+  t("PCPs per 10k",c.per10k,((SUMMARY.states[c._st]||{}).pcp_per_10k),false); t("wellness visits",sg(c,'awv24'),R.awv24,false); t("ER visits",sg(c,'er'),R.er,true);
+  t("facility billing",sg(c,'fac24'),R.fac24,true); t("Medicaid share",sg(c,'cov_mcd'),R.cov_mcd,true); t("uninsured share",sg(c,'cov_none'),R.cov_none,true); return o; };
+const chatWorse=c=>chatCmp(c).filter(x=>x[1]>0).map(x=>x[0]), chatBetter=c=>chatCmp(c).filter(x=>x[1]<0).map(x=>x[0]);
 // Every county where the insurer is among the five largest Medicare Advantage insurers, with the access facts there.
 function chatInsurerCounties(d, i){
   if(i._cty) return i._cty;
@@ -2015,6 +2035,7 @@ function chatInsurerCounties(d, i){
       county_leader:(()=>{ const L=c.insurers.slice().sort((a,b)=>b.members-a.members)[0]; return L&&L.name!==i.name?L.name+" ("+L.share+"%)":"this insurer"; })(),
       pcps_per_10k:c.per10k, below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE, wellness_visits_per_100:sg(c,'awv24'), er_visits_per_1000:sg(c,'er'),
       percent_facility_billing:sg(c,'fac24'), medicare_patients_with_doctors_winding_down:c.patients||0, medicare_patients_at_sites_no_longer_listed:nz(sg(c,'closed_pat')),
+      weaker_than_state_on:chatWorse(c), better_than_state_on:chatBetter(c),
       warnings:chatWarnings(c)}; }).filter(Boolean).sort((a,b)=>b.medicare_advantage_members-a.medicare_advantage_members);
 }
 // Medicaid plans in the state run by the same company as a Medicare Advantage insurer.
