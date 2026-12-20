@@ -130,6 +130,11 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   Renames are left out: if the new organisation was no bigger than the group that moved before
   the change and shares the old name's first distinctive word (Lee Memorial → Lee Health System),
   it is treated as the same practice re-registered, not absorbed.
+- *Primary-care visits by nurse practitioners* — share of Medicare primary-care office visits
+  (99202–99215) billed by NPs, against family, internal, general and geriatric physicians, NPs and
+  physician assistants, counted where the clinician practises (2022 and 2024). NPs and PAs "in
+  primary care" are those who billed 50+ such visits in 2024. Physician supply per 10k leaves NPs out,
+  so this shows who already delivers care and how used to NP-led care a market is.
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
   now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
   billers, which many doctors bill through for nursing-home visits, are left out).

@@ -488,6 +488,9 @@ def main() -> None:
                 "dsnp": sum(sig_c.get(cf, {}).get("dsnp", 0) for cf in st_fips),
                 "uc": sum(sig_c.get(cf, {}).get("uc", 0) for cf in st_fips),
                 "fac_switch": sum(sig_c.get(cf, {}).get("fac_switch", 0) for cf in st_fips),
+                "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
+                "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
+                                   / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
             },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
@@ -514,6 +517,9 @@ def main() -> None:
         "active_pcps_total": int(active_state["active_pcps"].sum()),
         "medicare_at_risk_total": int(pins.filter(pl.col("is_winddown"))["benes_latest"].fill_null(0).sum()),
         "fpa_vulnerable": int(sum(s["vulnerable"] for s in states_out.values() if s["fpa"])),
+        "np_share": round(100 * sum(v.get("npv24", 0) for v in sig_c.values())
+                          / max(1, sum(v.get("pcv24", 0) for v in sig_c.values())), 1),
+        "np_primary_care": sum(v.get("np_n", 0) for v in sig_c.values()),
     }
     sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment",
                                      "dac_archive", "partb_service", "geo_variation", "nppes")
@@ -557,6 +563,10 @@ def main() -> None:
                       "ZIP, and whose clinicians did not move together to one organisation; patients = Medicare "
                       "patients its primary-care clinicians saw in 2024",
             "dsnp": "members of dual-eligible special-needs plans (Medicare + Medicaid), CMS CPSC enrollment",
+            "np_share": "share of Medicare primary-care office visits (99202-99215) billed by nurse practitioners, "
+                        "against family, internal, general and geriatric physicians, NPs and physician assistants, "
+                        "counted where the clinician practises (2022 and 2024, Part B by provider and service); "
+                        "NPs and PAs in primary care are those who billed 50+ such visits in 2024",
             "awv": "annual wellness visits (G0402, G0438, G0439) billed by clinicians practising in the county, "
                    "per 100 traditional-Medicare patients living there",
             "er": "emergency-department visits per 1,000 traditional-Medicare patients (all, not only avoidable), "

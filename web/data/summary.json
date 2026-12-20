@@ -12,6 +12,7 @@
   "facility_billing": "share of primary-care office visits (99202-99215) billed with the facility place of service, by where the clinician practises; 2022 vs 2024; a switch = a clinician with 100+ visits each year who went from under half to half or more",
   "closed": "a primary-care site (organisation + ZIP; 2-50 clinicians, at least half primary care) in the Nov 2025 directory and not listed now, not absorbed, not re-registered at the same ZIP, and whose clinicians did not move together to one organisation; patients = Medicare patients its primary-care clinicians saw in 2024",
   "dsnp": "members of dual-eligible special-needs plans (Medicare + Medicaid), CMS CPSC enrollment",
+  "np_share": "share of Medicare primary-care office visits (99202-99215) billed by nurse practitioners, against family, internal, general and geriatric physicians, NPs and physician assistants, counted where the clinician practises (2022 and 2024, Part B by provider and service); NPs and PAs in primary care are those who billed 50+ such visits in 2024",
   "awv": "annual wellness visits (G0402, G0438, G0439) billed by clinicians practising in the county, per 100 traditional-Medicare patients living there",
   "er": "emergency-department visits per 1,000 traditional-Medicare patients (all, not only avoidable), CMS Geographic Variation 2024",
   "urgent_care": "organisations registered with the urgent-care taxonomy (261QU0200X) in NPPES, per 100,000 residents"
@@ -103,7 +104,9 @@
   "tier_a_total": 482,
   "active_pcps_total": 204288,
   "medicare_at_risk_total": 268105,
-  "fpa_vulnerable": 2250
+  "fpa_vulnerable": 2250,
+  "np_share": 29.3,
+  "np_primary_care": 100668
  },
  "states": {
   "AK": {
@@ -134,7 +137,9 @@
     "closed_pat": 570,
     "dsnp": 0,
     "uc": 49,
-    "fac_switch": 9
+    "fac_switch": 9,
+    "np_n": 282,
+    "np_share": 27.9
    },
    "shortage_counties": 0
   },
@@ -166,7 +171,9 @@
     "closed_pat": 15086,
     "dsnp": 146581,
     "uc": 245,
-    "fac_switch": 25
+    "fac_switch": 25,
+    "np_n": 2047,
+    "np_share": 38.8
    },
    "shortage_counties": 3
   },
@@ -198,7 +205,9 @@
     "closed_pat": 6365,
     "dsnp": 77579,
     "uc": 80,
-    "fac_switch": 39
+    "fac_switch": 39,
+    "np_n": 1354,
+    "np_share": 39.3
    },
    "shortage_counties": 2
   },
@@ -230,7 +239,9 @@
     "closed_pat": 30719,
     "dsnp": 127756,
     "uc": 586,
-    "fac_switch": 15
+    "fac_switch": 15,
+    "np_n": 2634,
+    "np_share": 33.7
    },
    "shortage_counties": 0
   },
@@ -262,7 +273,9 @@
     "closed_pat": 47324,
     "dsnp": 514526,
     "uc": 1632,
-    "fac_switch": 35
+    "fac_switch": 35,
+    "np_n": 3996,
+    "np_share": 14.6
    },
    "shortage_counties": 2
   },
@@ -294,7 +307,9 @@
     "closed_pat": 8147,
     "dsnp": 65267,
     "uc": 421,
-    "fac_switch": 13
+    "fac_switch": 13,
+    "np_n": 1609,
+    "np_share": 27.6
    },
    "shortage_counties": 1
   },
@@ -326,7 +341,9 @@
     "closed_pat": 1527,
     "dsnp": 111841,
     "uc": 142,
-    "fac_switch": 10
+    "fac_switch": 10,
+    "np_n": 1222,
+    "np_share": 28.7
    },
    "shortage_counties": 0
   },
@@ -358,7 +375,9 @@
     "closed_pat": 2200,
     "dsnp": 17108,
     "uc": 32,
-    "fac_switch": 2
+    "fac_switch": 2,
+    "np_n": 181,
+    "np_share": 26.8
    },
    "shortage_counties": 0
   },
@@ -390,7 +409,9 @@
     "closed_pat": 4775,
     "dsnp": 8486,
     "uc": 93,
-    "fac_switch": 8
+    "fac_switch": 8,
+    "np_n": 433,
+    "np_share": 29.8
    },
    "shortage_counties": 0
   },
@@ -422,7 +443,9 @@
     "closed_pat": 110481,
     "dsnp": 677142,
     "uc": 1564,
-    "fac_switch": 54
+    "fac_switch": 54,
+    "np_n": 6526,
+    "np_share": 27.0
    },
    "shortage_counties": 3
   },
@@ -454,7 +477,9 @@
     "closed_pat": 8933,
     "dsnp": 244741,
     "uc": 482,
-    "fac_switch": 17
+    "fac_switch": 17,
+    "np_n": 3083,
+    "np_share": 29.3
    },
    "shortage_counties": 4
   },
@@ -486,7 +511,9 @@
     "closed_pat": 41,
     "dsnp": 32014,
     "uc": 65,
-    "fac_switch": 7
+    "fac_switch": 7,
+    "np_n": 233,
+    "np_share": 18.9
    },
    "shortage_counties": 0
   },
@@ -518,7 +545,9 @@
     "closed_pat": 12462,
     "dsnp": 39850,
     "uc": 35,
-    "fac_switch": 43
+    "fac_switch": 43,
+    "np_n": 1225,
+    "np_share": 36.4
    },
    "shortage_counties": 0
   },
@@ -550,7 +579,9 @@
     "closed_pat": 3671,
     "dsnp": 22552,
     "uc": 74,
-    "fac_switch": 15
+    "fac_switch": 15,
+    "np_n": 657,
+    "np_share": 31.6
    },
    "shortage_counties": 0
   },
@@ -582,7 +613,9 @@
     "closed_pat": 20068,
     "dsnp": 85369,
     "uc": 438,
-    "fac_switch": 78
+    "fac_switch": 78,
+    "np_n": 3873,
+    "np_share": 29.5
    },
    "shortage_counties": 2
   },
@@ -614,7 +647,9 @@
     "closed_pat": 25119,
     "dsnp": 133629,
     "uc": 216,
-    "fac_switch": 56
+    "fac_switch": 56,
+    "np_n": 3169,
+    "np_share": 41.2
    },
    "shortage_counties": 2
   },
@@ -646,7 +681,9 @@
     "closed_pat": 4564,
     "dsnp": 23302,
     "uc": 93,
-    "fac_switch": 28
+    "fac_switch": 28,
+    "np_n": 1198,
+    "np_share": 36.7
    },
    "shortage_counties": 0
   },
@@ -678,7 +715,9 @@
     "closed_pat": 11932,
     "dsnp": 100406,
     "uc": 146,
-    "fac_switch": 35
+    "fac_switch": 35,
+    "np_n": 2456,
+    "np_share": 46.6
    },
    "shortage_counties": 2
   },
@@ -710,7 +749,9 @@
     "closed_pat": 4593,
     "dsnp": 159627,
     "uc": 274,
-    "fac_switch": 28
+    "fac_switch": 28,
+    "np_n": 1625,
+    "np_share": 34.6
    },
    "shortage_counties": 3
   },
@@ -742,7 +783,9 @@
     "closed_pat": 10752,
     "dsnp": 117428,
     "uc": 316,
-    "fac_switch": 60
+    "fac_switch": 60,
+    "np_n": 3086,
+    "np_share": 31.2
    },
    "shortage_counties": 0
   },
@@ -774,7 +817,9 @@
     "closed_pat": 19012,
     "dsnp": 40351,
     "uc": 461,
-    "fac_switch": 11
+    "fac_switch": 11,
+    "np_n": 2365,
+    "np_share": 31.1
    },
    "shortage_counties": 0
   },
@@ -806,7 +851,9 @@
     "closed_pat": 6469,
     "dsnp": 50912,
     "uc": 82,
-    "fac_switch": 38
+    "fac_switch": 38,
+    "np_n": 670,
+    "np_share": 41.0
    },
    "shortage_counties": 0
   },
@@ -838,7 +885,9 @@
     "closed_pat": 17379,
     "dsnp": 161513,
     "uc": 783,
-    "fac_switch": 53
+    "fac_switch": 53,
+    "np_n": 2320,
+    "np_share": 20.4
    },
    "shortage_counties": 1
   },
@@ -870,7 +919,9 @@
     "closed_pat": 1395,
     "dsnp": 44463,
     "uc": 156,
-    "fac_switch": 14
+    "fac_switch": 14,
+    "np_n": 1957,
+    "np_share": 30.3
    },
    "shortage_counties": 0
   },
@@ -902,7 +953,9 @@
     "closed_pat": 7990,
     "dsnp": 105262,
     "uc": 233,
-    "fac_switch": 58
+    "fac_switch": 58,
+    "np_n": 2480,
+    "np_share": 44.0
    },
    "shortage_counties": 0
   },
@@ -934,7 +987,9 @@
     "closed_pat": 1035,
     "dsnp": 103581,
     "uc": 128,
-    "fac_switch": 28
+    "fac_switch": 28,
+    "np_n": 1771,
+    "np_share": 54.0
    },
    "shortage_counties": 3
   },
@@ -966,7 +1021,9 @@
     "closed_pat": 1286,
     "dsnp": 5494,
     "uc": 21,
-    "fac_switch": 11
+    "fac_switch": 11,
+    "np_n": 406,
+    "np_share": 28.9
    },
    "shortage_counties": 0
   },
@@ -998,7 +1055,9 @@
     "closed_pat": 6258,
     "dsnp": 230739,
     "uc": 408,
-    "fac_switch": 30
+    "fac_switch": 30,
+    "np_n": 3640,
+    "np_share": 27.1
    },
    "shortage_counties": 5
   },
@@ -1030,7 +1089,9 @@
     "closed_pat": 0,
     "dsnp": 2162,
     "uc": 15,
-    "fac_switch": 8
+    "fac_switch": 8,
+    "np_n": 491,
+    "np_share": 45.2
    },
    "shortage_counties": 0
   },
@@ -1062,7 +1123,9 @@
     "closed_pat": 9118,
     "dsnp": 22399,
     "uc": 61,
-    "fac_switch": 6
+    "fac_switch": 6,
+    "np_n": 669,
+    "np_share": 26.1
    },
    "shortage_counties": 0
   },
@@ -1094,7 +1157,9 @@
     "closed_pat": 2513,
     "dsnp": 42,
     "uc": 78,
-    "fac_switch": 15
+    "fac_switch": 15,
+    "np_n": 728,
+    "np_share": 37.0
    },
    "shortage_counties": 0
   },
@@ -1126,7 +1191,9 @@
     "closed_pat": 12083,
     "dsnp": 100075,
     "uc": 412,
-    "fac_switch": 10
+    "fac_switch": 10,
+    "np_n": 2032,
+    "np_share": 20.2
    },
    "shortage_counties": 0
   },
@@ -1158,7 +1225,9 @@
     "closed_pat": 6811,
     "dsnp": 44547,
     "uc": 90,
-    "fac_switch": 6
+    "fac_switch": 6,
+    "np_n": 763,
+    "np_share": 39.7
    },
    "shortage_counties": 1
   },
@@ -1190,7 +1259,9 @@
     "closed_pat": 10202,
     "dsnp": 32350,
     "uc": 163,
-    "fac_switch": 17
+    "fac_switch": 17,
+    "np_n": 918,
+    "np_share": 34.9
    },
    "shortage_counties": 1
   },
@@ -1222,7 +1293,9 @@
     "closed_pat": 34828,
     "dsnp": 763210,
     "uc": 649,
-    "fac_switch": 62
+    "fac_switch": 62,
+    "np_n": 4659,
+    "np_share": 21.6
    },
    "shortage_counties": 0
   },
@@ -1254,7 +1327,9 @@
     "closed_pat": 17218,
     "dsnp": 254185,
     "uc": 388,
-    "fac_switch": 119
+    "fac_switch": 119,
+    "np_n": 5051,
+    "np_share": 36.2
    },
    "shortage_counties": 3
   },
@@ -1286,7 +1361,9 @@
     "closed_pat": 16697,
     "dsnp": 61089,
     "uc": 190,
-    "fac_switch": 28
+    "fac_switch": 28,
+    "np_n": 1385,
+    "np_share": 30.9
    },
    "shortage_counties": 3
   },
@@ -1318,7 +1395,9 @@
     "closed_pat": 1492,
     "dsnp": 31296,
     "uc": 92,
-    "fac_switch": 26
+    "fac_switch": 26,
+    "np_n": 1051,
+    "np_share": 26.3
    },
    "shortage_counties": 0
   },
@@ -1350,7 +1429,9 @@
     "closed_pat": 15290,
     "dsnp": 255588,
     "uc": 503,
-    "fac_switch": 61
+    "fac_switch": 61,
+    "np_n": 3891,
+    "np_share": 23.4
    },
    "shortage_counties": 1
   },
@@ -1382,7 +1463,9 @@
     "closed_pat": 71,
     "dsnp": 306737,
     "uc": 59,
-    "fac_switch": 0
+    "fac_switch": 0,
+    "np_n": 0,
+    "np_share": 0.0
    },
    "shortage_counties": 2
   },
@@ -1414,7 +1497,9 @@
     "closed_pat": 0,
     "dsnp": 30224,
     "uc": 52,
-    "fac_switch": 5
+    "fac_switch": 5,
+    "np_n": 366,
+    "np_share": 28.5
    },
    "shortage_counties": 0
   },
@@ -1446,7 +1531,9 @@
     "closed_pat": 1893,
     "dsnp": 103778,
     "uc": 144,
-    "fac_switch": 17
+    "fac_switch": 17,
+    "np_n": 2127,
+    "np_share": 31.4
    },
    "shortage_counties": 2
   },
@@ -1478,7 +1565,9 @@
     "closed_pat": 0,
     "dsnp": 4423,
     "uc": 32,
-    "fac_switch": 12
+    "fac_switch": 12,
+    "np_n": 494,
+    "np_share": 37.8
    },
    "shortage_counties": 0
   },
@@ -1510,7 +1599,9 @@
     "closed_pat": 18489,
     "dsnp": 131661,
     "uc": 398,
-    "fac_switch": 44
+    "fac_switch": 44,
+    "np_n": 3740,
+    "np_share": 42.8
    },
    "shortage_counties": 7
   },
@@ -1542,7 +1633,9 @@
     "closed_pat": 51405,
     "dsnp": 417084,
     "uc": 1640,
-    "fac_switch": 70
+    "fac_switch": 70,
+    "np_n": 6644,
+    "np_share": 29.1
    },
    "shortage_counties": 8
   },
@@ -1574,7 +1667,9 @@
     "closed_pat": 1027,
     "dsnp": 21257,
     "uc": 69,
-    "fac_switch": 3
+    "fac_switch": 3,
+    "np_n": 818,
+    "np_share": 28.0
    },
    "shortage_counties": 0
   },
@@ -1606,7 +1701,9 @@
     "closed_pat": 7459,
     "dsnp": 113373,
     "uc": 340,
-    "fac_switch": 42
+    "fac_switch": 42,
+    "np_n": 2819,
+    "np_share": 27.1
    },
    "shortage_counties": 2
   },
@@ -1638,7 +1735,9 @@
     "closed_pat": 0,
     "dsnp": 0,
     "uc": 16,
-    "fac_switch": 2
+    "fac_switch": 2,
+    "np_n": 209,
+    "np_share": 31.6
    },
    "shortage_counties": 0
   },
@@ -1670,7 +1769,9 @@
     "closed_pat": 10736,
     "dsnp": 137691,
     "uc": 148,
-    "fac_switch": 30
+    "fac_switch": 30,
+    "np_n": 1965,
+    "np_share": 28.2
    },
    "shortage_counties": 1
   },
@@ -1702,7 +1803,9 @@
     "closed_pat": 2038,
     "dsnp": 96693,
     "uc": 81,
-    "fac_switch": 55
+    "fac_switch": 55,
+    "np_n": 2272,
+    "np_share": 31.9
    },
    "shortage_counties": 0
   },
@@ -1734,7 +1837,9 @@
     "closed_pat": 4207,
     "dsnp": 41748,
     "uc": 104,
-    "fac_switch": 26
+    "fac_switch": 26,
+    "np_n": 809,
+    "np_share": 38.6
    },
    "shortage_counties": 1
   },
@@ -1766,7 +1871,9 @@
     "closed_pat": 774,
     "dsnp": 1299,
     "uc": 65,
-    "fac_switch": 5
+    "fac_switch": 5,
+    "np_n": 245,
+    "np_share": 39.4
    },
    "shortage_counties": 0
   }

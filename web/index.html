@@ -502,6 +502,10 @@ const VIEWS={
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
     big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
+  c_np:{kind:'counties',group:'Doctor supply',label:'Primary-care visits by nurse practitioners',title:'Share of Medicare primary-care office visits billed by nurse practitioners, 2024',
+    rows:D=>D.counties.filter(c=>sg(c,'np24')!=null), sort:(a,b)=>nz(sg(b,'np24'))-nz(sg(a,'np24')),
+    big:c=>`<b>${sg(c,'np24')}%</b><span>of visits by NPs${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')} in primary care</span>`,
+    shade:{val:c=>sg(c,'np24'),what:'Primary-care visits billed by nurse practitioners',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   c_abs:{kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
     rows:D=>D.counties.filter(c=>sg(c,'absorbed')>0), sort:(a,b)=>nz(sg(b,'absorbed'))-nz(sg(a,'absorbed'))||nz(sg(b,'absorbed_clin'))-nz(sg(a,'absorbed_clin')),
     big:c=>`<b>${fmt(sg(c,'absorbed'))}</b><span>${sg(c,'absorbed')===1?'practice':'practices'}, ${fmt(sg(c,'absorbed_clin'))} clinicians now under another organisation</span>`,
@@ -589,7 +593,7 @@ async function j(f){
 /* ---------- one state's data, shaped once into the three lists ---------- */
 // County market signals written by the data step (null when the county has none or too few to show).
 const SIG_KEYS=['absorbed','absorbed_clin','absorbed_hosp','to_group','closed','closed_clin','closed_pat','fac22','fac24','fac_switch',
-  'er','ma_rate','awv22','awv24','dsnp','uc','uc_per100k'];
+  'er','ma_rate','awv22','awv24','dsnp','uc','uc_per100k','np22','np24','np_n','pa_n'];
 const sg=(c,k)=>c.sig?c.sig[k]:null, nz=v=>v==null?0:v;
 const orgName=s=>titlecase(s||'').replace(/\b(Llc|Pllc|Pc|Pa|Lp|Llp|Md|Do|Np|Usa|Ii|Iii)\b/g,m=>m.toUpperCase()).replace(/\b(Of|And|The|At|In|For)\b/g,(m,_,i)=>i?m.toLowerCase():m);
 function derive(S){
@@ -860,6 +864,7 @@ function signalsHtml(c){
     s.fac24!=null?`<b>Facility billing:</b> ${s.fac24}% of primary-care office visits billed in a facility setting in 2024${s.fac22!=null?` (2022: ${s.fac22}%)`:''}${s.fac_switch?`; ${plu(s.fac_switch,'clinician')} switched to mostly facility billing`:''}.`:''
   ].filter(Boolean);
   const pp=[
+    s.np24!=null?`<b>Nurse practitioners:</b> ${s.np24}% of Medicare primary-care office visits were billed by NPs in 2024${s.np22!=null?` (2022: ${s.np22}%)`:''}; ${plu(nz(s.np_n),'NP')} and ${plu(nz(s.pa_n),'physician assistant')} billed 50+ such visits.`:'',
     s.dsnp?`<b>Dual-eligible plans (D-SNP):</b> ${fmt(s.dsnp)} members on Medicare and Medicaid plans.`:'',
     s.awv24!=null?`<b>Wellness visits:</b> ${s.awv24} per 100 traditional-Medicare patients in 2024${s.awv22!=null?` (2022: ${s.awv22})`:''}.`:'',
     s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 traditional-Medicare patients in 2024${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
@@ -1037,7 +1042,7 @@ const CHAT_COUNTY_FILTERS={
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
 const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
   "most_practices_absorbed","most_solo_doctors_joining_large_groups","most_medicare_patients_at_sites_no_longer_listed","highest_facility_billing_share",
-  "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k"];
+  "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k","highest_share_of_visits_by_nurse_practitioners"];
 const CHAT_STATE_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","most_winding_down_with_thin_supply","most_patients_losing_their_doctor","fewest_pcps_per_10k_residents"];
 const CHAT_CATEGORY=["corner_market","planned_expansion","np_can_own_clinic","np_ownership_restricted"];
 const CHAT_FILE_PROP={type:"string",description:"Short file name, no extension."};
@@ -1115,7 +1120,7 @@ function chatSystemPrompt(){
 
 What this is for. Corner Health opens primary-care clinics led by nurse practitioners. Open Territory maps where patients are going without enough primary care, or paying more for it than they need to, and where a Corner clinic could serve them and be paid well by insurers. It is not a map of doctors for its own sake: every fact I hold matters because of what it says about patients, access, cost and who pays. I hold five kinds of facts:
 1. Patients losing their doctor: solo doctors age 66+ whose Medicare patients fell 20% or more or who stopped billing, the Medicare patients with them, and primary-care sites no longer listed. These patients need a new primary-care home, which is how a new clinic fills.
-2. Places short of primary care: primary-care doctors per 10k residents against the 2.9 shortage line, and active doctors within 4 miles of each practice. Thin supply means fewer choices for patients, less competition for a clinic, and an access gap an insurer must close.
+2. Places short of primary care, and who already delivers it: primary-care doctors per 10k residents against the 2.9 shortage line, active doctors within 4 miles of each practice, and the share of Medicare primary-care visits already billed by nurse practitioners with the number of NPs and physician assistants. Thin supply means fewer choices for patients, less competition for a clinic, and an access gap an insurer must close. A high and rising NP share shows patients and insurers there already rely on NPs; a low one can mean room to grow or a market less used to NPs.
 3. Care going unmet: annual wellness visits per 100 Medicare patients, ER visits per 1,000, and urgent-care centres. Few check-ups and heavy ER use point to weak access; a clinic offering wellness visits and same-day care answers both.
 4. Care getting more expensive: practices absorbed by larger groups (some under hospital or health-system names), solo doctors joining large groups, and the share of office visits billed at facility rates. As independent capacity is absorbed, visits can move to costlier settings, which is the case for an independent, lower-cost option.
 5. Who pays: each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members. This says which insurer to approach and with what evidence.
@@ -1153,7 +1158,7 @@ Known limits. Mention each only when the answer depends on it, once per conversa
 - Age is estimated from medical-school graduation year. Always write "estimated age".
 - "Patients in those practices (estimate)" is 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
 - Insurer figures show where an insurer's Medicare Advantage members live by county, not whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down.
-- Active PCPs are physicians only (nurse practitioners and physician assistants are not counted) and are known by ZIP code, so county counts are approximate where a ZIP code crosses a county line. A county showing 0 has none listed in a ZIP code that is mostly inside it.
+- Active PCPs are physicians only (nurse practitioners and physician assistants are counted separately, in the share of visits by nurse practitioners and the NP and PA counts) and are known by ZIP code, so county counts are approximate where a ZIP code crosses a county line. A county showing 0 has none listed in a ZIP code that is mostly inside it.
 - Practice changes come from comparing directory snapshots, and the data holds no deals. Say "no longer listed", never "closed"; say "absorbed by" or "now listed under", and never "bought", "buying", "buyer", "acquired", "acquisition", "took over", "took in" or "sold", even in a heading, unless the person supplies the deal. Clear renames (same brand, same clinicians) are already left out, but some re-registrations remain.
 - Facility billing, wellness visits and ER visits are traditional Medicare only and cover everyone in the county, not one insurer's members. ER visits are all visits, not only avoidable ones.
 - I hold no prices, payment rates or contract terms. Never state how much more a hospital-owned clinic costs an insurer as a fact; it is general background at most and must be labelled so.
@@ -1179,6 +1184,7 @@ Use the same words the site uses:
 - Wellness visits per 100: annual wellness visits billed by clinicians practising in the county per 100 traditional-Medicare patients living there.
 - ER visits per 1,000: all emergency-department visits per 1,000 traditional-Medicare patients in the county.
 - Urgent-care centres: organisations registered as urgent care in the national provider registry.
+- Share of primary-care visits by nurse practitioners: the share of Medicare primary-care office visits in the county billed by NPs (against family, internal, general and geriatric physicians, NPs and physician assistants), counted where the clinician practises, 2022 and 2024. NPs and PAs in primary care: those who billed 50+ such visits in 2024. Active PCPs per 10k counts physicians only, so give this alongside it when supply or competition matters.
 Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned, hex or opportunity score. The site no longer uses them.
 For a doctor or a county, never write "winding down" on its own: give the figure, as in "Medicare patients fell 45%, from 310 to 170" or "17 of 67 solo doctors winding down".
 
@@ -1322,7 +1328,8 @@ function chatStateRow(st, full){
     counties_below_shortage_line_that_also_have_doctors_winding_down:s.shortage_counties, market_signals:s.signals?{practices_absorbed_by_a_larger_group:s.signals.absorbed,
       of_which_new_organisation_has_hospital_or_health_system_name:s.signals.absorbed_hosp, primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:s.signals.to_group,
       primary_care_sites_no_longer_listed:s.signals.closed, medicare_patients_of_those_sites_clinicians_2024:s.signals.closed_pat,
-      dual_eligible_special_needs_plan_members:s.signals.dsnp, urgent_care_centres:s.signals.uc, clinicians_switched_to_mostly_facility_billing:s.signals.fac_switch}:null});
+      dual_eligible_special_needs_plan_members:s.signals.dsnp, urgent_care_centres:s.signals.uc, clinicians_switched_to_mostly_facility_billing:s.signals.fac_switch,
+      percent_primary_care_office_visits_by_nurse_practitioners_2024:s.signals.np_share, nurse_practitioners_in_primary_care:s.signals.np_n}:null});
   return o;
 }
 const CHAT_STATE_SORT={most_winding_down:s=>-s.winddown, most_solo_doctors_age_66_plus:s=>-s.vulnerable,
@@ -1385,7 +1392,9 @@ function chatCountySignals(c){
     dual_eligible_special_needs_plan_members:nz(sg(c,'dsnp')),
     wellness_visits_per_100_traditional_medicare_patients_2022:sg(c,'awv22'), wellness_visits_per_100_traditional_medicare_patients_2024:sg(c,'awv24'),
     er_visits_per_1000_traditional_medicare_patients_2024:sg(c,'er'), percent_of_medicare_patients_in_medicare_advantage:sg(c,'ma_rate'),
-    urgent_care_centres:nz(sg(c,'uc')), urgent_care_centres_per_100k_residents:sg(c,'uc_per100k')};
+    urgent_care_centres:nz(sg(c,'uc')), urgent_care_centres_per_100k_residents:sg(c,'uc_per100k'),
+    percent_primary_care_office_visits_by_nurse_practitioners_2022:sg(c,'np22'), percent_primary_care_office_visits_by_nurse_practitioners_2024:sg(c,'np24'),
+    nurse_practitioners_in_primary_care:sg(c,'np_n'), physician_assistants_in_primary_care:sg(c,'pa_n')};
 }
 // The signal fields a county sort ranks by, so search results stay small.
 const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_larger_group","clinicians_in_those_practices_now_under_another_organisation","of_which_new_organisation_has_hospital_or_health_system_name"],
@@ -1395,7 +1404,8 @@ const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_large
   most_dsnp_members:["dual_eligible_special_needs_plan_members"],
   fewest_wellness_visits_per_100:["wellness_visits_per_100_traditional_medicare_patients_2022","wellness_visits_per_100_traditional_medicare_patients_2024"],
   most_er_visits_per_1000:["er_visits_per_1000_traditional_medicare_patients_2024","percent_of_medicare_patients_in_medicare_advantage"],
-  most_urgent_care_per_100k:["urgent_care_centres","urgent_care_centres_per_100k_residents"]};
+  most_urgent_care_per_100k:["urgent_care_centres","urgent_care_centres_per_100k_residents"],
+  highest_share_of_visits_by_nurse_practitioners:["percent_primary_care_office_visits_by_nurse_practitioners_2024","nurse_practitioners_in_primary_care"]};
 function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
 const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
@@ -1403,7 +1413,8 @@ const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_a
   most_practices_absorbed:VIEWS.c_abs.sort, most_solo_doctors_joining_large_groups:VIEWS.c_grp.sort,
   most_medicare_patients_at_sites_no_longer_listed:VIEWS.c_closed.sort, highest_facility_billing_share:(a,b)=>(sg(b,'fac24')??-1)-(sg(a,'fac24')??-1),
   most_dsnp_members:VIEWS.c_dsnp.sort, fewest_wellness_visits_per_100:(a,b)=>(sg(a,'awv24')??1e9)-(sg(b,'awv24')??1e9),
-  most_er_visits_per_1000:(a,b)=>(sg(b,'er')??-1)-(sg(a,'er')??-1), most_urgent_care_per_100k:(a,b)=>(sg(b,'uc_per100k')??-1)-(sg(a,'uc_per100k')??-1)};
+  most_er_visits_per_1000:(a,b)=>(sg(b,'er')??-1)-(sg(a,'er')??-1), most_urgent_care_per_100k:(a,b)=>(sg(b,'uc_per100k')??-1)-(sg(a,'uc_per100k')??-1),
+  highest_share_of_visits_by_nurse_practitioners:(a,b)=>(sg(b,'np24')??-1)-(sg(a,'np24')??-1)};
 async function chatCountyRows(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
   if(inView) a=Object.assign({},a,{state:D.state});
@@ -2065,7 +2076,7 @@ function chatMdAbout(){
   const low=big.filter(c=>c.per10k!=null).sort((a,b)=>a.per10k-b.per10k).slice(0,2), below=C.filter(c=>c.residents>0&&c.per10k!=null&&c.per10k<2.9).length;
   const awv=big.filter(c=>sg(c,'awv24')!=null).sort((a,b)=>sg(a,'awv24')-sg(b,'awv24')).slice(0,2);
   const er=top(big,c=>sg(c,'er'),2), ab=top(C,c=>sg(c,'absorbed'),2), ins=D.insurers.slice().sort((a,b)=>b.exposed-a.exposed)[0];
-  const dsI=D.insurers.slice().sort((a,b)=>b.dsnp-a.dsnp)[0];
+  const dsI=D.insurers.slice().sort((a,b)=>b.dsnp-a.dsnp)[0], npTop=top(big,c=>sg(c,'np24'),2);
   [...wd,...cl,...low,...awv,...er,...ab].forEach(chatSeen); chatSeenState(D.state);
   const list=(arr,f)=>arr.map(c=>c.name+" ("+f(c)+")").join(", "), list2=(arr,f)=>arr.map(c=>c.name+": "+f(c)).join("; ");
   const sec=(t,hold,here,why)=>"**"+t+"**\n- **What I hold:** "+hold+"\n- **In "+nm+":** "+here+"\n- **Why it matters, and the opportunity:** "+why+"\n\n";
@@ -2076,11 +2087,12 @@ function chatMdAbout(){
       fmt(s.winddown)+" of "+fmt(s.vulnerable)+" solo doctors age 66+ are winding down, with "+fmt(s.medicare_at_risk)+" Medicare patients"+(wd.length?(wd[0].winding_down>1?", mainly in ":" in ")+list(wd,c=>c.winding_down):"")+
         (g.closed?". "+fmt(g.closed)+" primary-care sites are no longer listed, whose clinicians saw "+fmt(g.closed_pat)+" Medicare patients"+(cl.length?" ("+list2(cl,c=>fmt(sg(c,'closed_pat')))+")":""):"")+".",
       "these patients need a new primary-care home soon. A clinic that opens near them fills faster, and insurers want their members seen before check-ups and quality measures lapse.")+
-    sec("2. Places short of primary care",
-      "primary-care doctors per 10k residents (2.9 is the federal shortage line) and active doctors within 4 miles of each practice.",
+    sec("2. Places short of primary care, and who already delivers it",
+      "primary-care doctors per 10k residents (2.9 is the federal shortage line), active doctors within 4 miles of each practice, and the share of Medicare primary-care visits billed by nurse practitioners.",
       s.pcp_per_10k+" per 10k residents statewide; "+(below?below+(below===1?" county is":" counties are")+" below the shortage line":"no county is below the shortage line")+
-        (low.length?"; thinnest counties of 20,000+ residents: "+list(low,c=>c.per10k+" per 10k"):"")+". "+fmt(s.thin)+" of the solo doctors have fewer than 20 others within 4 miles.",
-      "patients there have fewer choices and longer waits. A clinic faces less competition, and insurers must show regulators their members can reach primary care, so a gap is a reason to contract.")+
+        (low.length?"; thinnest counties of 20,000+ residents: "+list(low,c=>c.per10k+" per 10k"):"")+". "+fmt(s.thin)+" of the solo doctors have fewer than 20 others within 4 miles."+
+        (g.np_share!=null?" NPs billed "+g.np_share+"% of Medicare primary-care office visits in 2024 (national: "+n.np_share+"%), with "+fmt(g.np_n)+" NPs in primary care"+(npTop.length?"; highest shares: "+list(npTop,c=>sg(c,'np24')+"%"):"")+".":""),
+      "patients there have fewer choices and longer waits. A clinic faces less competition, and insurers must show regulators their members can reach primary care, so a gap is a reason to contract. Where NPs already deliver a large share of visits, patients and insurers are used to NP-led care.")+
     sec("3. Care going unmet",
       "annual wellness visits billed by clinicians in the county per 100 Medicare patients living there, ER visits per 1,000 Medicare patients, and urgent-care centres (traditional Medicare).",
       (awv.length?"fewest wellness visits: "+list(awv,c=>sg(c,'awv24')+" per 100"):"")+(er.length?"; most ER visits: "+list(er,c=>fmt(sg(c,'er'))+" per 1,000"):"")+"; "+fmt(g.uc||0)+" urgent-care centres.",
