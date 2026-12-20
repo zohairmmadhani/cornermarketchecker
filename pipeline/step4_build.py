@@ -61,7 +61,7 @@ def supply_and_pop():
                     .join(xwalk, on="zcta", how="left")
                     .filter(pl.col("population") > 0))
     by_zip = pl.read_parquet(os.path.join(C.PROC_DIR, "active_by_zip.parquet"))
-    supply_pts = (by_zip.join(cents, left_on="zip5", right_on="zcta", how="inner")
+    supply_pts = (by_zip.join(reference.zip_points(), left_on="zip5", right_on="zcta", how="inner")
                         .join(xwalk, left_on="zip5", right_on="zcta", how="left"))
     return supply_pts, pop_pts
 
@@ -367,6 +367,15 @@ def main() -> None:
     cp_all = reference.ct_regionize(pl.read_parquet(os.path.join(C.PROC_DIR, "county_payers.parquet")), "county_fips", "members")
     county_ma_tot = cp_all.group_by("county_fips").agg(pl.col("members").sum().alias("ma_total"))
     county_supply = all_county_supply()
+    # Every county's five largest Medicare Advantage insurers: [name, members, share of county MA %].
+    ci = (cp_all.filter(pl.col("members") > 0).join(county_ma_tot, on="county_fips")
+          .with_columns((pl.col("members") / pl.col("ma_total") * 100).round(1).alias("share"))
+          .sort(["county_fips", "members"], descending=[False, True]))
+    county_ins, county_ins_tot = {}, dict(county_ma_tot.iter_rows())
+    for r in ci.iter_rows(named=True):
+        lst = county_ins.setdefault(r["county_fips"], [])
+        if len(lst) < 5:
+            lst.append([r["payer"], int(r["members"]), r["share"]])
     us_counties = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
     counties_by_state: dict[str, list] = {}
     for f in us_counties["features"]:
@@ -377,6 +386,8 @@ def main() -> None:
         p["population"] = cs.get("pop", 0)
         p["vulnerable"] = 0   # filled per-state below
         p["winddown"] = 0
+        p["ma_members"] = int(county_ins_tot.get(p.get("GEOID"), 0))
+        p["ins"] = county_ins.get(p.get("GEOID"), [])
         counties_by_state.setdefault(p["st"], []).append(f)
 
     sig = json.load(open(os.path.join(C.PROC_DIR, "signals.json")))
@@ -488,6 +499,9 @@ def main() -> None:
                 "dsnp": sum(sig_c.get(cf, {}).get("dsnp", 0) for cf in st_fips),
                 "uc": sum(sig_c.get(cf, {}).get("uc", 0) for cf in st_fips),
                 "fac_switch": sum(sig_c.get(cf, {}).get("fac_switch", 0) for cf in st_fips),
+                "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
+                "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
+                                   / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
             },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
@@ -514,6 +528,9 @@ def main() -> None:
         "active_pcps_total": int(active_state["active_pcps"].sum()),
         "medicare_at_risk_total": int(pins.filter(pl.col("is_winddown"))["benes_latest"].fill_null(0).sum()),
         "fpa_vulnerable": int(sum(s["vulnerable"] for s in states_out.values() if s["fpa"])),
+        "np_share": round(100 * sum(v.get("npv24", 0) for v in sig_c.values())
+                          / max(1, sum(v.get("pcv24", 0) for v in sig_c.values())), 1),
+        "np_primary_care": sum(v.get("np_n", 0) for v in sig_c.values()),
     }
     sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment",
                                      "dac_archive", "partb_service", "geo_variation", "nppes")
@@ -523,6 +540,8 @@ def main() -> None:
          "modified": f"{C.ACS_YEAR}", "url": C.ACS_POP_URL, "landing": C.ACS_LANDING},
         {"name": "U.S. Census ZCTA↔County Relationship File (2020)",
          "modified": "2020", "url": C.ZCTA_COUNTY_XWALK_URL, "landing": C.ACS_LANDING},
+        {"name": "GeoNames US postal codes (CC BY 4.0) — county for hospital and PO-box ZIP codes with no Census ZIP area",
+         "modified": "current", "url": C.GEONAMES_ZIP_URL, "landing": "https://www.geonames.org/"},
         {"name": "U.S. Census ZCTA↔County Relationship File (2010) — residents in each piece of a ZIP area",
          "modified": "2010", "url": C.ZCTA_COUNTY_REL10_URL, "landing": C.ACS_LANDING},
     ]
@@ -557,6 +576,10 @@ def main() -> None:
                       "ZIP, and whose clinicians did not move together to one organisation; patients = Medicare "
                       "patients its primary-care clinicians saw in 2024",
             "dsnp": "members of dual-eligible special-needs plans (Medicare + Medicaid), CMS CPSC enrollment",
+            "np_share": "share of Medicare primary-care office visits (99202-99215) billed by nurse practitioners, "
+                        "against family, internal, general and geriatric physicians, NPs and physician assistants, "
+                        "counted where the clinician practises (2022 and 2024, Part B by provider and service); "
+                        "NPs and PAs in primary care are those who billed 50+ such visits in 2024",
             "awv": "annual wellness visits (G0402, G0438, G0439) billed by clinicians practising in the county, "
                    "per 100 traditional-Medicare patients living there",
             "er": "emergency-department visits per 1,000 traditional-Medicare patients (all, not only avoidable), "

@@ -114,7 +114,7 @@ def zcta_county_shares() -> pl.DataFrame:
     """
     cache = os.path.join(C.RAW_DIR, "zcta_county_shares.parquet")
     if os.path.exists(cache):
-        return pl.read_parquet(cache)
+        return _with_zip_fallback(pl.read_parquet(cache))
     print("[ref] downloading ZCTA<->county relationship files ...")
     r = requests.get(C.ZCTA_COUNTY_XWALK_URL, timeout=300)
     r.raise_for_status()
@@ -160,7 +160,53 @@ def zcta_county_shares() -> pl.DataFrame:
     ).select("zcta", "county_fips", "county_name", "state", "share")
     df.write_parquet(cache)
     print(f"[ref] ZIP-area/county pieces: {df.height:,} for {df['zcta'].n_unique():,} ZIP areas")
-    return df
+    return _with_zip_fallback(df)
+
+
+def zip_points() -> pl.DataFrame:
+    """ZIP code -> lat/lon: Census ZIP-area centroids, plus GeoNames points for ZIPs with no ZIP area."""
+    cents = zcta_centroids().select("zcta", "lat", "lon")
+    zcta_county_shares()  # makes sure the GeoNames file is cached
+    g = (pl.read_parquet(os.path.join(C.RAW_DIR, "geonames_zip_county.parquet"))
+         .select("zcta", "lat", "lon").filter(pl.col("lat").is_not_null())
+         .filter(~pl.col("zcta").is_in(cents["zcta"].unique().implode())))
+    return pl.concat([cents, g.select(cents.columns).cast(cents.schema)])
+
+
+def _with_zip_fallback(df: pl.DataFrame) -> pl.DataFrame:
+    """
+    Add ZIP codes that have no Census ZIP area (hospital, university and PO-box
+    ZIPs), placed whole in the county GeoNames gives. Without this, doctors at
+    e.g. Cleveland Clinic (44195) or Scott & White in Temple (76508) were dropped.
+    """
+    cache = os.path.join(C.RAW_DIR, "geonames_zip_county.parquet")
+    if not os.path.exists(cache):
+        r = requests.get(C.GEONAMES_ZIP_URL, timeout=300)
+        r.raise_for_status()
+        z = zipfile.ZipFile(io.BytesIO(r.content))
+        g = pl.read_csv(io.BytesIO(z.read("US.txt")), separator="\t", has_header=False,
+                        infer_schema_length=0, quote_char=None)
+        g = g.select(pl.col("column_1").str.zfill(5).alias("zcta"), pl.col("column_4").alias("st"),
+                     pl.col("column_6").alias("cty"),
+                     pl.col("column_9").cast(pl.Float64, strict=False).alias("lat"),
+                     pl.col("column_10").cast(pl.Float64, strict=False).alias("lon"))
+        abbr_fips = {v: k for k, v in C.STATE_FIPS.items()}
+        g = g.with_columns(pl.col("st").replace_strict(abbr_fips, default=None).alias("sf")).filter(
+            pl.col("sf").is_not_null() & pl.col("cty").is_not_null() & (pl.col("cty").str.len_chars() == 3))
+        g = g.with_columns((pl.col("sf") + pl.col("cty")).alias("county_fips")).select("zcta", "county_fips", "lat", "lon")
+        g.write_parquet(cache)
+    g = pl.read_parquet(cache).select("zcta", "county_fips")
+    # Connecticut: old county code -> the planning region holding most of its residents.
+    ctm = {r[0]: r[1] for r in ct_county_to_region().sort("share", descending=True)
+           .group_by("old", maintain_order=True).first().select("old", "region").iter_rows()}
+    g = g.with_columns(pl.col("county_fips").replace(ctm).replace(C.COUNTY_FIPS_RENAMED))
+    g = g.filter(~pl.col("zcta").is_in(df["zcta"].unique().implode()))
+    names = county_names()
+    g = g.with_columns(
+        pl.col("county_fips").replace_strict(names, default=None).alias("county_name"),
+        pl.col("county_fips").str.slice(0, 2).replace_strict(C.STATE_FIPS, default=None).alias("state"),
+        pl.lit(1.0).alias("share")).filter(pl.col("county_name").is_not_null())
+    return pl.concat([df, g.select(df.columns)])
 
 
 def ct_county_to_region() -> pl.DataFrame:

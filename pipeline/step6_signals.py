@@ -62,6 +62,10 @@ HOSP_WORDS = re.compile(
 # rehab and therapy billers), and sites that are not one physical clinic.
 NOT_HOSP = re.compile(r"MANAGEMENT|REHAB|THERAPY|PHYSIOTHERAPY")
 NOT_SITE = re.compile(r"TELEHEALTH|TELEMED|VIRTUAL|TELE-HEALTH|ONLINE")
+# Groups whose internists work in hospitals, nursing homes or ERs, not neighbourhood primary care.
+NOT_CLINIC = re.compile(r"HOSPITALIST|HOSPITAL MEDICINE|INPATIENT|POST.?ACUTE|SKILLED NURSING|EMERGENCY|"
+                        r"PLUSHCARE|THEORIA|COGENT|SOUND PHYSICIANS|EAGLE HOSPITAL|TEAMHEALTH|"
+                        r"TELEHEALTH|TELEMED|VIRTUAL|TELE-HEALTH|ONLINE")
 LARGE_GROUP = 25
 MIN_PC_SHARE = 0.25     # a "group" a doctor joined must be at least a quarter primary care
 
@@ -149,6 +153,8 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
             (pl.col("moved") >= 3) & (pl.col("moved") >= 0.5 * pl.col("n")) & (pl.col("pc_moved") >= 2))
         for r in g.iter_rows(named=True):
             buyer = now_names.get(r["new_org"], "")
+            if NOT_CLINIC.search((r["name"] or "").upper()) or NOT_CLINIC.search((buyer or "").upper()):
+                continue
             if is_rename(r["name"], buyer, int(r["moved"]), int(size_then.get(r["new_org"], 0))):
                 renames[r["org"]] = {"from": snap, "name": (r["name"] or "").strip(), "now": (buyer or "").strip(),
                                      "moved": int(r["moved"]), "state": r["state"], "county": mc.get(r["zip5"])}
@@ -208,7 +214,7 @@ def closures(old: dict, now: pl.DataFrame, absorbed_orgs: set, mc: dict, benes: 
                        & (pl.col("npis").list.len() <= 50))
     out = []
     for r in locs.iter_rows(named=True):
-        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs or NOT_SITE.search((r["name"] or "").upper()):
+        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs or NOT_CLINIC.search((r["name"] or "").upper()):
             continue
         npis = r["npis"]
         same_zip = sum(1 for x in npis if (x, r["zip5"]) in now_npi_zip)
@@ -265,6 +271,42 @@ def billing(shares: pl.DataFrame):
         if a["em"].get(npi, 0) >= 100 and b["em"].get(npi, 0) >= 100 and f22 < 0.5 <= f24:
             switch.append(npi)
     return res, per_npi, switch
+
+
+# ------------------------------------------- 2b. who delivers primary care
+NP_PT, PA_PT = "Nurse Practitioner", "Physician Assistant"
+MD_PT = {"Family Practice", "Internal Medicine", "General Practice", "Geriatric Medicine"}
+
+
+def np_role(shares: pl.DataFrame) -> dict:
+    """
+    By county: the share of Medicare primary-care office visits (99202-99215)
+    billed by nurse practitioners in 2022 and 2024, and how many NPs and
+    physician assistants billed 50+ such visits in 2024 from a practice there.
+    Office visits are counted where the clinician practises.
+    """
+    sh = shares.rename({"zcta": "zip5"}).select("zip5", "county_fips", "share")
+    out = {}
+    for yr in ("2022", "2024"):
+        s = pl.read_parquet(os.path.join(EXT, f"svc_small_{yr}.parquet")).filter(
+            pl.col("code").is_in(EM_CODES) & pl.col("ptype").is_in(MD_PT | {NP_PT, PA_PT}))
+        per = s.group_by(["npi", "ptype", "zip5"]).agg(pl.col("srvcs").sum().alias("v"))
+        cty = (per.join(sh, on="zip5", how="inner")
+               .with_columns((pl.col("v") * pl.col("share")).alias("w"),
+                             ((pl.col("v") >= 50).cast(pl.Float64) * pl.col("share")).alias("n"))
+               .group_by("county_fips").agg(
+                   pl.col("w").sum().alias("all"),
+                   pl.col("w").filter(pl.col("ptype") == NP_PT).sum().alias("np"),
+                   pl.col("n").filter(pl.col("ptype") == NP_PT).sum().alias("np_n"),
+                   pl.col("n").filter(pl.col("ptype") == PA_PT).sum().alias("pa_n")))
+        for r in cty.iter_rows(named=True):
+            k = out.setdefault(r["county_fips"], {})
+            if r["all"] >= 500:
+                k["np" + yr[2:]] = round(r["np"] / r["all"] * 100, 1)
+            if yr == "2024":
+                k["np_n"] = int(round(r["np_n"] or 0)); k["pa_n"] = int(round(r["pa_n"] or 0))
+                k["npv24"] = int(round(r["np"] or 0)); k["pcv24"] = int(round(r["all"] or 0))
+    return out
 
 
 # ---------------------------------------------------------------- 3. D-SNP
@@ -396,6 +438,8 @@ def main() -> None:
                 a = bill[yr]["awv"].get(c)
                 if a is not None:
                     k[key] = round(a / ffs * 100, 1)
+    for c, v in np_role(shares).items():
+        cget(c).update(v)
     for c, n in ds_cty.items():
         cget(c)["dsnp"] = n
     for c, n in uc.items():
