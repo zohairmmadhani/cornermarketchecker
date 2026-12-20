@@ -66,6 +66,31 @@ LARGE_GROUP = 25
 MIN_PC_SHARE = 0.25     # a "group" a doctor joined must be at least a quarter primary care
 
 
+# Words too common in practice names to show two names belong to the same organisation.
+GENERIC = set("""HEALTH HEALTHCARE SYSTEM SYSTEMS MEDICAL MEDICINE GROUP GROUPS INC LLC PC PA PLLC LLP LP LTD CORP
+CORPORATION COMPANY CO CENTER CENTERS CENTRE PHYSICIAN PHYSICIANS CLINIC CLINICS CARE PRIMARY ASSOCIATES FAMILY
+PRACTICE PRACTICES OF THE AND AT IN FOR SERVICES SERVICE PARTNERS NETWORK MANAGEMENT SPECIALISTS SPECIALTY
+INTERNAL HOSPITAL HOSPITALS MEMORIAL REGIONAL COMMUNITY GENERAL PROFESSIONAL PROFESSIONALS PROVIDERS
+SENIOR SENIORS WELLNESS NORTH SOUTH EAST WEST CENTRAL NEW ST SAINT UNIVERSITY AMERICA AMERICAN NATIONAL
+FOUNDATION ALLIANCE ADULT ADULTS CONSULTANTS SOLUTIONS OUTPATIENT AMBULATORY EMERGENCY DEPARTMENT ROOM
+THERAPY PHYSICAL ORTHOPAEDIC ORTHOPEDIC""".split())
+GENERIC |= {s.upper() for s in C.STATE_NAMES.values()} | {w for s in C.STATE_NAMES.values() for w in s.upper().split()}
+
+
+def _first_word(s: str):
+    """The first distinctive word of a name (the brand), or None."""
+    return next((w for w in re.findall(r"[A-Z]{3,}", (s or "").upper()) if w not in GENERIC), None)
+
+
+def is_rename(old: str, new: str, moved: int, new_before: int) -> bool:
+    """Same organisation under a new name: the new organisation is mostly the old practice's own
+    clinicians, both names start with the same distinctive word (the brand), and no hospital or health-system word was added."""
+    fo, fn = _first_word(old), _first_word(new)
+    if new_before > moved or not fo or fo != fn:
+        return False
+    return not (hosp_name(new) and not hosp_name(old))
+
+
 def hosp_name(s: str) -> bool:
     s = (s or "").upper()
     return bool(HOSP_WORDS.search(s)) and not NOT_HOSP.search(s)
@@ -101,9 +126,10 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
                      .iter_rows())
     now_size = dict(now.filter(pl.col("org") != "").group_by("org")
                     .agg(pl.col("npi").n_unique()).iter_rows())
-    events = {}
+    events, renames = {}, {}
     for snap in ("2024-12", "2025-12"):    # later snapshot overwrites: newest event wins
         d = old[snap].filter(pl.col("org") != "")
+        size_then = dict(d.group_by("org").agg(pl.col("npi").n_unique()).iter_rows())
         g = d.group_by("org").agg(
             pl.col("fac").first().alias("name"),
             pl.col("npi").n_unique().alias("n"),
@@ -122,6 +148,12 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
             (pl.col("moved") >= 3) & (pl.col("moved") >= 0.5 * pl.col("n")) & (pl.col("pc_moved") >= 2))
         for r in g.iter_rows(named=True):
             buyer = now_names.get(r["new_org"], "")
+            if is_rename(r["name"], buyer, int(r["moved"]), int(size_then.get(r["new_org"], 0))):
+                renames[r["org"]] = {"from": snap, "name": (r["name"] or "").strip(), "now": (buyer or "").strip(),
+                                     "moved": int(r["moved"]), "state": r["state"], "county": mc.get(r["zip5"])}
+                events.pop(r["org"], None)
+                continue
+            renames.pop(r["org"], None)
             events[r["org"]] = {
                 "from": snap, "name": (r["name"] or "").strip(), "buyer": (buyer or "").strip(),
                 "buyer_size": int(now_size.get(r["new_org"], 0)),
@@ -129,7 +161,7 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
                 "sites": int(r["sites"]), "state": r["state"], "county": mc.get(r["zip5"]),
                 "hospital_name": hosp_name(buyer),
             }
-    return list(events.values())
+    return list(events.values()), list(renames.values())
 
 
 def solo_to_group(old: dict, now: pl.DataFrame, mc: dict):
@@ -297,12 +329,13 @@ def main() -> None:
     benes = {r[0]: (_num(r[1]) or 0) for r in pb.select("Rndrng_NPI", "Tot_Benes").iter_rows()}
     dual = {r[0]: (_num(r[2]), _num(r[1])) for r in pb.iter_rows()}
 
-    ab = absorptions(old, now, mc)
+    ab, rn = absorptions(old, now, mc)
+    print(f"[step6] renamed or re-registered (left out): {len(rn):,}")
     print(f"[step6] absorbed practices: {len(ab):,}; with hospital-type buyer name: "
           f"{sum(1 for x in ab if x['hospital_name']):,}")
     s2g = solo_to_group(old, now, mc)
     print(f"[step6] solo/small primary-care physicians now in a group of {LARGE_GROUP}+: {len(s2g):,}")
-    absorbed_names = {(x["name"], x["state"]) for x in ab}
+    absorbed_names = {(x["name"], x["state"]) for x in ab + rn}
     d25 = old["2025-12"].filter(pl.col("org") != "").select("org", "fac", "state").unique("org")
     absorbed_orgs = {r[0] for r in d25.iter_rows() if ((r[1] or "").strip(), r[2]) in absorbed_names}
     cl = closures(old, now, absorbed_orgs, mc, benes)
@@ -381,7 +414,7 @@ def main() -> None:
         "now": C.read_vintage().get("care_compare", {}).get("modified"),
         "snapshots": SNAP_OLD,
         "counties": counties,
-        "absorptions": ab, "closures": cl, "to_group": s2g,
+        "absorptions": ab, "renames": rn, "closures": cl, "to_group": s2g,
         "dsnp_by_county_payer": ds_cp,
         "doctors": doctors,
         "facility_switch_total": len(switch),

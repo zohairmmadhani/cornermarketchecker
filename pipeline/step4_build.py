@@ -544,7 +544,9 @@ def main() -> None:
             "absorbed": "a practice (3+ clinicians, 2+ in primary care) listed in the Dec 2024 or Nov 2025 doctor "
                         "directory and not listed now, with at least half its clinicians now listed under one "
                         "other organisation; 'hospital or health-system name' is matched on the new "
-                        "organisation's name only",
+                        "organisation's name only. Renames are left out: when the new organisation is no bigger than the "
+                        "group that moved and shares the old name's first distinctive word (Lee Memorial to Lee Health), "
+                        "it is treated as the same practice re-registered",
             "to_group": "primary-care MD/DOs in a practice of 1-2 clinicians in Dec 2024 who are now listed only in groups of 25+ "
                         "(at least a quarter primary care, not rehab or therapy billers)",
             "facility_billing": "share of primary-care office visits (99202-99215) billed with the facility "
