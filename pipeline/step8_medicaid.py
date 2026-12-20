@@ -56,11 +56,26 @@ def _norm(s: str) -> str:
 ALIASES = {"DADE": "MIAMI DADE", "S CRUZ": "SANTA CRUZ", "LAPAZ": "LA PAZ", "HARTNETT": "HARNETT",
            "DESOTO": "DE SOTO", "DE SOTO": "DESOTO"}
 NYC = ["36005", "36047", "36061", "36081", "36085"]
+# Florida's 11 Statewide Medicaid Managed Care regions (AHCA), by county name.
+FL_REGIONS = {
+    "01": "Escambia, Okaloosa, Santa Rosa, Walton",
+    "02": "Bay, Calhoun, Franklin, Gadsden, Gulf, Holmes, Jackson, Jefferson, Leon, Liberty, Madison, Taylor, Wakulla, Washington",
+    "03": "Alachua, Bradford, Citrus, Columbia, Dixie, Gilchrist, Hamilton, Hernando, Lafayette, Lake, Levy, Marion, Putnam, "
+          "Sumter, Suwannee, Union",
+    "04": "Baker, Clay, Duval, Flagler, Nassau, St. Johns, Volusia",
+    "05": "Pasco, Pinellas",
+    "06": "Hardee, Highlands, Hillsborough, Manatee, Polk",
+    "07": "Brevard, Orange, Osceola, Seminole",
+    "08": "Charlotte, Collier, DeSoto, Glades, Hendry, Lee, Sarasota",
+    "09": "Indian River, Martin, Okeechobee, Palm Beach, St. Lucie",
+    "10": "Broward",
+    "11": "Miami-Dade, Monroe",
+}
 
 SENIOR = re.compile(r"MLTSS|SENIOR|ELDER|LONG TERM|LONG-TERM|\bSSI\b|STAR\+PLUS|STAR PLUS|DUAL|FIDE|\bSNP\b|MYCARE|"
                     r"MEDICARE|\bABD\b|\bAGED\b|LTSS|NURSING|INTEGRATED CARE", re.I)
 SPECIAL = re.compile(r"BEHAVIORAL|\bBH\b|MENTAL|\bSMI\b|RBHA|I/DD|DEVELOPMENTAL|STAR KIDS|STAR HEALTH|FOSTER|"
-                     r"CHILDREN'S MEDICAL|HIV|SPECIAL NEEDS CHILD|SUBSTANCE|HEALTH AND RECOVERY|TAILORED", re.I)
+                     r"CHILDREN'S MEDICAL|HIV|SPECIAL NEEDS CHILD|SUBSTANCE|HEALTH AND RECOVERY|TAILORED|SPECIALTY|CLEAR HEALTH ALLIANCE", re.I)
 
 
 def group(program: str, plan: str) -> str:
@@ -77,10 +92,15 @@ def counties_for(area: str, st: str, by_name: dict) -> tuple:
     a = area or ""
     if re.search(r"statewide|all counties", a, re.I):
         return "all", None
-    # Florida writes its 11 Medicaid regions as codes; all 11 means statewide.
+    # Florida writes its 11 Medicaid regions as codes; all 11 means statewide, otherwise expand the regions.
     m = re.search(r"Region Codes?:\s*([\d,\s]+)", a, re.I)
-    if m and len({c for c in re.findall(r"\d+", m.group(1))}) >= 11:
-        return "all", None
+    if m:
+        codes = {c.zfill(2) for c in re.findall(r"\d+", m.group(1))}
+        if len(codes) >= 11:
+            return "all", None
+        if st == "FL":
+            names = ", ".join(FL_REGIONS[c] for c in sorted(codes) if c in FL_REGIONS)
+            return "counties", sorted({by_name[_norm(n)] for n in names.split(", ") if _norm(n) in by_name})
     out = []
     if st == "NY" and re.search(r"new york city|\bNYC\b|five boroughs", a, re.I):
         out += NYC
@@ -145,6 +165,15 @@ def main() -> None:
                                         "program": prog, "members": enrol,
                                         "group": group(prog, r["Plan Name"]),
                                         "area": area[:160], "area_kind": kind}, cty))
+    # Texas: a plan for a Medicaid Rural Service Area (MRSA) serves rural counties outside the service delivery areas.
+    # The file names only the MRSA region, so tie it to counties not named in any SDA, marked as "possibly".
+    tx = tmp.get("TX", [])
+    sda_cty = {f for p, c in tx if c and "SDA" in p["area"] for f in c}
+    rural = [f for f in names if f[:2] == code_to_f2["TX"] and f not in sda_cty]
+    for p, c in tx:
+        if "MRSA" in p["area"]:
+            p["area_kind"] = "counties_partly_named" if c else "rural_service_area"
+            tmp["TX"][tmp["TX"].index((p, c))] = (p, sorted(set((c or []) + rural)))
     county_plans = {}
     for st, lst in tmp.items():
         lst.sort(key=lambda x: -x[0]["members"])

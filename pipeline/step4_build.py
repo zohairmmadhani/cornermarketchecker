@@ -447,7 +447,11 @@ def main() -> None:
         return {"cov_emp": r(tot("u65_emp"), u), "cov_mcd": r(tot("u65_mcd"), u), "cov_none": r(tot("u65_none"), u),
                 "jobs": j, "job_growth": r(jg - j19, j19), "est100": tot("est100"), "est500": tot("est500"),
                 "jobs_per_worker": round(j / tot("workers"), 2) if tot("workers") else None,
-                "hp_n": tot("hp_n"), "hp_lives": tot("hp_lives"), "ws": tot("ws"), "occ": tot("occ")}
+                "hp_n": tot("hp_n"), "hp_lives": tot("hp_lives"), "ws": tot("ws"), "occ": tot("occ"),
+                "lep": (round(sum((emp_c.get(cf, {}).get("lep") or 0) * (emp_c.get(cf, {}).get("u65") or 0) for cf in fips_list) / u, 1)
+                        if u else None),
+                "income": (round(sum((emp_c.get(cf, {}).get("income") or 0) * (emp_c.get(cf, {}).get("u65") or 0) for cf in fips_list
+                                     if emp_c.get(cf, {}).get("income")) / u) if u else None)}
 
     vint = C.read_vintage()
     states_out = {}

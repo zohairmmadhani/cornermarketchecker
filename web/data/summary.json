@@ -131,7 +131,9 @@
    "hp_n": 62048,
    "hp_lives": 83789716,
    "ws": 1822,
-   "occ": 2470
+   "occ": 2470,
+   "lep": 5.0,
+   "income": 81967
   }
  },
  "states": {
@@ -185,7 +187,9 @@
      "hp_n": 107,
      "hp_lives": 89454,
      "ws": 5,
-     "occ": 13
+     "occ": 13,
+     "lep": 2.2,
+     "income": 89693
     }
    },
    "shortage_counties": 0
@@ -240,7 +244,9 @@
      "hp_n": 655,
      "hp_lives": 505377,
      "ws": 48,
-     "occ": 29
+     "occ": 29,
+     "lep": 1.3,
+     "income": 63588
     }
    },
    "shortage_counties": 3
@@ -295,7 +301,9 @@
      "hp_n": 389,
      "hp_lives": 2046132,
      "ws": 21,
-     "occ": 6
+     "occ": 6,
+     "lep": 1.6,
+     "income": 60397
     }
    },
    "shortage_counties": 2
@@ -350,7 +358,9 @@
      "hp_n": 1068,
      "hp_lives": 1198194,
      "ws": 32,
-     "occ": 86
+     "occ": 86,
+     "lep": 3.5,
+     "income": 78491
     }
    },
    "shortage_counties": 0
@@ -405,7 +415,9 @@
      "hp_n": 7102,
      "hp_lives": 8032932,
      "ws": 92,
-     "occ": 403
+     "occ": 403,
+     "lep": 8.4,
+     "income": 99161
     }
    },
    "shortage_counties": 2
@@ -460,7 +472,9 @@
      "hp_n": 1084,
      "hp_lives": 909998,
      "ws": 62,
-     "occ": 88
+     "occ": 88,
+     "lep": 2.4,
+     "income": 94975
     }
    },
    "shortage_counties": 1
@@ -515,7 +529,9 @@
      "hp_n": 752,
      "hp_lives": 1157044,
      "ws": 8,
-     "occ": 31
+     "occ": 31,
+     "lep": 5.2,
+     "income": 95230
     }
    },
    "shortage_counties": 0
@@ -570,7 +586,9 @@
      "hp_n": 430,
      "hp_lives": 6268587,
      "ws": 0,
-     "occ": 1
+     "occ": 1,
+     "lep": 3.0,
+     "income": 106287
     }
    },
    "shortage_counties": 0
@@ -625,7 +643,9 @@
      "hp_n": 198,
      "hp_lives": 192934,
      "ws": 6,
-     "occ": 13
+     "occ": 13,
+     "lep": 2.6,
+     "income": 84150
     }
    },
    "shortage_counties": 0
@@ -680,7 +700,9 @@
      "hp_n": 3163,
      "hp_lives": 3892425,
      "ws": 101,
-     "occ": 157
+     "occ": 157,
+     "lep": 7.4,
+     "income": 72411
     }
    },
    "shortage_counties": 3
@@ -735,7 +757,9 @@
      "hp_n": 1940,
      "hp_lives": 2787646,
      "ws": 99,
-     "occ": 89
+     "occ": 89,
+     "lep": 2.9,
+     "income": 77445
     }
    },
    "shortage_counties": 4
@@ -790,7 +814,9 @@
      "hp_n": 213,
      "hp_lives": 185438,
      "ws": 0,
-     "occ": 8
+     "occ": 8,
+     "lep": 5.3,
+     "income": 98811
     }
    },
    "shortage_counties": 0
@@ -845,7 +871,9 @@
      "hp_n": 652,
      "hp_lives": 489832,
      "ws": 9,
-     "occ": 15
+     "occ": 15,
+     "lep": 2.0,
+     "income": 74329
     }
    },
    "shortage_counties": 0
@@ -900,7 +928,9 @@
      "hp_n": 283,
      "hp_lives": 339417,
      "ws": 3,
-     "occ": 4
+     "occ": 4,
+     "lep": 1.8,
+     "income": 75088
     }
    },
    "shortage_counties": 0
@@ -955,7 +985,9 @@
      "hp_n": 2942,
      "hp_lives": 4301539,
      "ws": 64,
-     "occ": 92
+     "occ": 92,
+     "lep": 4.4,
+     "income": 84168
     }
    },
    "shortage_counties": 2
@@ -1010,7 +1042,9 @@
      "hp_n": 1243,
      "hp_lives": 1018224,
      "ws": 133,
-     "occ": 84
+     "occ": 84,
+     "lep": 1.9,
+     "income": 71721
     }
    },
    "shortage_counties": 2
@@ -1065,7 +1099,9 @@
      "hp_n": 605,
      "hp_lives": 410141,
      "ws": 17,
-     "occ": 21
+     "occ": 21,
+     "lep": 2.6,
+     "income": 75234
     }
    },
    "shortage_counties": 0
@@ -1120,7 +1156,9 @@
      "hp_n": 740,
      "hp_lives": 715150,
      "ws": 46,
-     "occ": 43
+     "occ": 43,
+     "lep": 1.6,
+     "income": 63911
     }
    },
    "shortage_counties": 2
@@ -1175,7 +1213,9 @@
      "hp_n": 682,
      "hp_lives": 478496,
      "ws": 13,
-     "occ": 30
+     "occ": 30,
+     "lep": 1.9,
+     "income": 61350
     }
    },
    "shortage_counties": 3
@@ -1230,7 +1270,9 @@
      "hp_n": 1921,
      "hp_lives": 2180950,
      "ws": 12,
-     "occ": 19
+     "occ": 19,
+     "lep": 6.1,
+     "income": 103718
     }
    },
    "shortage_counties": 0
@@ -1285,7 +1327,9 @@
      "hp_n": 1145,
      "hp_lives": 1343711,
      "ws": 26,
-     "occ": 45
+     "occ": 45,
+     "lep": 3.6,
+     "income": 105199
     }
    },
    "shortage_counties": 0
@@ -1340,7 +1384,9 @@
      "hp_n": 249,
      "hp_lives": 201913,
      "ws": 5,
-     "occ": 23
+     "occ": 23,
+     "lep": 0.9,
+     "income": 73601
     }
    },
    "shortage_counties": 0
@@ -1395,7 +1441,9 @@
      "hp_n": 2173,
      "hp_lives": 2333130,
      "ws": 36,
-     "occ": 71
+     "occ": 71,
+     "lep": 1.8,
+     "income": 72466
     }
    },
    "shortage_counties": 1
@@ -1450,7 +1498,9 @@
      "hp_n": 1345,
      "hp_lives": 2915886,
      "ws": 15,
-     "occ": 21
+     "occ": 21,
+     "lep": 2.2,
+     "income": 90011
     }
    },
    "shortage_counties": 0
@@ -1505,7 +1555,9 @@
      "hp_n": 1124,
      "hp_lives": 1573783,
      "ws": 41,
-     "occ": 67
+     "occ": 67,
+     "lep": 1.1,
+     "income": 70745
     }
    },
    "shortage_counties": 0
@@ -1560,7 +1612,9 @@
      "hp_n": 280,
      "hp_lives": 144177,
      "ws": 17,
-     "occ": 1
+     "occ": 1,
+     "lep": 0.8,
+     "income": 56335
     }
    },
    "shortage_counties": 2
@@ -1615,7 +1669,9 @@
      "hp_n": 172,
      "hp_lives": 87987,
      "ws": 6,
-     "occ": 3
+     "occ": 3,
+     "lep": 0.4,
+     "income": 69878
     }
    },
    "shortage_counties": 0
@@ -1670,7 +1726,9 @@
      "hp_n": 1729,
      "hp_lives": 2299740,
      "ws": 128,
-     "occ": 48
+     "occ": 48,
+     "lep": 2.3,
+     "income": 72485
     }
    },
    "shortage_counties": 5
@@ -1725,7 +1783,9 @@
      "hp_n": 182,
      "hp_lives": 156164,
      "ws": 0,
-     "occ": 1
+     "occ": 1,
+     "lep": 1.5,
+     "income": 76327
     }
    },
    "shortage_counties": 0
@@ -1780,7 +1840,9 @@
      "hp_n": 431,
      "hp_lives": 346576,
      "ws": 7,
-     "occ": 7
+     "occ": 7,
+     "lep": 2.6,
+     "income": 76378
     }
    },
    "shortage_counties": 0
@@ -1835,7 +1897,9 @@
      "hp_n": 286,
      "hp_lives": 185558,
      "ws": 8,
-     "occ": 12
+     "occ": 12,
+     "lep": 1.2,
+     "income": 96666
     }
    },
    "shortage_counties": 0
@@ -1890,7 +1954,9 @@
      "hp_n": 1616,
      "hp_lives": 2503520,
      "ws": 53,
-     "occ": 69
+     "occ": 69,
+     "lep": 7.2,
+     "income": 102130
     }
    },
    "shortage_counties": 0
@@ -1945,7 +2011,9 @@
      "hp_n": 190,
      "hp_lives": 124604,
      "ws": 3,
-     "occ": 18
+     "occ": 18,
+     "lep": 5.5,
+     "income": 63009
     }
    },
    "shortage_counties": 1
@@ -2000,7 +2068,9 @@
      "hp_n": 403,
      "hp_lives": 355505,
      "ws": 50,
-     "occ": 29
+     "occ": 29,
+     "lep": 5.3,
+     "income": 75760
     }
    },
    "shortage_counties": 1
@@ -2055,7 +2125,9 @@
      "hp_n": 3670,
      "hp_lives": 4953040,
      "ws": 48,
-     "occ": 19
+     "occ": 19,
+     "lep": 7.9,
+     "income": 89699
     }
    },
    "shortage_counties": 0
@@ -2110,7 +2182,9 @@
      "hp_n": 2547,
      "hp_lives": 3231844,
      "ws": 95,
-     "occ": 65
+     "occ": 65,
+     "lep": 1.5,
+     "income": 71235
     }
    },
    "shortage_counties": 3
@@ -2165,7 +2239,9 @@
      "hp_n": 637,
      "hp_lives": 436861,
      "ws": 44,
-     "occ": 28
+     "occ": 28,
+     "lep": 2.1,
+     "income": 64578
     }
    },
    "shortage_counties": 3
@@ -2220,7 +2296,9 @@
      "hp_n": 847,
      "hp_lives": 648994,
      "ws": 17,
-     "occ": 15
+     "occ": 15,
+     "lep": 2.4,
+     "income": 82647
     }
    },
    "shortage_counties": 0
@@ -2275,7 +2353,9 @@
      "hp_n": 3348,
      "hp_lives": 3433019,
      "ws": 32,
-     "occ": 80
+     "occ": 80,
+     "lep": 2.7,
+     "income": 78794
     }
    },
    "shortage_counties": 1
@@ -2330,7 +2410,9 @@
      "hp_n": 162,
      "hp_lives": 71353,
      "ws": 0,
-     "occ": 5
+     "occ": 5,
+     "lep": 67.5,
+     "income": 25916
     }
    },
    "shortage_counties": 2
@@ -2385,7 +2467,9 @@
      "hp_n": 202,
      "hp_lives": 681789,
      "ws": 2,
-     "occ": 17
+     "occ": 17,
+     "lep": 5.3,
+     "income": 86004
     }
    },
    "shortage_counties": 0
@@ -2440,7 +2524,9 @@
      "hp_n": 662,
      "hp_lives": 477450,
      "ws": 70,
-     "occ": 24
+     "occ": 24,
+     "lep": 1.5,
+     "income": 67679
     }
    },
    "shortage_counties": 2
@@ -2495,7 +2581,9 @@
      "hp_n": 175,
      "hp_lives": 71390,
      "ws": 1,
-     "occ": 1
+     "occ": 1,
+     "lep": 1.3,
+     "income": 72001
     }
    },
    "shortage_counties": 0
@@ -2550,7 +2638,9 @@
      "hp_n": 1318,
      "hp_lives": 2639555,
      "ws": 66,
-     "occ": 62
+     "occ": 62,
+     "lep": 1.8,
+     "income": 69403
     }
    },
    "shortage_counties": 7
@@ -2605,7 +2695,9 @@
      "hp_n": 5245,
      "hp_lives": 6456434,
      "ws": 125,
-     "occ": 345
+     "occ": 345,
+     "lep": 7.0,
+     "income": 78357
     }
    },
    "shortage_counties": 7
@@ -2660,7 +2752,9 @@
      "hp_n": 710,
      "hp_lives": 546236,
      "ws": 30,
-     "occ": 12
+     "occ": 12,
+     "lep": 2.0,
+     "income": 93090
     }
    },
    "shortage_counties": 0
@@ -2715,7 +2809,9 @@
      "hp_n": 1710,
      "hp_lives": 2561124,
      "ws": 43,
-     "occ": 27
+     "occ": 27,
+     "lep": 2.9,
+     "income": 101033
     }
    },
    "shortage_counties": 2
@@ -2770,7 +2866,9 @@
      "hp_n": 156,
      "hp_lives": 69395,
      "ws": 4,
-     "occ": 6
+     "occ": 6,
+     "lep": 0.6,
+     "income": 79501
     }
    },
    "shortage_counties": 0
@@ -2825,7 +2923,9 @@
      "hp_n": 1461,
      "hp_lives": 4030202,
      "ws": 28,
-     "occ": 68
+     "occ": 68,
+     "lep": 3.9,
+     "income": 98325
     }
    },
    "shortage_counties": 1
@@ -2880,7 +2980,9 @@
      "hp_n": 1440,
      "hp_lives": 1554690,
      "ws": 37,
-     "occ": 43
+     "occ": 43,
+     "lep": 1.5,
+     "income": 76673
     }
    },
    "shortage_counties": 0
@@ -2935,7 +3037,9 @@
      "hp_n": 167,
      "hp_lives": 131219,
      "ws": 10,
-     "occ": 6
+     "occ": 6,
+     "lep": 0.3,
+     "income": 59092
     }
    },
    "shortage_counties": 1
@@ -2990,7 +3094,9 @@
      "hp_n": 86,
      "hp_lives": 20454,
      "ws": 2,
-     "occ": 0
+     "occ": 0,
+     "lep": 0.9,
+     "income": 75929
     }
    },
    "shortage_counties": 0

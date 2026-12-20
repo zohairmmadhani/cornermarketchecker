@@ -89,7 +89,9 @@ UNION = re.compile(r"TEAMSTERS|\bLOCAL\s*\d|\bUNION\b|\bIBEW\b|UFCW|SEIU|CARPENT
                    r"ELECTRICAL WORKERS|OPERATING ENGINEERS|IRONWORKERS|IRON WORKERS|BRICKLAYERS|PAINTERS|SHEET METAL|"
                    r"WELFARE FUND|HEALTH FUND|TRUST FUND|JOINT BOARD|BENEFIT FUND|HEALTH AND WELFARE")
 PROVIDER = re.compile(r"HOSPITAL|MEDICAL CENTER|HEALTH SYSTEM|HEALTHCARE SYSTEM|HEALTH CARE SYSTEM|COMMUNITY HEALTH|"
-                      r"HEALTH CENTER|BEHAVIORAL|CLINIC\b|CLINICS\b|PHYSICIANS|MEDICAL GROUP|HEALTH SERVICES")
+                      r"HEALTH CENTER|BEHAVIORAL|CLINIC\b|CLINICS\b|PHYSICIANS|MEDICAL GROUP|HEALTH SERVICES|"
+                      r"HEALTHCARE ASSOCIATION|HEALTH ASSOCIATION|REGIONAL HEALTH|HEALTH NETWORK|MEDICAL ASSOCIATES|"
+                      r"^(?!.*UNITED ?HEALTH)(?!.*HEALTH ?CARE SERVICE CORP)[A-Z .&'-]+ HEALTH ?CARE(,? INC\.?| CORP)?$|NURSING|SENIOR LIVING")
 
 
 def sponsor_kind(name: str, ent: str, cb: str) -> str:
@@ -131,7 +133,8 @@ def health_plans(main_cty: dict) -> dict:
             continue
         k = out.setdefault(c, {"hp_n": 0, "hp_lives": 0, "top": []})
         k["hp_n"] += 1; k["hp_lives"] += r["lives"]
-        k["top"].append((r["lives"], r["name"], (r["city"] or "").title(), (r["addr"] or "").title(), _phone(r["phone"]),
+        ad = (r["addr"] or "").title() if re.search(r"\d", r["addr"] or "") else ""   # "Legal Department" is not an address
+        k["top"].append((r["lives"], r["name"], (r["city"] or "").title(), ad, _phone(r["phone"]),
                          sponsor_kind(r["name"], r["ent"], r["cb"])))
     for k in out.values():
         k["top"] = [[n, c, l, a, ph, kd] for l, n, c, a, ph, kd in sorted(k["top"], reverse=True)[:8]]
