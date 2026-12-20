@@ -660,7 +660,26 @@ function derive(S){
   STATE_RAW.set(st,S);
   return {state:st,name,raw:S,doctors,counties,insurers,byFips:new Map(counties.map(c=>[c.fips,c])),sum:SUMMARY.states[st]};
 }
+// The whole country: every county's facts, with doctor detail reduced to county counts.
+// Doctor dots, insurers and ZIP codes load with a state when one is picked or clicked.
+const isUS=()=>!!D&&D.state==='US';
+function usSummary(){
+  const n=SUMMARY.national||{}, S=Object.values(SUMMARY.states), sum=k=>S.reduce((a,s)=>a+(+s[k]||0),0), sig={};
+  S.forEach(s=>Object.entries(s.signals||{}).forEach(([k,v])=>{ if(typeof v==='number') sig[k]=(sig[k]||0)+v; }));
+  Object.assign(sig,{rates:n.rates||{}, np_share:n.np_share, np_n:n.np_primary_care});
+  return {name:'United States',corner_status:'us',winddown:n.winddown_total,vulnerable:n.vulnerable_total,medicare_at_risk:n.medicare_at_risk_total,
+    est_patients_at_risk:sum('est_patients_at_risk'),steep_stopped:sum('steep_stopped'),thin:sum('thin'),active_pcps:n.active_pcps_total,
+    population:sum('population'),pcp_per_10k:(n.rates||{}).pcps_per_10k,signals:sig};
+}
+function deriveUS(S){
+  const counties=S.counties.map(f=>{const q=f.properties, st=q.st;
+    return {_id:'c|'+st+'|'+q.GEOID,_st:st,_type:'county',fips:q.GEOID,name:q.NAME+', '+st,residents:q.population,active_pcps:q.active_pcps,
+      per10k:q.supply_per_10k,doctors:[],at_risk:q._risk,winding_down:q._wd,wd_thin:q._thin,steep:q._steep,patients:q._pat,zips:[],
+      sig:SIG_KEYS.reduce((o,k)=>(o[k]=q[k]??null,o),{}),absorbedList:[],closedList:[],groupList:[],ma_members:q.ma_members||0,insurers:[]};});
+  return {state:'US',name:'the United States',raw:S,doctors:[],counties,insurers:[],byFips:new Map(counties.map(c=>[c.fips,c])),sum:usSummary()};
+}
 function loadState(st){
+  if(st==='US'){ if(!STATES.has('US')) STATES.set('US',j('us.json').then(deriveUS)); STATES.get('US').catch(()=>STATES.delete('US')); return STATES.get('US'); }
   if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive).then(d=>{STATES_DONE.set(st,d);return d;}));
   STATES.get(st).catch(()=>STATES.delete(st));
   return STATES.get(st);
@@ -676,7 +695,7 @@ const SORTS={
 async function boot(){
   SUMMARY=await j('summary.json');
   buildSelect(); wire(); initChat(); dock();
-  const saved=LS.get('state',''), def=SUMMARY.states[saved]?saved:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]);
+  const saved=LS.get('state','US'), def=saved==='US'||SUMMARY.states[saved]?saved:'US';
   await selectState(def);
   el('loading').style.display='none';
 }
@@ -685,7 +704,7 @@ function buildSelect(){
   const sel=el('stateSelect'), S=SUMMARY.states;
   const groups=[['Corner markets',s=>s.corner_status==='active'],['Planned expansion',s=>s.corner_status==='expansion'],
     ['NP full practice authority',s=>s.corner_status==='fpa'],['Physician agreement required',s=>s.corner_status==='non_fpa']];
-  sel.innerHTML='';
+  sel.innerHTML='<option value="US">All states (whole USA)</option>';
   for(const [label,test] of groups){
     const sts=SUMMARY.state_list.filter(st=>test(S[st])).sort((a,b)=>S[a].name.localeCompare(S[b].name));
     if(!sts.length)continue;
@@ -698,6 +717,7 @@ const CATMETA={
   active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner already operates here'},
   expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned expansion market for Corner'},
   fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP full practice authority',sub:'NPs can practise and open a clinic without a physician agreement (2025 list; verify)'},
+  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county in the country. Click a county to open its state, with doctors, insurers and ZIP codes.'},
   non_fpa:{c:'◐',col:'var(--unknown)',cls:'non',label:'Physician agreement required',sub:'NPs need a collaborating or supervising physician arrangement here; rules vary by state (verify)'}
 };
 
@@ -708,6 +728,7 @@ async function selectState(st,keepOpen){
   const s=D.sum, m=CATMETA[s.corner_status]||CATMETA.non_fpa;
   el('stBadge').innerHTML=`<span class="badge ${m.cls}">${m.label}</span>`;
   el('stSub').textContent=m.sub;
+  el('stCardBtn').style.display=st==='US'?'none':'';
   const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
   el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients in those practices (estimate)`+
     `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors age 66+</span>`;
@@ -735,7 +756,7 @@ function drawLayers(){
     onEachFeature:(f,l)=>{
       const q=f.properties;
       l.bindTooltip(()=>{const c=D.byFips.get(q.GEOID)||{};return `<b>${esc(q.NAME)}</b><br>${plu(c.winding_down||0,'solo doctor')} winding down · ${fmt(c.patients||0)} Medicare patients with them<br>${q.supply_per_10k??'—'} PCPs per 10k residents`;},{sticky:true});
-      l.on('click',()=>openRec('c|'+D.state+'|'+q.GEOID));
+      l.on('click',()=>{const c=D.byFips.get(q.GEOID); if(c) openRec(c._id);});
     }}).addTo(map);
   pinLayer=L.layerGroup([],{pane:'pins'}).addTo(map);
 }
@@ -785,9 +806,14 @@ function markOpen(){
 }
 
 /* ---------- the ranked list ---------- */
+// Nationwide, rates in very small counties swing on a handful of people, so rate rankings
+// in the whole-USA view list counties of 10,000+ residents (the map still shades them all).
+const US_MIN_RES=10000, US_COUNT_VIEWS=new Set(['c_wd','c_pat','c_abs','c_grp','c_closed','c_dsnp','e_jobs','e_plans','e_clinics']);
+const usFloor=v=>isUS()&&v.kind==='counties'&&!US_COUNT_VIEWS.has(VIEW);
 function rowsFor(){
   const v=view(), q=(el('railSearch').value||'').trim().toLowerCase();
   let rows=v.rows(D);
+  if(usFloor(v)) rows=rows.filter(c=>(c.residents||0)>=US_MIN_RES);
   if(q) rows=rows.filter(r=>v.kind==='doctors'?(r.name+' '+r.city+' '+r.zip+' '+r.county+' '+r.npi).toLowerCase().includes(q):r.name.toLowerCase().includes(q));
   return rows.slice().sort(v.sort);
 }
@@ -815,11 +841,11 @@ function renderRail(){
   const v=view(), kd=KIND[v.kind];
   el('listTitle').textContent=v.title; el('railMiniT').textContent=kd[2];
   const rows=rowsFor();
-  el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1]);
+  el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1])+(usFloor(v)?' of 10,000+ residents':'');
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
       (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')+
       (window.__EMBED__?'':'<button type="button" class="more ask" id="fullRank">See the full ranking in the chat &rarr;</button>')
-    :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
+    :`<div class="empty">${isUS()&&v.kind!=='counties'?'Doctor and insurer lists are by state. Pick a state at the top, or click a county on the map.':v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
 }
 
 /* ---------- open record ---------- */
@@ -1032,7 +1058,7 @@ function wire(){
     if(t.closest('[data-ask]'))chatAskAbout();
   });
   el('detailClose').onclick=()=>closeRec();
-  el('stCardBtn').onclick=()=>openRec('s|'+D.state);
+  el('stCardBtn').onclick=()=>{ if(!isUS()) openRec('s|'+D.state); else toast('Pick a state for its summary card.'); };
   el('railMini').onclick=()=>{railKeep=true;dock();};
   el('railToggle').onclick=()=>el('rail').classList.toggle('open');
   el('themeBtn').onclick=toggleTheme;
@@ -1371,12 +1397,12 @@ function chatInView(){
 // whole conversation, which the service requires).
 function chatScreenNote(){
   if(!D) return "";
-  const v=view(), parts=["State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
+  const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (no single state picked; doctor dots, insurer lists and ZIP codes appear once a state is picked or a county clicked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
   const r=el("detail").classList.contains("open")?OPEN:null;
   if(r&&r._type==="state") parts.push("Record open: none", "State card open: "+r.name);
   else parts.push("Record open: "+(r?r.name+" ("+r._type+(r._type==="doctor"&&r.county?", "+r.county:"")+", "+r._st+")":"none"));
   const V=chatInView();
-  if(V.all) parts.push("Map view: the whole state");
+  if(V.all) parts.push(isUS()?"Map view: the whole country":"Map view: the whole state");
   else if(!V.counties.length) parts.push("Map view: zoomed in, outside the state's counties");
   else { const top=V.counties.slice().sort(SORTS.counties.wd).slice(0,15).map(c=>c.name).join("; ");
     parts.push("Map view: zoomed in on part of "+(V.counties.length===1?"1 county":V.counties.length+" counties")+(V.counties.length>15?", including ":": ")+top);
@@ -1396,6 +1422,14 @@ async function chatPrefetch(conv, text){
   if(!D) return "";
   conv.ctx=conv.ctx||new Set();
   const got={}, add=async(key,label,fn)=>{ if(conv.ctx.has(key)) return; try{ got[label]=await fn(); conv.ctx.add(key); }catch(e){} };
+  if(isUS()){
+    await add("national", "whole_country_overview", async()=>chatOverview());
+    const V=chatInView();
+    if(!V.all&&V.counties.length&&V.counties.length<=4)
+      await add("usview:"+V.counties.map(c=>c.fips).sort().join(","), "counties_in_view", async()=>{ const o=[]; for(const c of V.counties) o.push(await chatCounty({state:c._st, county:c.name.replace(/, [A-Z]{2}$/,"")})); return o; });
+    if(!Object.keys(got).length) return "";
+    return "[Already looked up for what is on screen; use these and do not look them up again: "+JSON.stringify(got)+"]\n\n";
+  }
   await add("state:"+D.state, "state_"+D.state, ()=>chatState({state:D.state}));
   const r=el("detail").classList.contains("open")?OPEN:null;
   if(r&&r._type==="county") await add("county:"+r._id, "county_open", ()=>chatCounty({state:r._st, county:r.name}));
@@ -1623,9 +1657,15 @@ const chatNeed=v=>nz(v[2])+nz(v[3]);   // share of under-65s on Medicaid or unin
 const CHAT_ZIP_SORT={most_need:(a,b)=>chatNeed(b[1])-chatNeed(a[1]), most_on_medicaid:(a,b)=>nz(b[1][2])-nz(a[1][2]),
   most_uninsured:(a,b)=>nz(b[1][3])-nz(a[1][3]), lowest_income:(a,b)=>(a[1][4]??1e9)-(b[1][4]??1e9),
   most_limited_english:(a,b)=>nz(b[1][5])-nz(a[1][5]), most_people:(a,b)=>b[1][0]-a[1][0]};
+function chatViewState(V){
+  if(!isUS()) return D.state;
+  const n=new Map(); (V.counties||[]).forEach(c=>n.set(c._st,(n.get(c._st)||0)+1));
+  return [...n.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||null;
+}
 async function chatZips(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
-  const d=(await chatStates({state:inView?D.state:a.state}))[0], zc=d.raw.zipcov||{};
+  if(inView&&!chatViewState(inView)) throw new Error("No state is in view. Name a state.");
+  const d=(await chatStates({state:inView?chatViewState(inView):a.state}))[0], zc=d.raw.zipcov||{};
   let rows=Object.entries(zc);
   if(a.zips&&a.zips.length){ const want=new Set(a.zips.map(z=>(""+z).padStart(5,"0"))); rows=rows.filter(([z])=>want.has(z)); }
   if(a.county){ const c=chatFindCounty(d,a.county); if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+"."}; rows=rows.filter(([,v])=>v[6]===c.fips); }
@@ -1669,7 +1709,8 @@ const CHAT_COUNTY_SORT={most_medicare_advantage_members:(a,b)=>chatMA(b)-chatMA(
   most_members_of_employer_plans_based_here:VIEWS.e_plans.sort, most_workplace_and_occupational_clinics:VIEWS.e_clinics.sort};
 async function chatCountyRows(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
-  if(inView) a=Object.assign({},a,{state:D.state});
+  if(inView&&isUS()&&inView.all) throw new Error("The map shows the whole country; leave out only_in_current_map_view, or name a state.");
+  if(inView) a=Object.assign({},a,{state:chatViewState(inView)});
   const ds=await chatStates(a), q=chatLc(a.name_contains);
   let rows=[]; ds.forEach(d=>rows=rows.concat(d.counties));
   if(inView&&!inView.all){ const keep=new Set(inView.counties.map(c=>c._id)); rows=rows.filter(c=>keep.has(c._id)); }
@@ -1741,7 +1782,8 @@ const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p
 const CHAT_DOCTOR_SORT={steepest_patient_loss:SORTS.doctors.loss, most_medicare_patients:SORTS.doctors.panel, fewest_pcps_nearby:SORTS.doctors.near, oldest:SORTS.doctors.age};
 async function chatDoctorRows(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
-  if(inView) a=Object.assign({},a,{state:D.state});
+  if(inView&&isUS()&&inView.all) throw new Error("The map shows the whole country; leave out only_in_current_map_view, or name a state.");
+  if(inView) a=Object.assign({},a,{state:chatViewState(inView)});
   const ds=await chatStates(a), nm=chatLc(a.name_contains), city=chatLc(a.city), zip=chatLc(a.zip);
   const cty=chatLc(a.county).replace(/,.*$/,"").replace(/ (county|parish|borough|municipio)$/,"");
   const test=a.status?CHAT_STATUS_TEST[a.status]:null;
@@ -2457,6 +2499,7 @@ function chatMdRanking(){
   return D.name+", ranked by "+v.title.toLowerCase()+": "+fmt(rows.length)+" "+KIND[v.kind][rows.length===1?0:1]+"."+(rows.length>show.length?" Showing the first "+show.length+"; the spreadsheet below has every row.":"")+"\n\n"+chatMdTable(head,body);
 }
 function chatRankingFiles(){
+  if(isUS()) return [];
   const v=view(), st=D.state.toLowerCase();
   if(v.kind==="counties") return [{name:"counties-"+st+".csv", tool:"make_counties_file", input:{state:D.state}}];
   if(v.kind==="doctors") return [{name:"solo-doctors-"+st+".csv", tool:"make_doctors_file", input:VIEW==="d_near"?{state:D.state,status:"winding_down"}:{state:D.state}}];

@@ -299,3 +299,7 @@ data/geo/     intermediate national boundaries (gitignored)
 web/          app.html (source) -> index.html (built), vendor/ (leaflet, anthropic-sdk), data/
 web/data/     summary.json, us_states.geojson, states/<ST>.json, export CSV
 ```
+
+### Whole-USA map
+
+`pipeline/step9_national.py` (run after step 4) writes `web/data/us.json`: every county's shape and county-level facts, with doctor detail reduced to county counts (about 0.6 MB compressed). The page opens on **All states (whole USA)**; clicking a county loads that state's full file with doctor dots, insurers and ZIP codes. In the whole-USA view, rankings of rates list only counties with 10,000+ residents, because rates in very small counties swing on a handful of people.
