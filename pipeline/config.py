@@ -73,6 +73,8 @@ FPA_STATES = {
 # States outside the full-practice list where experienced NPs can still practise without a physician agreement
 # once they meet a threshold (state statutes; confirm current rules with the state board of nursing).
 NP_RULE_NOTES = {
+    "OH": "Ohio NPs practise under a standard care arrangement with a collaborating physician (Ohio Revised Code 4723.431); the NP can own and run the clinic.",
+    "TX": "Texas NPs practise under a prescriptive authority agreement with a delegating physician, who reviews charts and meets with the NP regularly; the NP can own and run the clinic.",
     "FL": "Since 2020 an NP with 3,000 hours of supervised practice can register to practise primary care "
           "(family, general internal and paediatric medicine) on their own, without a physician agreement "
           "(Florida Statutes 464.0123).",

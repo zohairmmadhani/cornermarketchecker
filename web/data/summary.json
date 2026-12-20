@@ -2135,7 +2135,7 @@
   "OH": {
    "name": "Ohio",
    "fpa": false,
-   "np_note": null,
+   "np_note": "Ohio NPs practise under a standard care arrangement with a collaborating physician (Ohio Revised Code 4723.431); the NP can own and run the clinic.",
    "corner_status": "non_fpa",
    "lede": "41 solo doctors here are actively winding down \u2014 about 4,554 Medicare patients (and their larger full panels, ~49,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 49200,
@@ -2648,7 +2648,7 @@
   "TX": {
    "name": "Texas",
    "fpa": false,
-   "np_note": null,
+   "np_note": "Texas NPs practise under a prescriptive authority agreement with a delegating physician, who reviews charts and meets with the NP regularly; the NP can own and run the clinic.",
    "corner_status": "non_fpa",
    "lede": "174 solo doctors here are actively winding down \u2014 about 19,646 Medicare patients (and their larger full panels, ~208,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 208800,
