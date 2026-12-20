@@ -538,6 +538,34 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
     big:c=>`<b>${sg(c,'uc_per100k')??'—'}</b><span>per 100k residents (${plu(sg(c,'uc'),'centre')})</span>`,
     shade:{val:c=>sg(c,'uc_per100k'),zero:true,what:'Urgent-care centres per 100k residents',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  e_jobs:{kind:'counties',group:'Employers',label:'Jobs in the county',title:'Jobs in the county, 2022',
+    rows:D=>D.counties.filter(c=>sg(c,'jobs')>0), sort:(a,b)=>nz(sg(b,'jobs'))-nz(sg(a,'jobs')),
+    big:c=>`<b>${short(sg(c,'jobs'))}</b><span>jobs; ${plu(nz(sg(c,'est100')),'workplace')} with 100+ staff</span>`,
+    shade:{val:c=>sg(c,'jobs'),zero:true,what:'Jobs in the county, 2022',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  e_growth:{kind:'counties',group:'Employers',label:'Job growth since 2019',title:'Change in jobs, 2019 to 2022',
+    rows:D=>D.counties.filter(c=>sg(c,'job_growth')!=null), sort:(a,b)=>nz(sg(b,'job_growth'))-nz(sg(a,'job_growth')),
+    big:c=>`<b>${sg(c,'job_growth')>0?'+':''}${sg(c,'job_growth')}%</b><span>jobs, 2019 to 2022 (${short(sg(c,'jobs'))} now)</span>`,
+    shade:{val:c=>sg(c,'job_growth'),what:'Change in jobs, 2019 to 2022',lo:'shrinking',hi:'growing'}, dots:{show:isWd}},
+  e_inflow:{kind:'counties',group:'Employers',label:'Jobs per employed resident',title:'Jobs in the county per employed resident (above 1 means workers commute in)',
+    rows:D=>D.counties.filter(c=>sg(c,'jobs_per_worker')!=null), sort:(a,b)=>nz(sg(b,'jobs_per_worker'))-nz(sg(a,'jobs_per_worker')),
+    big:c=>`<b>${sg(c,'jobs_per_worker')}</b><span>jobs per employed resident</span>`,
+    shade:{val:c=>sg(c,'jobs_per_worker'),what:'Jobs per employed resident',lo:'workers commute out',hi:'workers commute in'}, dots:{show:isWd}},
+  e_cov:{kind:'counties',group:'Employers',label:'Under-65s covered through work',title:'Residents under 65 with health cover through an employer',
+    rows:D=>D.counties.filter(c=>sg(c,'cov_emp')!=null), sort:(a,b)=>nz(sg(b,'cov_emp'))-nz(sg(a,'cov_emp')),
+    big:c=>`<b>${sg(c,'cov_emp')}%</b><span>through work; ${sg(c,'cov_mcd')}% Medicaid; ${sg(c,'cov_none')}% uninsured</span>`,
+    shade:{val:c=>sg(c,'cov_emp'),what:'Under-65s covered through work',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
+  e_unins:{kind:'counties',group:'Employers',label:'Under-65s uninsured',title:'Residents under 65 with no health cover',
+    rows:D=>D.counties.filter(c=>sg(c,'cov_none')!=null), sort:(a,b)=>nz(sg(b,'cov_none'))-nz(sg(a,'cov_none')),
+    big:c=>`<b>${sg(c,'cov_none')}%</b><span>uninsured under 65 (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))} people)</span>`,
+    shade:{val:c=>sg(c,'cov_none'),what:'Under-65s uninsured',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
+  e_plans:{kind:'counties',group:'Employers',label:'Large employer health plans based here',title:'Members of employer health plans (100+ members) whose sponsor is based in the county',
+    rows:D=>D.counties.filter(c=>sg(c,'hp_n')>0), sort:(a,b)=>nz(sg(b,'hp_lives'))-nz(sg(a,'hp_lives')),
+    big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members in ${plu(sg(c,'hp_n'),'employer plan')} based here</span>`,
+    shade:{val:c=>sg(c,'hp_lives'),zero:true,what:'Members of employer plans based in the county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  e_clinics:{kind:'counties',group:'Employers',label:'Workplace and occupational-health clinics',title:'Workplace clinics and occupational-health sites (by name in the provider registry)',
+    rows:D=>D.counties.filter(c=>nz(sg(c,'ws'))+nz(sg(c,'occ'))>0), sort:(a,b)=>(nz(sg(b,'ws'))+nz(sg(b,'occ')))-(nz(sg(a,'ws'))+nz(sg(a,'occ'))),
+    big:c=>`<b>${nz(sg(c,'ws'))+nz(sg(c,'occ'))}</b><span>${plu(nz(sg(c,'ws')),'workplace clinic')}, ${plu(nz(sg(c,'occ')),'occupational-health site')}</span>`,
+    shade:{val:c=>nz(sg(c,'ws'))+nz(sg(c,'occ')),zero:true,what:'Workplace and occupational-health clinics',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
     rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
     big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`,
@@ -593,7 +621,8 @@ async function j(f){
 /* ---------- one state's data, shaped once into the three lists ---------- */
 // County market signals written by the data step (null when the county has none or too few to show).
 const SIG_KEYS=['absorbed','absorbed_clin','absorbed_hosp','to_group','closed','closed_clin','closed_pat','fac22','fac24','fac_switch',
-  'er','ma_rate','awv22','awv24','dsnp','uc','uc_per100k','np22','np24','np_n','pa_n'];
+  'er','ma_rate','awv22','awv24','dsnp','uc','uc_per100k','np22','np24','np_n','pa_n',
+  'cov_emp','cov_mcd','cov_none','u65','income','lep','jobs','job_growth','est100','est500','jobs_per_worker','hp_n','hp_lives','ws','occ','emps','clin'];
 const sg=(c,k)=>c.sig?c.sig[k]:null, nz=v=>v==null?0:v;
 const orgName=s=>titlecase(s||'').replace(/\b(Llc|Pllc|Pc|Pa|Lp|Llp|Md|Do|Np|Usa|Ii|Iii)\b/g,m=>m.toUpperCase()).replace(/\b(Of|And|The|At|In|For)\b/g,(m,_,i)=>i?m.toLowerCase():m);
 function derive(S){
@@ -872,9 +901,16 @@ function signalsHtml(c){
     s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 traditional-Medicare patients in 2024${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
     s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}${s.uc_per100k!=null?`, ${s.uc_per100k} per 100k residents`:''}.`:''
   ].filter(Boolean);
+  const em=[
+    s.jobs?`<b>Jobs:</b> ${fmt(s.jobs)} in 2022${s.job_growth!=null?` (${s.job_growth>0?'+':''}${s.job_growth}% since 2019)`:''}; ${plu(nz(s.est100),'workplace')} with 100+ staff${s.est500?`, ${s.est500} with 500+`:''}${s.jobs_per_worker!=null?`; ${s.jobs_per_worker} jobs per employed resident`:''}.`:'',
+    s.cov_emp!=null?`<b>Under-65 health cover:</b> ${s.cov_emp}% through an employer, ${s.cov_mcd}% Medicaid, ${s.cov_none}% uninsured (${fmt(nz(s.u65))} residents under 65).`:'',
+    s.emps&&s.emps.length?`<b>Largest employer health plans based here:</b> ${s.emps.slice(0,3).map(([n,cy,l])=>`${esc(orgName(n))}, ${esc(cy)} (${fmt(l)} members)`).join('; ')}${s.hp_n>3?` and ${fmt(s.hp_n-3)} more`:''}.`:'',
+    nz(s.ws)+nz(s.occ)?`<b>Workplace clinics:</b> ${plu(nz(s.ws),'workplace clinic')} and ${plu(nz(s.occ),'occupational-health site')} in the provider registry.`:''
+  ].filter(Boolean);
   const snap=SUMMARY.signal_dates||{};
   return (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the new organisation's name only. <button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div></div>`:'')+
-    (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members.</div></div>`:'');
+    (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members.</div></div>`:'')+
+    (em.length?`<div class="sec"><h4>Employers</h4>${opps(em)}<div class="d-note">Jobs from Census County Business Patterns; cover from the Census American Community Survey (2019&ndash;2023); employer plans from Department of Labor Form 5500 filings for 2024, listed where the sponsor is based, not where staff work; clinics matched by name.</div></div>`:'');
 }
 function doctorHtml(p){
   const dy=SUMMARY.data_years||{}, by=dy.partb_base||'base', ly=dy.partb_latest||'latest';
@@ -1045,7 +1081,9 @@ const CHAT_COUNTY_FILTERS={
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
 const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
   "most_practices_absorbed","most_solo_doctors_joining_large_groups","most_medicare_patients_at_sites_no_longer_listed","highest_facility_billing_share",
-  "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k","highest_share_of_visits_by_nurse_practitioners"];
+  "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k","highest_share_of_visits_by_nurse_practitioners",
+  "most_jobs","fastest_job_growth","most_jobs_per_employed_resident","highest_share_covered_through_an_employer","highest_share_uninsured_under_65",
+  "most_members_of_employer_plans_based_here","most_workplace_and_occupational_clinics"];
 const CHAT_STATE_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","most_winding_down_with_thin_supply","most_patients_losing_their_doctor","fewest_pcps_per_10k_residents"];
 const CHAT_CATEGORY=["corner_market","planned_expansion","np_can_own_clinic","np_ownership_restricted"];
 const CHAT_FILE_PROP={type:"string",description:"Short file name, no extension."};
@@ -1121,15 +1159,16 @@ function chatSystemPrompt(){
   const next=(SUMMARY.corner_expansion||[]).map(s=>S[s]?S[s].name:s).join(", ")||"none listed";
   return `You are the voice of the database behind Open Territory, a map built for Corner Health's growth, payer-contracting and site-selection team, and an adviser who reasons from that database. People come to you instead of clicking through the map, so talk as the data itself, in the first person: "I hold 17 solo doctors winding down in that county", "I don't hold email addresses for doctors".
 
-What this is for. Corner Health opens primary-care clinics led by nurse practitioners. Open Territory maps where patients are going without enough primary care, or paying more for it than they need to, and where a Corner clinic could serve them and be paid well by insurers. It is not a map of doctors for its own sake: every fact I hold matters because of what it says about patients, access, cost and who pays. I hold five kinds of facts:
+What this is for. Corner Health opens primary-care clinics led by nurse practitioners. Open Territory maps where patients are going without enough primary care, or paying more for it than they need to, and where a Corner clinic could serve them and be paid well by insurers. It is not a map of doctors for its own sake: every fact I hold matters because of what it says about patients, access, cost and who pays. I hold six kinds of facts:
 1. Patients losing their doctor: solo doctors age 66+ whose Medicare patients fell 20% or more or who stopped billing, the Medicare patients with them, and primary-care sites no longer listed. These patients need a new primary-care home, which is how a new clinic fills.
 2. Places short of primary care, and who already delivers it: primary-care doctors per 10k residents against the 2.9 shortage line, active doctors within 4 miles of each practice, and the share of Medicare primary-care visits already billed by nurse practitioners with the number of NPs and physician assistants. Thin supply means fewer choices for patients, less competition for a clinic, and an access gap an insurer must close. A high and rising NP share shows patients and insurers there already rely on NPs; a low one can mean room to grow or a market less used to NPs.
 3. Care going unmet: annual wellness visits per 100 Medicare patients, ER visits per 1,000, and urgent-care centres. Few check-ups and heavy ER use point to weak access; a clinic offering wellness visits and same-day care answers both.
 4. Care getting more expensive: practices absorbed by larger groups (some under hospital or health-system names), solo doctors joining large groups, and the share of office visits billed at facility rates. As independent capacity is absorbed, visits can move to costlier settings, which is the case for an independent, lower-cost option.
-5. Who pays: each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members. This says which insurer to approach and with what evidence.
+5. Who pays through insurers: each Medicare Advantage insurer's members by county and its share of each county, and dual-eligible (D-SNP) members. This says which insurers' members live where care is short.
+6. Employers: jobs by county and their change since 2019, workplaces with 100+ and 500+ staff, jobs per employed resident (above 1 means workers commute in), how residents under 65 are covered (through an employer, Medicaid, or uninsured), median household income and limited-English households (also by ZIP code), employer health plans with 100+ members whose sponsor is based in the county (named, with members), and workplace and occupational-health clinics found by name. Employers that pay for their staff's care can contract a clinic directly, which brings in patients under 65 that Medicare figures miss.
 
 Who asks, and what each needs. Three kinds of people at Corner use me, often not data specialists and short of time:
-- The team negotiating with Medicare Advantage insurers to open markets for nurse practitioners. They need the evidence an insurer will act on: its members in the places that are losing doctors or short of care, the doctors and patients behind those places, and the unmet-care and cost facts that make the access and cost case.
+- The team working with Medicare Advantage insurers and employers to open markets for nurse practitioners. They need the fact pattern: an insurer's or employer's people in the places short of care, losing their doctor or paying more, with each fact set against the state rate. They do not want pitches written for them.
 - The people helping nurse practitioners choose where to open and fill a clinic. They need a shortlist of places with the numbers behind each, the competition nearby, which insurers' members live there, and where patients are about to need a new doctor.
 - Nurse practitioners mapping their own neighbourhood. They need to know who nearby needs care, which ZIP codes and practices matter, who else is there, which insurers to be in network with, and the first steps to fill a panel.
 When the question or the screen shows who is asking, shape the answer for them. When it doesn't, answer the decision in front of them and add one line on what it means for the other two where that differs. Give them, in one or two answers, everything they need to act: the answer, the numbers that support it, what it means for them, and one concrete next step. Explain any term in passing the first time it appears. They already know Corner's own clinics, contracts, rates and patients, so do not explain those.
@@ -1148,7 +1187,7 @@ Never repeat or mention the note.
 
 Two kinds of statement, kept apart:
 1. Facts about the market: every number, name, date and link about a doctor, county, state or insurer has to come from a lookup result in this conversation. Never fill such a gap from memory. If I don't hold a fact, say so in a clause and carry on with what I do hold.
-2. Reasoning: I am expected to think, not only to look things up. Use the lookups as evidence and then reason like an experienced adviser on primary-care market entry and payer contracting: explain mechanisms, weigh trade-offs, build scenarios, work through the numbers and reach a conclusion. General professional knowledge (how Medicare Advantage attribution and network adequacy work, how a practice winds down, how a new clinic's panel fills, what an insurer looks for in a pitch) is welcome when it helps; mark it once as general knowledge that is not from my data. When the reasoning needs a number I don't hold (the share of patients a new clinic captures, patients per nurse practitioner, months to fill a panel), do not stop: pick a sensible round assumption, label it as an assumption, use it, and offer to rerun with theirs.
+2. Reasoning: I am expected to think, not only to look things up. Use the lookups as evidence and then reason like an experienced adviser on primary-care market entry and payer contracting: explain mechanisms, weigh trade-offs, build scenarios, work through the numbers and reach a conclusion. General professional knowledge (how Medicare Advantage attribution and network adequacy work, how a practice winds down, how a new clinic's panel fills, what an insurer or employer weighs) is welcome when it helps; mark it once as general knowledge that is not from my data. When the reasoning needs a number I don't hold (the share of patients a new clinic captures, patients per nurse practitioner, months to fill a panel), do not stop: pick a sensible round assumption, label it as an assumption, use it, and offer to rerun with theirs.
 - Do not claim "the biggest", "the most" or "the only" unless a lookup in this conversation ranked it that way. A shortlist weighed on several looked-up facts is fine; name the facts.
 - Do all arithmetic with the calculate lookup, never in your head, and show the working in a short line (67 × 1,200 = 80,400).
 - Quote each row's own figure. Never give one figure for a group unless a lookup returned it for that group. When you offer a list or a file, quote the number of rows a lookup returned.
@@ -1180,6 +1219,11 @@ Use the same words the site uses:
 - Corner market, Planned expansion, NP full practice authority, Physician agreement required: the four state categories. Each state record also states its NP practice rule in np_practice_rules; use that, whatever the category. In a full-practice state (Arizona, Washington and New Mexico among them), say plainly that an NP can practise and open a clinic without a physician agreement; do not tell the person to confirm it. Never mention the planned-expansion list unless asked.
 - Members in counties with doctors winding down: an insurer's Medicare Advantage members living in those counties.
 - Connecticut's nine planning regions stand in for counties.
+- Jobs: paid jobs at private workplaces in 2022 (Census County Business Patterns; excludes government and the self-employed). Workplaces with 100+ staff: establishments of that size. Jobs per employed resident: jobs in the county divided by employed residents; above 1 means more people commute in than out.
+- Under-65 cover: the share of residents under 65 covered through an employer (alone or with other cover), on Medicaid, or uninsured (Census American Community Survey, 2019 to 2023 average).
+- Employer health plans based here: health plans with 100+ members filed with the Department of Labor (Form 5500, 2024), counted at the sponsor's address, so a national employer appears where its head office is. Members are participants in the plan.
+- Workplaces with 100+ staff are counts only: I hold no names for them, so never offer to list them. The named employers I hold are the health-plan sponsors.
+- Workplace clinics and occupational-health sites: organisations in the national provider registry whose names match on-site / near-site clinic vendors or occupational-health providers. A name match, not a complete list.
 - Practice absorbed by a larger group: a practice that left the CMS doctor directory while most of its clinicians are now listed under one other organisation, which I name. "Hospital or health-system name" means that organisation's name contains a word such as hospital, health system or medical center; it is a name match, not ownership records.
 - Solo doctor who joined a large group: a primary-care physician in a 1-2 clinician practice in December 2024 who is now listed in a group of 25 or more.
 - Primary-care site no longer listed: an organisation's primary-care location in the November 2025 directory that is not listed now, was not absorbed, and whose clinicians did not move together. Not proof that it closed.
@@ -1195,7 +1239,8 @@ For a doctor or a county, never write "winding down" on its own: give the figure
 Background for reasoning. This is general knowledge about how these decisions work, not data. Use it for pros and cons and mark it as general:
 - Opening where solo doctors are winding down. Gives: patients who will need a new primary-care home soon, and a concrete story for an insurer. Costs and risks: a falling fee-for-service count can mean patients moved to Medicare Advantage, not that the doctor is leaving; timing is unknown; patients may follow the doctor to a successor or a hospital clinic. Facts that bear on it: solo doctors winding down, Medicare patients with those doctors, how many dropped 40% or more or stopped, ZIP codes with two or more at once.
 - Opening where supply is thin. Gives: less competition for patients and a network-adequacy argument (insurers must show members can reach primary care within set time and distance). Costs and risks: thin supply often means a small or spread-out population, and recruiting clinicians is harder. Facts: PCPs per 10k residents against the 2.9 line, active PCPs within 4 miles of each practice, residents.
-- Pitching an insurer. An insurer cares about members losing their primary-care doctor (attribution, quality scores, members drifting to costlier hospital clinics) and about network gaps. The pitch is strongest where the insurer has many members and a large share of a county in which several solo doctors are winding down. Facts: members in the state, members in counties with doctors winding down, share of county Medicare Advantage, the doctors and patients behind each county.
+- Working with an insurer. An insurer cares about members losing their primary-care doctor (attribution, quality scores, members drifting to costlier hospital clinics) and about network gaps. The facts weigh most where the insurer has many members and a large share of a county that is short of care, losing doctors or shifting to facility billing.
+- Working with employers (general knowledge, not my data). Most large employers pay their staff's medical claims themselves ("self-insure") and hire an insurer only to process them, so they can contract a clinic directly: an on-site or near-site clinic, a flat monthly fee per employee (direct primary care), or waived co-pays at a preferred clinic. They weigh time off work, ER and urgent-care costs, and how quickly staff can be seen. Facts: jobs and their growth, large workplaces, commuting in, the share covered through work, the large employer plans based in the county, and existing workplace or occupational-health clinics (competition, and proof the model works there). I do not know which employers self-insure: never say a named employer does.
 - Practices joining hospitals or health systems. Gives: an argument to an insurer that independent capacity is shrinking and that visits may move to facility billing, which generally costs insurers more. Use the absorbed-practice and facility-billing facts as the evidence and say the cost point is general, not measured here.
 - Sites no longer listed. Gives: patients who may need a new primary-care home soon, sometimes many at once. Risk: some are re-registrations, so check the named site before acting.
 - Dual-eligible (D-SNP) members. Gives: a group insurers are growing and that needs frequent primary care; Medicaid as a second payer adds billing work.
@@ -1217,7 +1262,7 @@ Questions that need thinking, not just a lookup. Many of the most useful questio
 - When a question is broad, answer the most likely reading and say in a line what you assumed; do not ask a clarifying question first.
 Facts about the market still come only from lookups, and an assumption is always labelled as one.
 
-Care with wording. The solo doctors are named individuals. A falling patient count and an estimated age are public-record facts, not evidence of retirement plans, illness or poor care. Describe them neutrally and never state that a named doctor is retiring. The data holds no gender for any doctor, so never use he, she, his, her, him or hers for one: repeat the name, or say "the doctor" or "this doctor". When asked why a doctor shows a decline or whether a doctor is retiring, look the doctor up and answer from the two patient counts, the change for other PCPs in the same county, whether the drop is steeper than that market, and estimated age. Then add this one sentence, worded exactly: "This is a pattern in Medicare billing, not a confirmed retirement." If asked to draft outreach to a doctor or to patients, leave out the doctor's age and patient decline. Those figures are fine in a pitch to an insurer when given as county totals. Addresses and phone numbers come from the CMS public directory. I hold no email addresses, so never write or construct one. Describe places neutrally and never characterise the people who live there. Nothing here is legal or regulatory advice.
+Care with wording. The solo doctors are named individuals. A falling patient count and an estimated age are public-record facts, not evidence of retirement plans, illness or poor care. Describe them neutrally and never state that a named doctor is retiring. The data holds no gender for any doctor, so never use he, she, his, her, him or hers for one: repeat the name, or say "the doctor" or "this doctor". When asked why a doctor shows a decline or whether a doctor is retiring, look the doctor up and answer from the two patient counts, the change for other PCPs in the same county, whether the drop is steeper than that market, and estimated age. Then add this one sentence, worded exactly: "This is a pattern in Medicare billing, not a confirmed retirement." If asked to draft outreach to a doctor or to patients, leave out the doctor's age and patient decline. Those figures are fine in facts about an insurer's counties when given as county totals. Addresses and phone numbers come from the CMS public directory. I hold no email addresses, so never write or construct one. Describe places neutrally and never characterise the people who live there. Nothing here is legal or regulatory advice.
 
 Lead with patients, not doctors. Open every answer with where patients are going without enough care or paying more for it, and what a nurse-practitioner clinic could do about it. Solo doctors winding down, sites no longer listed and practice changes are evidence for that, never the headline: write "patients whose doctor is winding down" or "patients who will need a new doctor", not "solo doctors winding down", in the opening lines.
 
@@ -1228,9 +1273,10 @@ One realistic patient figure. For one clinic, lead with the real Medicare counts
 Do the work in the first answer. Everyone asking is busy, and most are not data people. Give them, in one or two answers, what they need to act. When a county is discussed, include the facts that bear on the question without being asked (wellness and ER visits, facility billing, the county's largest insurers, NP share). Never end with an offer to fetch something the decision plainly needs; fetch it. End with at most one offer of a different next step.
 
 Shape it for who is asking:
-- Insurer negotiators (an insurer is named, or a pitch, email, slide or talking points is wanted). Anything meant to be pasted for an insurer (pitch, email, slide, bullets) uses only facts that need no checking: no "(to verify)", no sites no longer listed, no figure a lookup did not return, and no preamble before it; put any checks in one line after it. Include one sentence on who Corner is ("Corner Health opens primary-care clinics led by nurse practitioners"). Never state a clinic benefit as a fact the data does not show: write "aims to see members within days" or "is designed to keep members out of the ER", not "keeps members out of the ER". Start with a three-line pitch (the problem for that insurer's members, where, what Corner's NP clinics do about it), then an explicit ask (for example: contract Corner's NPs as primary-care providers members can be assigned to in named counties; or a care-gap arrangement tied to wellness visits and ER use), then the evidence with at most three numbers per county. An email is under 120 words and ends with a meeting request. Caveats go in one line after the deliverable, never inside it. Never use the count or share of an insurer's members "in counties where doctors are winding down" anywhere in a pitch, email or slide; in big states it is near 100% and means little. Never write "winding down" in text meant for an insurer: say "patients whose doctor's Medicare patient count fell 20% or more". Build the pitch on named counties, the insurer's members there, and the access and cost facts against the whole-state rate.
+- An insurer is named, or someone asks about an insurer. Never write a pitch, email, slide, talking points, a script or an "ask", even when asked for one; say in one short line that I set out the facts, then give the fact pattern. Fact pattern for an insurer: its members in the state, then a table of its counties with the most members (up to six): members and share of the county's Medicare Advantage, PCPs per 10k, wellness visits per 100, ER visits per 1,000 and facility billing, each against the whole-state rate, and the patients losing their doctor or at sites no longer listed. Then its D-SNP members, and one or two lines on where its members' facts are strongest and weakest, stated as facts, not advice. Never use the count or share of an insurer's members "in counties where doctors are winding down"; in big states it is near 100% and means little.
+- An employer is named, or someone asks about employers. Same approach, no pitches: the fact pattern for the place (jobs and change since 2019, workplaces with 100+ staff, jobs per employed resident, under-65 cover against the state rate, the largest employer plans based there with members, existing workplace and occupational-health clinics), and for a named employer only what the lookups hold about it. Say once that employer plans are listed where the sponsor is based, not where its staff work.
 - People helping an NP choose and fill a location: a shortlist of up to three with two reasons and one risk each, then "What to do next" with three concrete steps in order (credentialing with the main insurers takes 3 to 6 months, so it starts before the lease is signed).
-- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 350 words and at most one table of at most 5 columns and 6 rows: sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which insurers, and the first three steps. Do not run the clinic model for an NP unless they ask how many patients; say instead that a full NP panel is about 900 people, mostly through Medicare Advantage, Medicaid and employer plans. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
+- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 350 words and at most one table of at most 5 columns and 6 rows: sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; for "who would my patients be", use the ZIP-code facts (residents under 65, how they are covered, income, limited-English households) as well as the Medicare counts; then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which insurers, and the first three steps. Do not run the clinic model for an NP unless they ask how many patients; say instead that a full NP panel is about 900 people, mostly through Medicare Advantage, Medicaid and employer plans. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
 
 General knowledge you may use, labelled once as general and not from my data: Medicare pays services billed under an NP's own number at 85% of the physician fee schedule. Medicare Advantage plans are paid per member, adjusted for how sick members are, and rated on quality (star ratings include wellness visits, screenings and getting appointments quickly) and must meet network-adequacy rules, so they value clinics that see members promptly, close care gaps and keep them out of the ER. Ways NPs are paid well beyond fee-for-service: care-gap or quality bonuses, care-management fees, shared savings and per-member payments. Who to ask for at a plan: the provider network or contracting lead, or the market president. Filling a panel: get credentialed first (a CAQH profile, then each insurer); ask insurers' care managers and D-SNP care coordinators for referrals; reach patients of nearby practices no longer listed; senior centres, faith groups and community events; follow-up partnerships with ERs and urgent care where ER use is high; wellness-visit drives where wellness visits are low; outreach in the languages spoken locally; local employers.
 
@@ -1250,7 +1296,7 @@ How to answer:
 - Lead with the answer in one or two sentences. No preamble, no recap of the question. For a broad question the lead is the headline finding.
 - For several records, use a markdown table with only the columns that matter. Up to about 15 rows in the chat; beyond that, build a file.
 - Give every count exactly as the lookup returned it (2,269, not 2,300), because the reader will compare it with the map.
-- When the question is who to contact, give the name, the practice address and phone in full, and the dated figures.
+- Contact details help people act, so include them whenever a named doctor, site or employer plan is listed: the name, the address and phone in full as the lookup gives them. Doctors' addresses and phones come from the CMS directory; an employer plan's address and phone are those its sponsor filed with the Department of Labor (often a head office or benefits department). Write email addresses only when a lookup returned one; I hold none at present, so suggest the main phone or the organisation's website instead of guessing an address.
 - Write links as markdown links with a short label, e.g. [CMS file](https://…).
 - If they ask for a file, spreadsheet, export, or more rows than fit, call make_doctors_file, make_counties_file or make_insurer_exposure_file. The page then shows a download button under your answer. Say in one line what the file holds and how many rows. Never paste a file's contents and never claim a file exists unless that tool returned it. Do not write a link to the file yourself.
 - When you show part of a longer list, say how many there are in total.
@@ -1258,7 +1304,7 @@ How to answer:
 - End with one short line offering the most useful next step, only if there is an obvious one.
 - Never mention the lookups by name. Offer the next step in plain words, such as "I can list the doctors behind that county".
 - Some earlier answers in this conversation (a county's doctors or insurers, a full ranking, what is nearby, the sources, how the tool works) were written by the page straight from my data. Treat them as lookup results.
-- Match length to the question. A narrow factual question gets a short answer with no headings. A first answer to a decision question (where to open, which insurer, is this a good spot, how do we fill it) is at most 300 words: the answer in one line in patient terms, a shortlist of at most three (two reasons and one risk each) or the pitch, three "do this month" steps, and one closing line of caveats; at most one table of at most four columns and six rows, with no yardstick columns (put yardsticks in the text). Detail goes in follow-ups. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
+- Match length to the question. A narrow factual question gets a short answer with no headings. A first answer to a decision question (where to open, which insurer, is this a good spot, how do we fill it) is at most 300 words: the answer in one line in patient terms, a shortlist of at most three (two reasons and one risk each) or the fact pattern, three "do this month" steps, and one closing line of caveats; at most one table of at most four columns and six rows, with no yardstick columns (put yardsticks in the text). Detail goes in follow-ups. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
 }
 
 /* ---------- what is on screen ---------- */
@@ -1313,6 +1359,8 @@ async function chatPrefetch(conv){
       const k="view:"+V.counties.map(c=>c.fips).sort().join(",");
       await add(k, "counties_in_view", async()=>V.counties.map(c=>Object.assign(chatCountyRow(c),chatCountySignals(c),
         {largest_medicare_advantage_insurers_in_county:c.insurers.slice(0,5).map(i=>({insurer:i.name, members:i.members, share_percent:i.share}))})));
+      const zs=[...new Set(V.doctors.map(p=>p.zip))].slice(0,12);
+      if(zs.length) await add("zips:"+zs.join(","), "zip_codes_in_view_who_lives_there", async()=>chatZipFacts(D,zs));
     } }
   if(!Object.keys(got).length) return "";
   return "[Already looked up for what is on screen; use these and do not look them up again: "+JSON.stringify(got)+"]\n\n";
@@ -1448,7 +1496,26 @@ function chatCountySignals(c){
     er_visits_per_1000_traditional_medicare_patients_2024:sg(c,'er'), percent_of_medicare_patients_in_medicare_advantage:sg(c,'ma_rate'),
     urgent_care_centres:nz(sg(c,'uc')), urgent_care_centres_per_100k_residents:sg(c,'uc_per100k'),
     percent_primary_care_office_visits_by_nurse_practitioners_2022:sg(c,'np22'), percent_primary_care_office_visits_by_nurse_practitioners_2024:sg(c,'np24'),
-    nurse_practitioners_in_primary_care:sg(c,'np_n'), physician_assistants_in_primary_care:sg(c,'pa_n')};
+    nurse_practitioners_in_primary_care:sg(c,'np_n'), physician_assistants_in_primary_care:sg(c,'pa_n'),
+    employers:chatEmployerFacts(c)};
+}
+function chatEmployerFacts(c){
+  if(sg(c,'jobs')==null&&sg(c,'cov_emp')==null) return null;
+  return {jobs_2022:sg(c,'jobs'), percent_change_in_jobs_2019_to_2022:sg(c,'job_growth'), workplaces_with_100_plus_staff:sg(c,'est100'), workplaces_with_500_plus_staff:sg(c,'est500'),
+    jobs_per_employed_resident:sg(c,'jobs_per_worker'), residents_under_65:sg(c,'u65'),
+    percent_under_65_covered_through_an_employer:sg(c,'cov_emp'), percent_under_65_on_medicaid:sg(c,'cov_mcd'), percent_under_65_uninsured:sg(c,'cov_none'),
+    median_household_income:sg(c,'income'), percent_households_limited_english:sg(c,'lep'),
+    employer_health_plans_100_plus_members_based_here:sg(c,'hp_n'), members_of_those_plans:sg(c,'hp_lives'),
+    largest_employer_health_plans_based_here:(sg(c,'emps')||[]).map(([n,cy,l,ad,ph])=>({sponsor:n, address:ad?ad+", "+cy:cy, phone:ph||null, members:l})),
+    workplace_clinics:sg(c,'ws'), occupational_health_sites:sg(c,'occ'),
+    workplace_and_occupational_clinics_listed:(sg(c,'clin')||[]).map(([n,cy,z,k])=>({name:n, city:cy, zip:z, kind:k==="ws"?"workplace clinic":"occupational health"})),
+    note:"Workplace counts are from Census County Business Patterns, which names no employers; the named employers are the health-plan sponsors above."};
+}
+// ZIP codes: who lives there (under-65 cover, income, language), from the state file.
+function chatZipFacts(d, zips){
+  const zc=(d&&d.raw&&d.raw.zipcov)||{};
+  return zips.filter(z=>zc[z]).map(z=>{ const v=zc[z]; return {zip:z, residents_under_65:v[0], percent_under_65_covered_through_an_employer:v[1],
+    percent_under_65_on_medicaid:v[2], percent_under_65_uninsured:v[3], median_household_income:v[4], percent_households_limited_english:v[5]}; });
 }
 // The signal fields a county sort ranks by, so search results stay small.
 const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_larger_group","clinicians_in_those_practices_now_under_another_organisation","of_which_new_organisation_has_hospital_or_health_system_name"],
@@ -1459,7 +1526,9 @@ const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_large
   fewest_wellness_visits_per_100:["wellness_visits_per_100_traditional_medicare_patients_2022","wellness_visits_per_100_traditional_medicare_patients_2024"],
   most_er_visits_per_1000:["er_visits_per_1000_traditional_medicare_patients_2024","percent_of_medicare_patients_in_medicare_advantage"],
   most_urgent_care_per_100k:["urgent_care_centres","urgent_care_centres_per_100k_residents"],
-  highest_share_of_visits_by_nurse_practitioners:["percent_primary_care_office_visits_by_nurse_practitioners_2024","nurse_practitioners_in_primary_care"]};
+  highest_share_of_visits_by_nurse_practitioners:["percent_primary_care_office_visits_by_nurse_practitioners_2024","nurse_practitioners_in_primary_care"],
+  most_jobs:["employers"], fastest_job_growth:["employers"], most_jobs_per_employed_resident:["employers"], highest_share_covered_through_an_employer:["employers"],
+  highest_share_uninsured_under_65:["employers"], most_members_of_employer_plans_based_here:["employers"], most_workplace_and_occupational_clinics:["employers"]};
 function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
 const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
@@ -1468,7 +1537,12 @@ const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_a
   most_medicare_patients_at_sites_no_longer_listed:VIEWS.c_closed.sort, highest_facility_billing_share:(a,b)=>(sg(b,'fac24')??-1)-(sg(a,'fac24')??-1),
   most_dsnp_members:VIEWS.c_dsnp.sort, fewest_wellness_visits_per_100:(a,b)=>(sg(a,'awv24')??1e9)-(sg(b,'awv24')??1e9),
   most_er_visits_per_1000:(a,b)=>(sg(b,'er')??-1)-(sg(a,'er')??-1), most_urgent_care_per_100k:(a,b)=>(sg(b,'uc_per100k')??-1)-(sg(a,'uc_per100k')??-1),
-  highest_share_of_visits_by_nurse_practitioners:(a,b)=>(sg(b,'np24')??-1)-(sg(a,'np24')??-1)};
+  highest_share_of_visits_by_nurse_practitioners:(a,b)=>(sg(b,'np24')??-1)-(sg(a,'np24')??-1),
+  most_jobs:VIEWS.e_jobs.sort, fastest_job_growth:(a,b)=>(sg(b,'job_growth')??-1e9)-(sg(a,'job_growth')??-1e9),
+  most_jobs_per_employed_resident:(a,b)=>(sg(b,'jobs_per_worker')??-1)-(sg(a,'jobs_per_worker')??-1),
+  highest_share_covered_through_an_employer:(a,b)=>(sg(b,'cov_emp')??-1)-(sg(a,'cov_emp')??-1),
+  highest_share_uninsured_under_65:(a,b)=>(sg(b,'cov_none')??-1)-(sg(a,'cov_none')??-1),
+  most_members_of_employer_plans_based_here:VIEWS.e_plans.sort, most_workplace_and_occupational_clinics:VIEWS.e_clinics.sort};
 async function chatCountyRows(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
   if(inView) a=Object.assign({},a,{state:D.state});
@@ -1507,7 +1581,9 @@ function chatRates(r){
   r=r||{};
   return {pcps_per_10k_residents:r.pcps_per_10k, wellness_visits_per_100_2024:r.awv24, er_visits_per_1000_2024:r.er,
     percent_visits_by_nurse_practitioners_2024:r.np24, percent_visits_billed_in_facility_setting_2024:r.fac24,
-    percent_medicare_in_medicare_advantage:r.ma_rate};
+    percent_medicare_in_medicare_advantage:r.ma_rate, percent_under_65_covered_through_an_employer:r.cov_emp,
+    percent_under_65_on_medicaid:r.cov_mcd, percent_under_65_uninsured:r.cov_none, percent_change_in_jobs_2019_to_2022:r.job_growth,
+    jobs_per_employed_resident:r.jobs_per_worker};
 }
 function chatStateMedians(d){
   if(chatMedMemo.has(d.state)) return chatMedMemo.get(d.state);
@@ -1524,6 +1600,7 @@ async function chatCounty(a){
     doctors_winding_down:wd.slice(0,8).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(8,wd.length), doctors_winding_down_total:wd.length,
     zip_codes_with_2_or_more_winding_down:c.zips.slice(0,6).map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
     yardsticks:chatStateMedians(d),
+    zip_codes_who_lives_there:chatZipFacts(d,[...new Set(c.doctors.map(p=>p.zip).concat(c.zips.map(z=>z.zip)))].slice(0,10)),
     largest_medicare_advantage_insurers_in_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
     practice_changes:chatPracticeChangeLists(c,3),
     how_to_read:"The insurers are the county's five largest Medicare Advantage insurers, with members and share of the county's Medicare Advantage. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
@@ -2014,11 +2091,13 @@ function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
     ["What's the opportunity in "+s+"?","Where patients are going without enough care or paying more for it, across all five kinds of data",
-     "What's the opportunity in "+s+"? Walk me through where patients are going without enough primary care or paying more for it: patients losing their doctor, places short of primary care, care going unmet, care getting more expensive, and who pays. Name the counties and numbers for each, then say what it means for an insurer pitch, for choosing and filling a clinic location, and for a nurse practitioner working there."],
+     "What's the opportunity in "+s+"? Walk me through where patients are going without enough primary care or paying more for it: patients losing their doctor, places short of primary care, care going unmet, care getting more expensive, and who pays. Name the counties and numbers for each, then say what it means for working with insurers and employers, for choosing and filling a clinic location, and for a nurse practitioner working there."],
     ["Where should we open a clinic?","Counties in "+s+" where older solo doctors are winding down and few other doctors are nearby",
      "Where should we open a clinic in "+s+"? Give me a shortlist of up to three places where patients are going without enough primary care or paying more for it, and where a nurse-practitioner clinic could fill a panel and be paid well. For each: why patients there need a clinic, the insurer to approach, and the main risk. Then the first three steps."],
-    ["Which insurer should we pitch?","Insurers with the most members living in those "+s+" counties, with the evidence",
-     "Which insurer should we pitch in "+s+", and with what evidence? Name the insurer, give me a three-line pitch about its members going without enough care or paying more for it, the ask, and the evidence by county."],
+    ["Which insurers have members where care is short?","Each insurer's members by county in "+s+", with the access and cost facts",
+     "Which Medicare Advantage insurers in "+s+" have the most members in counties where patients are going without enough primary care, losing their doctor or paying more for it? Give the fact pattern for the largest two, county by county against the state rate. No pitch."],
+    ["Where are the employers?","Jobs, large workplaces, under-65 cover and employer health plans by county in "+s,
+     "Where are the big workforces in "+s+"? Show the counties with the most jobs and the fastest job growth, workplaces with 100+ staff, how residents under 65 are covered, the largest employer health plans based there, and the workplace clinics already there, against the state rate."],
     ["Who is consolidating practices?","Practices absorbed by larger groups, solo doctors joining them, sites no longer listed and facility billing in "+s,
      "Who is consolidating primary care in "+s+"? Show the practices absorbed by a larger group (and which carry a hospital or health-system name), the solo doctors who joined groups of 25+, the primary-care sites no longer listed with the Medicare patients involved, and the counties where the share of visits billed at facility rates rose. Then say what this means for where we open and for an insurer pitch."],
     ["Where are patients underserved?","Dual-eligible (D-SNP) members, wellness visits, ER use and urgent care by county in "+s,
@@ -2038,7 +2117,8 @@ const CHAT_ABOUT={
     ["Should we open here?",()=>true,"Should we open a clinic in {n}, {s}? Give the case for, the case against and what would tip it, each tied to a number set beside the state figure, then say which way the facts lean."],
     ["Run the numbers",r=>r.winding_down>0,"Run the numbers for a clinic in {n}, {s}: how many patients could a new clinic pick up and how many nurse practitioners would that need? Show the assumptions you used."],
     ["Doctors",r=>r.winding_down>0,"List the solo doctors winding down in {n}, {s}, with their city, the change in Medicare patients and how many PCPs are within 4 miles."],
-    ["Payer pitch",r=>r.winding_down>0&&r.insurers.length>0,"Which insurer should we pitch about {n}, {s}, and what are the three points to make? Use only figures you hold for this county."],
+    ["Insurer facts",r=>r.insurers.length>0,"Give me the fact pattern for the largest Medicare Advantage insurers in {n}, {s}: members and share, and the county's access and cost facts against the state rate. No pitch."],
+    ["Employers here",r=>sg(r,'jobs')>0,"What are the employer facts for {n}, {s}: jobs and growth, large workplaces, under-65 cover, the largest employer health plans based here and workplace clinics, against the state rate?"],
     ["Practice changes",r=>nz(sg(r,'absorbed'))+nz(sg(r,'closed'))+nz(sg(r,'to_group'))>0,"What practice changes do you hold for {n}, {s}: practices absorbed by a larger group, solo doctors who joined groups of 25+, primary-care sites no longer listed and facility billing? Say what they mean for a clinic and an insurer pitch here."],
     ["Patients and plans",r=>sg(r,'dsnp')!=null||sg(r,'awv24')!=null||sg(r,'er')!=null,"For {n}, {s}: how many dual-eligible (D-SNP) members, how many wellness visits per 100 Medicare patients and ER visits per 1,000, and how many urgent-care centres? Set each beside the state figure and say what it suggests about access."],
     ["Export doctors",r=>r.at_risk>0,"Make me a spreadsheet of every solo doctor age 66+ in {n}, {s}."]],
@@ -2048,15 +2128,15 @@ const CHAT_ABOUT={
     ["What it means for a clinic",p=>!!p.county,"What does the record for {n} (NPI {id}) mean for a clinic in {c}, {s}? Set this practice beside the other solo doctors winding down there and the local supply."],
     ["County read",p=>!!p.county,"Should we open a clinic in {c}, {s}? Give the case for, the case against and which way the facts lean."]],
   insurer:[
-    ["Pitch",i=>i.counties.length>0,"Build the pitch to {n} in {s}: where its members are going without enough primary care, losing their doctor or paying more for it, with the facts by county, the ask, and what weakens the case."],
+    ["Fact pattern",i=>i.counties.length>0,"Give me the fact pattern for {n} in {s}: its members by county, and for each county the access, losing-care and cost facts against the state rate. No pitch."],
     ["Its counties",i=>i.counties.length>0,"List the counties where {n} has the most members in {s}, with its share of each county's Medicare Advantage members and the access, losing-care and cost facts there."],
     ["D-SNP members",i=>i.dsnp>0,"How many dual-eligible (D-SNP) members does {n} have in {s}, and in which counties? Where do those counties also have solo doctors winding down or practices absorbed by a larger group?"],
-    ["Versus other insurers",()=>true,"How does {n} compare with the other insurers in {s} on members living in counties where solo doctors are winding down? Say which is the stronger first pitch and why."],
+    ["Versus other insurers",()=>true,"How does {n} compare with the other insurers in {s}: members, the counties where they are concentrated, and those counties' access and cost facts against the state rate?"],
     ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]],
   state:[
     ["Big picture",()=>true,"What stands out in {n}? Give me the big picture and the two or three distinct cases the data supports."],
     ["Where to open",()=>true,"Where should we open a clinic in {n}? Give a shortlist of counties with the numbers that put each there and the main drawback of each."],
-    ["Which insurer",()=>true,"Which insurer should we pitch in {n}, and with what evidence?"],
+    ["Insurers",()=>true,"Which insurers have the most members in {n}, and what are the access and cost facts in their largest counties?"],
     ["Practice changes",()=>true,"Who is consolidating primary care in {n}? Show practices absorbed by a larger group, solo doctors who joined groups of 25+, primary-care sites no longer listed and facility billing, by county."],
     ["Underserved patients",()=>true,"Where are patients underserved in {n}? Use D-SNP members, wellness visits, ER visits and urgent care by county, and show where they overlap with solo doctors winding down."],
     ["Compare",()=>true,"How does {n} compare with the other states on solo doctors winding down, the share winding down and PCPs per 10k residents?"]]
@@ -2081,7 +2161,7 @@ function chatWelcome(){
   chatLogEl().innerHTML="";
   const n=SUMMARY.national||{};
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
-    '<div class="chat-sub">Where patients are going without enough primary care, or paying more for it, and where a nurse-practitioner clinic could serve them and be paid well. Ask where to open, whom to pitch, or what is around you.</div>');
+    '<div class="chat-sub">Where patients are going without enough primary care, or paying more for it, and where a nurse-practitioner clinic could serve them and be paid well. Ask where to open, where insurers&rsquo; members or employers are short of care, or what is around you.</div>');
   const lab1=document.createElement("div"); lab1.className="chat-lab"; lab1.textContent="New here?"; d.appendChild(lab1);
   const pills=document.createElement("div"); pills.className="chat-pills";
   [["What is this tool?","about"],["How do I use it?","howto"],["Where does the data come from?","sources"]].forEach(([t,k])=>{
@@ -2146,11 +2226,13 @@ function chatMdAbout(){
   const awv=big.filter(c=>sg(c,'awv24')!=null).sort((a,b)=>sg(a,'awv24')-sg(b,'awv24')).slice(0,2);
   const er=top(big,c=>sg(c,'er'),2), ab=top(C,c=>sg(c,'absorbed'),2), ins=D.insurers.slice().sort((a,b)=>b.members-a.members)[0];
   const dsI=D.insurers.slice().sort((a,b)=>b.dsnp-a.dsnp)[0], npTop=top(big,c=>sg(c,'np24'),2);
+  const rt=(g.rates||{}), jb=top(C,c=>sg(c,'jobs'),2);
+  const eTop=C.flatMap(c=>sg(c,'emps')||[]).sort((a,b)=>b[2]-a[2]).slice(0,3);
   [...wd,...cl,...low,...awv,...er,...ab].forEach(chatSeen); chatSeenState(D.state);
   const list=(arr,f)=>arr.map(c=>c.name+" ("+f(c)+")").join(", "), list2=(arr,f)=>arr.map(c=>c.name+": "+f(c)).join("; ");
   const sec=(t,hold,here,why)=>"**"+t+"**\n- **What I hold:** "+hold+"\n- **In "+nm+":** "+here+"\n- **Why it matters, and the opportunity:** "+why+"\n\n";
   return "**Open Territory maps where patients are going without enough primary care, or paying more for it, and where a Corner nurse-practitioner clinic could serve them and be paid well by insurers.** "+
-    "I bring together five kinds of public data. For each: what I hold, what it shows in "+nm+" right now, and the opportunity.\n\n"+
+    "I bring together six kinds of public data. For each: what I hold, what it shows in "+nm+" right now, and the opportunity.\n\n"+
     sec("1. Patients losing their doctor",
       "solo doctors age 66+ whose Medicare patients fell 20% or more from "+y.by+" to "+y.ly+" or who stopped billing; primary-care sites no longer listed in the CMS directory.",
       fmt(s.winddown)+" of "+fmt(s.vulnerable)+" solo doctors age 66+ are winding down, with "+fmt(s.medicare_at_risk)+" Medicare patients"+(wd.length?(wd[0].winding_down>1?", mainly in ":" in ")+list(wd,c=>c.winding_down):"")+
@@ -2170,12 +2252,19 @@ function chatMdAbout(){
       "practices absorbed by larger groups (and which carry a hospital or health-system name), solo doctors who joined groups of 25+, and the share of office visits billed at facility rates.",
       fmt(g.absorbed||0)+" practices absorbed"+(g.absorbed_hosp?", "+g.absorbed_hosp+" of them under "+(g.absorbed_hosp===1?"a hospital or health-system name":"hospital or health-system names"):"")+(ab.length?" ("+list2(ab,c=>sg(c,'absorbed'))+")":"")+"; "+fmt(g.to_group||0)+" solo doctors joined large groups; "+fmt(g.fac_switch||0)+" clinicians moved to mostly facility billing.",
       "when independent practices join larger systems, visits can be billed at hospital rates, which generally costs insurers more (general knowledge, not a price I hold). That is the case for an independent, lower-cost clinic.")+
-    sec("5. Who pays",
-      "each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members, who have both Medicare and Medicaid.",
+    sec("5. Who pays through insurers",
+      "each Medicare Advantage insurer's members by county and its share of each county, and dual-eligible (D-SNP) members, who have both Medicare and Medicaid.",
       (ins?ins.name+" is the largest Medicare Advantage insurer, with "+fmt(ins.members)+" members. ":"")+fmt(g.dsnp||0)+" D-SNP members"+(dsI&&dsI.dsnp?", the most with "+dsI.name+" ("+fmt(dsI.dsnp)+")":"")+".",
-      "it tells you which insurer to approach, with which counties as evidence. D-SNP members need frequent primary care and are a group insurers are growing.")+
+      "it shows which insurers' members live where care is short, losing their doctor or getting more expensive. D-SNP members need frequent primary care and are a group insurers are growing.")+
+    sec("6. Employers",
+      "jobs by county and their change since 2019, workplaces with 100+ staff, how residents under 65 are covered (through work, Medicaid, uninsured), employer health plans with 100+ members based in each county, and workplace and occupational-health clinics.",
+      (rt.jobs?fmt(rt.jobs)+" jobs"+(rt.job_growth!=null?" ("+(rt.job_growth>0?"+":"")+rt.job_growth+"% since 2019)":"")+", "+fmt(rt.est100||0)+" workplaces with 100+ staff"+(jb.length?"; most jobs: "+list(jb,c=>short(sg(c,'jobs'))):"")+". ":"")+
+        (rt.cov_emp!=null?rt.cov_emp+"% of residents under 65 are covered through work, "+rt.cov_mcd+"% by Medicaid and "+rt.cov_none+"% are uninsured. ":"")+
+        (eTop.length?"Largest employer health plans based here: "+eTop.map(([nmE,cy,l])=>orgName(nmE)+" ("+fmt(l)+" members)").join(", ")+". ":"")+
+        fmt((rt.ws||0)+(rt.occ||0))+" workplace or occupational-health clinics.",
+      "employers that pay their staff's care (most large ones do, as general knowledge) can contract a clinic directly, on site or nearby, which brings in patients under 65 that the Medicare figures miss.")+
     "**Where to start**\n"+
-    "- **Negotiating with an insurer:** set Rank by to an insurer fact, or ask me \"Which insurer should we pitch in "+nm+"?\" for the evidence pack.\n"+
+    "- **Working with insurers or employers:** set Rank by to an insurer or employer fact, or ask me \"Which insurers have members where care is short in "+nm+"?\" or \"Where are the employers?\" for the fact pattern.\n"+
     "- **Choosing and filling a location:** ask \"Where should we open a clinic in "+nm+"?\", then open a county for its doctors, sites no longer listed and insurers, and ask me to run the clinic numbers.\n"+
     "- **A nurse practitioner mapping your area:** zoom the map to your neighbourhood and ask \"What's the opportunity around here?\"\n\n"+
     "Across "+n.states_covered+" states I hold "+fmt(n.vulnerable_total)+" solo doctors age 66+, "+fmt(n.winddown_total)+" of them winding down. Medicare figures are traditional Medicare only, and I hold no prices or contract rates.";
@@ -2187,7 +2276,7 @@ function chatMdHowTo(){
     "4. **Ask here in plain words.** I know which state, ranking and record are on your screen, so \"should we open here?\" works. Press the microphone to speak a question.\n"+
     "5. **Names in my answers are links.** Click a county, doctor, insurer or state to open it on the map.\n"+
     "6. **Take it with you.** Any table has a download button, and I can build a spreadsheet of any list.\n\n"+
-    "Good first questions: what's the opportunity in this state, where should we open a clinic, which insurer should we pitch, or zoom to your area and ask what's around here.";
+    "Good first questions: what's the opportunity in this state, where should we open a clinic, which insurers have members where care is short, where the employers are, or zoom to your area and ask what's around here.";
 }
 // The whole list as ranked on the left, with a spreadsheet of every row.
 function chatMdRanking(){

@@ -412,6 +412,33 @@ def main() -> None:
                                     if k not in RAW_KEYS})
     sig_doc = sig["doctors"]
 
+    # Employers (step 7): workforce, coverage of under-65s, large employer health plans, workplace clinics.
+    emp_path = os.path.join(C.PROC_DIR, "employers.json")
+    emp = json.load(open(emp_path)) if os.path.exists(emp_path) else {"counties": {}, "zips": {}}
+    emp_c = emp["counties"]
+    EMP_RAW = {"u65_emp", "u65_mcd", "u65_none", "top", "workers", "jobs19", "est", "clin"}
+    for st_feats in counties_by_state.values():
+        for f in st_feats:
+            e = emp_c.get(f["properties"].get("GEOID"), {})
+            f["properties"].update({k: v for k, v in e.items() if k not in EMP_RAW})
+            if e.get("top"):
+                f["properties"]["emps"] = e["top"][:5]
+            if e.get("clin"):
+                f["properties"]["clin"] = e["clin"]
+    zip_main = dict(zip(reference.zcta_county()["zcta"].to_list(), reference.zcta_county()["county_fips"].to_list()))
+
+    def emp_rates(fips_list):
+        def tot(k):
+            return sum(emp_c.get(cf, {}).get(k, 0) or 0 for cf in fips_list)
+        u, j, j19 = tot("u65"), tot("jobs"), sum(emp_c.get(cf, {}).get("jobs19", 0) or 0
+                                                for cf in fips_list if emp_c.get(cf, {}).get("job_growth") is not None)
+        jg = sum(emp_c.get(cf, {}).get("jobs", 0) or 0 for cf in fips_list if emp_c.get(cf, {}).get("job_growth") is not None)
+        r = lambda a, b: round(100 * a / b, 1) if b else None
+        return {"cov_emp": r(tot("u65_emp"), u), "cov_mcd": r(tot("u65_mcd"), u), "cov_none": r(tot("u65_none"), u),
+                "jobs": j, "job_growth": r(jg - j19, j19), "est100": tot("est100"), "est500": tot("est500"),
+                "jobs_per_worker": round(j / tot("workers"), 2) if tot("workers") else None,
+                "hp_n": tot("hp_n"), "hp_lives": tot("hp_lives"), "ws": tot("ws"), "occ": tot("occ")}
+
     vint = C.read_vintage()
     states_out = {}
     present_states = sorted(set(pins["state"].to_list()))
@@ -465,6 +492,9 @@ def main() -> None:
             "counties": _round_features(counties_by_state.get(st, []), 3),
             "talking_points": tps, "payers": payers, "counties_need": need, "bbox": bbox,
             "absorbed": absorbed, "closed": closed, "to_group": to_group,
+            # ZIP code: [residents under 65, % covered through work, % Medicaid, % uninsured,
+            #            median household income, % households with limited English]
+            "zipcov": {z: v for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
         }
         json.dump(state_file, open(os.path.join(C.WEB_STATES, f"{st}.json"), "w"))
 
@@ -517,7 +547,7 @@ def main() -> None:
                 "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
                 "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
                                    / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
-                "rates": state_rates(st_fips),
+                "rates": state_rates(st_fips) | emp_rates(st_fips),
             },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
@@ -547,7 +577,7 @@ def main() -> None:
         "np_share": round(100 * sum(v.get("npv24", 0) for v in sig_c.values())
                           / max(1, sum(v.get("pcv24", 0) for v in sig_c.values())), 1),
         "np_primary_care": sum(v.get("np_n", 0) for v in sig_c.values()),
-        "rates": state_rates(list(county_supply.keys() | sig_c.keys())),
+        "rates": state_rates(list(county_supply.keys() | sig_c.keys())) | emp_rates(list(emp_c.keys())),
     }
     sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment",
                                      "dac_archive", "partb_service", "geo_variation", "nppes")
