@@ -1131,15 +1131,15 @@ const CHAT_COUNTY_SORTS=["most_medicare_advantage_members","highest_share_under_
   "most_jobs","fastest_job_growth","most_jobs_per_employed_resident","highest_share_covered_through_an_employer","highest_share_uninsured_under_65",
   "most_members_of_employer_plans_based_here","most_workplace_and_occupational_clinics"];
 const CHAT_STATE_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","most_winding_down_with_thin_supply","most_patients_losing_their_doctor","fewest_pcps_per_10k_residents","highest_share_under_65_on_medicaid","highest_share_under_65_uninsured"];
-const CHAT_CATEGORY=["corner_market","planned_expansion","np_can_own_clinic","np_ownership_restricted"];
+const CHAT_CATEGORY=["corner_market","planned_expansion","np_full_practice_authority","np_physician_agreement_required"];
 const CHAT_FILE_PROP={type:"string",description:"Short file name, no extension."};
 
 const CHAT_TOOLS=[
   {name:"search_states",
    description:"Rank or filter the states I cover, with each state's headline numbers and the national totals. Use it for \"which states\", \"where next\" and national roll-up questions. Returns at most `limit` rows and says how many matched.",
    input_schema:{type:"object",properties:{
-     category:{type:"string",enum:CHAT_CATEGORY,description:"corner_market = Corner already operates there. np_can_own_clinic = NP full practice authority (no physician agreement needed), not yet a Corner market."},
-     np_can_own_clinic:{type:"boolean",description:"true = every state with NP full practice authority, Corner markets included."},
+     category:{type:"string",enum:CHAT_CATEGORY,description:"corner_market = Corner already operates there. np_full_practice_authority = NP full practice authority (no physician agreement needed), not yet a Corner market."},
+     np_full_practice_authority:{type:"boolean",description:"true = every state with NP full practice authority, Corner markets included."},
      sort_by:{type:"string",enum:CHAT_STATE_SORTS,description:"Default most_winding_down."},
      limit:{type:"integer",description:"Rows to return, 1 to 52. Default 10."}}}},
   {name:"get_state",
@@ -1352,6 +1352,15 @@ For an insurer, use its counties_by_members, its counties below the shortage lin
 Places, never compass points. Name ZIP codes with their town; never describe them as "north", "south", "east" or "west" of anything. Use need_against_state for each ZIP: never point an NP to a ZIP marked lower need without saying so.
 Sites marked may_not_be_an_office_practice: say their patients may not walk into a new clinic.
 Never correct an earlier answer about distance, size or ranking unless a lookup in this turn shows it was wrong.
+Use every list you were given. Before saying anything is not in the data, check doctors_winding_down (with address and phone), practice_changes, the ZIP rows (their doctors_winding_down_here and primary_care_sites_no_longer_listed_here) and the insurer rows. For a question about a ZIP or a neighbourhood, name the sites no longer listed and the doctors winding down there, biggest patient pools first, with address and phone where given. Contact details from these public records are welcome.
+"Most", "highest", "largest" and "best" about any set, even "of these", only after checking every member of the set on that very figure; otherwise say "among the largest". Rank shortlists with search_counties and its sort, and label each table by the figure it is sorted on. For a county's Medicare Advantage size use medicare_advantage_members_all_insurers.
+Offer next steps only that a lookup here can do. Never offer to "pull" a split the lookups do not hold.
+Fact patterns, never a pitch: no "why a plan would pay", "your leverage", talking points or scripts.
+How patients pay. When pointing at ZIPs with many on Medicaid or uninsured, say how they pay: Medicaid managed-care plans pay for visits (name the plans serving the county); uninsured patients usually need sliding-scale fees or a health-centre partner. Never say Medicaid patients bring little or no revenue.
+Employers. An employer clinic serves people already covered through work: rank employer opportunities by covered-through-work share, jobs, large workplaces and plan members, across the whole metro area rather than one county. Keep uninsured and Medicaid figures for the community-clinic case, separate from the employer case. If a workplace clinic sits in an employer plan sponsor's ZIP, say the sponsor may already have one. Concentra and similar are occupational-health sites, not workplace primary-care clinics.
+Tribal lands. In counties with large tribal lands (for example Apache, Navajo and Coconino in Arizona; McKinley and San Juan in New Mexico), people covered only by the Indian Health Service count as uninsured and tribal or IHS clinics often bill as facilities; say so before reading those figures as need or cost.
+Feelings first. If the person says they are scared, worried or unsure, open with one or two plain sentences that take that seriously, then lead with the steps that lower the risk (keep the current job while credentialing, start part time, contract with plans before signing a lease).
+Clinic numbers. Give panel sizes or ramp times only when asked, and then only from the clinic model, once, as estimates.
 Flagged figures. When a lookup returns data_warnings for a county, say "verify locally" beside that figure and never build an argument on it.
 One number to plan on. For patient numbers give one figure to plan on per answer: the real Medicare counts when they exist; the 1,200-per-doctor estimate only when no real count exists, and never both side by side.
 Say it once. Say each standing caveat and general step (credentialing takes 3 to 6 months, the CAQH profile, "traditional Medicare only", what Medicare Advantage or D-SNP means) once per conversation; in later answers spend the words on local facts. Explain "winding down" and "no longer listed" in plain words the first time they appear.
@@ -1497,11 +1506,11 @@ async function chatStates(a){
   return Promise.all(SUMMARY.state_list.map(loadState));
 }
 const CHAT_CAT_LABEL={active:"Corner market",expansion:"Planned expansion",fpa:"NP full practice authority",non_fpa:"Physician agreement required"};
-const CHAT_CAT_KEY={corner_market:"active",planned_expansion:"expansion",np_can_own_clinic:"fpa",np_ownership_restricted:"non_fpa"};
+const CHAT_CAT_KEY={corner_market:"active",planned_expansion:"expansion",np_full_practice_authority:"fpa",np_physician_agreement_required:"non_fpa"};
 // The ranked list carries the headline columns; one state on its own carries them all.
 function chatStateRow(st, full){
   const s=SUMMARY.states[st]; chatSeenState(st);
-  const o={state:s.name, category:CHAT_CAT_LABEL[s.corner_status]||s.corner_status, np_can_own_clinic:!!s.fpa,
+  const o={state:s.name, category:CHAT_CAT_LABEL[s.corner_status]||s.corner_status, np_full_practice_authority:!!s.fpa,
     np_practice_rules:(s.fpa?"NP full practice authority: NPs can practise and open a clinic without a physician agreement (2025 list)":"NPs need a collaborating, supervising or delegating physician arrangement (2025 list); they can still run a clinic")+(s.np_note?". Exception: "+s.np_note:""),
     whole_state_rates:chatRates(s.signals&&s.signals.rates),
     solo_doctors_winding_down:s.winddown, solo_doctors_age_66_plus:s.vulnerable, steep_drop_or_stopped:s.steep_stopped,
@@ -1522,14 +1531,14 @@ const CHAT_STATE_SORT={most_winding_down:s=>-s.winddown, most_solo_doctors_age_6
   highest_share_under_65_on_medicaid:s=>-nz(((s.signals||{}).rates||{}).cov_mcd), highest_share_under_65_uninsured:s=>-nz(((s.signals||{}).rates||{}).cov_none)};
 function chatSearchStates(a){
   const S=SUMMARY.states, key=CHAT_STATE_SORT[a.sort_by||"most_winding_down"];
-  let list=SUMMARY.state_list.filter(st=>(!a.category||S[st].corner_status===CHAT_CAT_KEY[a.category]) && (a.np_can_own_clinic==null||!!S[st].fpa===a.np_can_own_clinic));
+  let list=SUMMARY.state_list.filter(st=>(!a.category||S[st].corner_status===CHAT_CAT_KEY[a.category]) && (a.np_full_practice_authority==null||!!S[st].fpa===a.np_full_practice_authority));
   list.sort((x,y)=>key(S[x])-key(S[y]));
   const lim=chatLimit(a.limit,10,52), n=SUMMARY.national||{};
   return {matched:list.length, showing:Math.min(lim,list.length), sorted_by:a.sort_by||"most_winding_down",
     states:list.slice(0,lim).map(st=>chatStateRow(st)),
     national_totals:{states_and_territories_covered:n.states_covered, solo_doctors_age_66_plus:n.vulnerable_total, solo_doctors_winding_down:n.winddown_total,
       winding_down_with_thin_local_supply:n.tier_a_total, medicare_patients_with_doctors_winding_down:n.medicare_at_risk_total,
-      active_pcps:n.active_pcps_total, solo_doctors_age_66_plus_in_states_where_np_can_own_clinic:n.fpa_vulnerable},
+      active_pcps:n.active_pcps_total, solo_doctors_age_66_plus_in_states_where_np_full_practice_authority:n.fpa_vulnerable},
     note:"estimated_patients_losing_their_doctor is 1,200 patients per doctor winding down: an estimate, say \"about\". NP ownership follows a 2025 list; verify before acting."};
 }
 // Each access fact for a county as "value (state rate; % above or below; rank in the state)", worked out here so the
@@ -1556,7 +1565,7 @@ function chatCountyRow(c){
   return {county:c.name, state:SUMMARY.states[c._st].name, solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk,
     steep_drop_or_stopped:c.steep, winding_down_with_thin_local_supply:c.wd_thin, medicare_patients_with_doctors_winding_down:c.patients,
     active_pcps:c.active_pcps, residents:c.residents, pcps_per_10k_residents:c.per10k,
-    below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE, medicare_advantage_members_top_5_insurers:chatMA(c)||null,
+    below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE, medicare_advantage_members_all_insurers:c.ma_members||null, medicare_advantage_members_top_5_insurers:chatMA(c)||null,
     against_the_state:chatVsState(c)};
 
 }
@@ -1649,11 +1658,21 @@ function chatZipRow(d, z, v){
   const c=d.byFips.get(v[6]), wd=d.doctors.filter(p=>p.zip===z&&p.is_winddown);
   const R=((SUMMARY.states[d.state]||{}).signals||{}).rates||{}, need=nz(v[2])+nz(v[3]), sneed=nz(R.cov_mcd)+nz(R.cov_none);
   return {zip:z, town:v[7]||(c?c.name.replace(/ (County|Parish|Borough)$/,"")+" area":null), county:c?c.name:null,
-    need_against_state:sneed?(need>=sneed*1.15?"higher need than the state":need<=sneed*0.85?"lower need than the state (better covered, often higher income)":"about the state level"):null, residents_under_65:v[0], percent_under_65_on_medicaid:v[2], percent_under_65_uninsured:v[3],
+    need_against_state:chatNeedLabel(v,R), residents_under_65:v[0], percent_under_65_on_medicaid:v[2], percent_under_65_uninsured:v[3],
     percent_under_65_covered_through_an_employer:v[1], median_household_income:v[4], percent_households_limited_english:v[5],
-    solo_doctors_winding_down_here:wd.length||0, their_medicare_patients:wd.reduce((s,p)=>s+(p.benes_latest||0),0)||0};
+    solo_doctors_winding_down_here:wd.length||0, their_medicare_patients:wd.reduce((s,p)=>s+(p.benes_latest||0),0)||0,
+    doctors_winding_down_here:wd.slice(0,6).map(p=>({name:chatSeen(p).name, address:p.address?titlecase(p.address):null, phone:p.phone||null, medicare_patients:p.benes_latest})),
+    primary_care_sites_no_longer_listed_here:(c?c.closedList:[]).filter(x=>x.zip===z).sort((a,b)=>b.patients-a.patients).slice(0,4).map(x=>({site:orgName(x.name),
+      medicare_patients_of_its_clinicians_2024:x.patients, clinicians:x.clinicians, may_not_be_an_office_practice:CHAT_NOT_OFFICE.test(x.name||"")||undefined}))};
 }
-const chatNeed=v=>nz(v[2])+nz(v[3]);   // share of under-65s on Medicaid or uninsured
+const chatNeed=v=>nz(v[2])+nz(v[3]);
+// Higher need when either Medicaid or uninsured share is 15%+ above the state; lower only when both are 15%+ below.
+function chatNeedLabel(v,R){
+  const m=R.cov_mcd, u=R.cov_none; if(m==null||u==null) return null;
+  const hiM=nz(v[2])>=m*1.15, hiU=nz(v[3])>=u*1.15, lo=nz(v[2])<=m*0.85&&nz(v[3])<=u*0.85;
+  if(hiM||hiU) return "higher need than the state ("+[hiM?"Medicaid "+v[2]+"% vs "+m+"%":null,hiU?"uninsured "+v[3]+"% vs "+u+"%":null].filter(Boolean).join("; ")+")";
+  return lo?"lower need than the state (better covered, often higher income)":"about the state level (Medicaid "+v[2]+"% vs "+m+"%; uninsured "+v[3]+"% vs "+u+"%)";
+}   // share of under-65s on Medicaid or uninsured
 const CHAT_ZIP_SORT={most_need:(a,b)=>chatNeed(b[1])-chatNeed(a[1]), most_on_medicaid:(a,b)=>nz(b[1][2])-nz(a[1][2]),
   most_uninsured:(a,b)=>nz(b[1][3])-nz(a[1][3]), lowest_income:(a,b)=>(a[1][4]??1e9)-(b[1][4]??1e9),
   most_limited_english:(a,b)=>nz(b[1][5])-nz(a[1][5]), most_people:(a,b)=>b[1][0]-a[1][0]};
@@ -1738,7 +1757,7 @@ function chatFindCounty(d, name){
 }
 function chatDoctorBrief(p){
   const y=chatYears(); chatSeen(p);
-  const o={name:p.name, npi:p.npi, city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
+  const o={name:p.name, npi:p.npi, address:p.address?titlecase(p.address):null, phone:p.phone||null, city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
   o["medicare_patients_"+y.by]=p.benes_base; o["medicare_patients_"+y.ly]=p.benes_latest;
   o.change_in_medicare_patients_percent=p.benes_pct_change; o.winding_down=!!p.is_winddown;
   o.drop_steeper_than_local_market=!!p.provider_specific; o.active_pcps_within_4_miles=p.nearby_active_pcps; o.thin_local_supply=!!p.thin_local_supply;
@@ -1767,13 +1786,13 @@ async function chatCounty(a){
   const wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
   c.insurers.forEach(i=>{if(i._id)chatOrgIds.set(i.name,i._id);});
   return Object.assign(chatCountyRow(c),chatCountySignals(c),{
-    doctors_winding_down:wd.slice(0,8).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(8,wd.length), doctors_winding_down_total:wd.length,
+    doctors_winding_down:wd.slice(0,20).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(20,wd.length), doctors_winding_down_total:wd.length,
     zip_codes_with_2_or_more_winding_down:c.zips.slice(0,6).map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
     yardsticks:chatStateMedians(d),
     zip_codes_with_most_need:Object.entries(d.raw.zipcov||{}).filter(([,v])=>v[6]===c.fips&&v[0]>=1000).sort(CHAT_ZIP_SORT.most_need).slice(0,6).map(([z,v])=>chatZipRow(d,z,v)),
     zip_codes_in_county_total:Object.values(d.raw.zipcov||{}).filter(v=>v[6]===c.fips).length,
     largest_medicare_advantage_insurers_in_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
-    practice_changes:chatPracticeChangeLists(c,3),
+    practice_changes:chatPracticeChangeLists(c,6),
     how_to_read:"The insurers are the county's five largest Medicare Advantage insurers, with members and share of the county's Medicare Advantage. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
 }
 const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p=>p.decline_band==="steep"||p.decline_band==="stopped",
@@ -1819,7 +1838,7 @@ async function chatDoctor(a){
 async function chatState(a){
   const d=(await chatStates({state:a.state}))[0], row=chatStateRow(d.state,true);
   d.insurers.forEach(chatSeen);
-  return Object.assign(row,{summary:d.sum.lede, medicaid:chatStateMedicaid(d), counties_that_stand_out:chatStandOuts(d),
+  return Object.assign(row,{counties_below_shortage_line:d.counties.filter(c=>c.residents>0&&c.per10k!=null&&c.per10k<SHORTAGE).length, summary:d.sum.lede, medicaid:chatStateMedicaid(d), counties_that_stand_out:chatStandOuts(d),
     counties_with_most_winding_down:d.counties.slice().sort(SORTS.counties.wd).filter(c=>c.at_risk>0).slice(0,5).map(chatCountyRow),
     largest_insurers:d.insurers.slice().sort(SORTS.insurers.mem).slice(0,5).map(chatInsurerRow)});
 }
@@ -2157,6 +2176,8 @@ function chatInline(s){
   return t.replace(/\u0001(\d+)\u0001/g,(m,n)=>keep[+n]);
 }
 function chatMarkdown(src){
+  // The model occasionally slips a word of Chinese, Japanese or Korean into English text; drop it.
+  src=(src||"").replace(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uff00-\uffef]+/g,"");
   const lines=(src||"").replace(/\r/g,"").split("\n"), out=[];
   const cells=l=>l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(c=>c.trim());
   let n=0;

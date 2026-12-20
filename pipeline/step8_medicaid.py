@@ -10,7 +10,7 @@ Limits, carried into the site's wording:
   - Enrolment is statewide per plan, not per county. A county's plans are the ones whose service area names it
     (or are statewide); how many members each has in that county is not published nationally.
   - Where a state wrote a region name (e.g. Texas "Harris SDA", Ohio "Central") the plan is kept at state level
-    with that text, and is not tied to counties, except a Texas SDA, which always includes the county it is named after.
+    with that text, and is not tied to counties, except a Texas SDA, which is expanded to all its counties (TX_SDA).
   - Only comprehensive managed-care plans and primary-care case management are kept: dental-only, transport,
     PACE and behavioural-health-only plans are left out.
 """
@@ -87,6 +87,21 @@ def group(program: str, plan: str) -> str:
     return "general"
 
 
+# Texas Medicaid service delivery areas (HHSC STAR/STAR+PLUS maps); counties outside them form the rural areas (MRSA).
+TX_SDA = {
+    "BEXAR": "Atascosa, Bandera, Bexar, Comal, Guadalupe, Kendall, Medina, Wilson",
+    "DALLAS": "Collin, Dallas, Ellis, Hunt, Kaufman, Navarro, Rockwall",
+    "EL PASO": "El Paso, Hudspeth",
+    "HARRIS": "Austin, Brazoria, Fort Bend, Galveston, Harris, Matagorda, Montgomery, Waller, Wharton",
+    "HIDALGO": "Cameron, Duval, Hidalgo, Jim Hogg, Maverick, McMullen, Starr, Webb, Willacy, Zapata",
+    "JEFFERSON": "Chambers, Hardin, Jasper, Jefferson, Liberty, Newton, Orange, Polk, San Jacinto, Tyler, Walker",
+    "LUBBOCK": "Carson, Crosby, Deaf Smith, Floyd, Garza, Hale, Hockley, Hutchinson, Lamb, Lubbock, Lynn, Potter, Randall, Swisher, Terry",
+    "NUECES": "Aransas, Bee, Brooks, Calhoun, Goliad, Jim Wells, Kenedy, Kleberg, Live Oak, Nueces, Refugio, San Patricio, Victoria",
+    "TARRANT": "Denton, Hood, Johnson, Parker, Tarrant, Wise",
+    "TRAVIS": "Bastrop, Burnet, Caldwell, Fayette, Hays, Lee, Travis, Williamson",
+}
+
+
 def counties_for(area: str, st: str, by_name: dict) -> tuple:
     """-> ("all", None) | ("counties", [fips]) | ("region", None)."""
     a = area or ""
@@ -113,6 +128,9 @@ def counties_for(area: str, st: str, by_name: dict) -> tuple:
         if not n or re.fullmatch(r"\d+|\d+ COUNTIES|COUNTIES", n):
             continue
         n = ALIASES.get(n, n)
+        if st == "TX" and n in TX_SDA:
+            out += [by_name[_norm(x)] for x in TX_SDA[n].split(", ") if _norm(x) in by_name]; hit += 1
+            continue
         f = by_name.get(n) or by_name.get(ALIASES.get(n, ""))
         if f:
             out.append(f); hit += 1

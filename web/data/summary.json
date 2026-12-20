@@ -482,7 +482,7 @@
   "CT": {
    "name": "Connecticut",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP practises three years and 2,000 hours in collaboration with a physician before practising independently.",
    "corner_status": "fpa",
    "lede": "22 solo doctors here are actively winding down \u2014 about 3,198 Medicare patients (and their larger full panels, ~26,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 26400,
@@ -596,7 +596,7 @@
   "DE": {
    "name": "Delaware",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP completes two years and 4,000 hours under a collaborative agreement before practising independently.",
    "corner_status": "fpa",
    "lede": "5 solo doctors here are actively winding down \u2014 about 646 Medicare patients (and their larger full panels, ~6,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 6000,
@@ -1280,7 +1280,7 @@
   "MD": {
    "name": "Maryland",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP completes 18 months under a mentoring physician or NP before practising independently.",
    "corner_status": "fpa",
    "lede": "56 solo doctors here are actively winding down \u2014 about 7,382 Medicare patients (and their larger full panels, ~67,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 67200,
@@ -1337,7 +1337,7 @@
   "ME": {
    "name": "Maine",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP practises 24 months under a supervising clinician before practising independently.",
    "corner_status": "fpa",
    "lede": "8 solo doctors here are actively winding down \u2014 about 456 Medicare patients (and their larger full panels, ~9,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 9600,
@@ -1451,7 +1451,7 @@
   "MN": {
    "name": "Minnesota",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP practises 2,080 hours under a collaborative agreement before practising independently.",
    "corner_status": "fpa",
    "lede": "7 solo doctors here are actively winding down \u2014 about 594 Medicare patients (and their larger full panels, ~8,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 8400,
@@ -1793,7 +1793,7 @@
   "NE": {
    "name": "Nebraska",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP completes 2,000 hours under a transition-to-practice agreement before practising independently.",
    "corner_status": "fpa",
    "lede": "4 solo doctors here are actively winding down \u2014 about 178 Medicare patients (and their larger full panels, ~4,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 4800,
@@ -2078,7 +2078,7 @@
   "NY": {
    "name": "New York",
    "fpa": true,
-   "np_note": null,
+   "np_note": "An NP with more than 3,600 hours of practice can practise without a written collaborative agreement (Nurse Practitioner Modernization Act); a newer NP needs one with a physician.",
    "corner_status": "fpa",
    "lede": "213 solo doctors here are actively winding down \u2014 about 21,638 Medicare patients (and their larger full panels, ~255,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 255600,
@@ -2534,7 +2534,7 @@
   "SD": {
    "name": "South Dakota",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP completes 1,040 hours in collaboration before practising independently.",
    "corner_status": "fpa",
    "lede": "1 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
@@ -2819,7 +2819,7 @@
   "VT": {
    "name": "Vermont",
    "fpa": true,
-   "np_note": null,
+   "np_note": "A new NP completes 24 months and 2,400 hours of practice with a collaborating clinician before practising independently.",
    "corner_status": "fpa",
    "lede": "4 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
