@@ -130,14 +130,15 @@
    "jobs_per_worker": 0.84,
    "hp_n": 62048,
    "hp_lives": 83789716,
-   "ws": 1918,
-   "occ": 2469
+   "ws": 1822,
+   "occ": 2470
   }
  },
  "states": {
   "AK": {
    "name": "Alaska",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "7 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
@@ -155,9 +156,9 @@
    "medicare_at_risk": 0,
    "compliance_zips": 0,
    "signals": {
-    "absorbed": 3,
+    "absorbed": 2,
     "absorbed_hosp": 2,
-    "absorbed_clin": 17,
+    "absorbed_clin": 8,
     "to_group": 4,
     "closed": 3,
     "closed_pat": 570,
@@ -192,6 +193,7 @@
   "AL": {
    "name": "Alabama",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "47 solo doctors here are actively winding down \u2014 about 8,423 Medicare patients (and their larger full panels, ~56,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 56400,
@@ -237,7 +239,7 @@
      "jobs_per_worker": 0.76,
      "hp_n": 655,
      "hp_lives": 505377,
-     "ws": 49,
+     "ws": 48,
      "occ": 29
     }
    },
@@ -246,6 +248,7 @@
   "AR": {
    "name": "Arkansas",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "16 solo doctors here are actively winding down \u2014 about 3,127 Medicare patients (and their larger full panels, ~19,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 19200,
@@ -291,7 +294,7 @@
      "jobs_per_worker": 0.79,
      "hp_n": 389,
      "hp_lives": 2046132,
-     "ws": 23,
+     "ws": 21,
      "occ": 6
     }
    },
@@ -300,6 +303,7 @@
   "AZ": {
    "name": "Arizona",
    "fpa": true,
+   "np_note": null,
    "corner_status": "active",
    "lede": "25 solo doctors here are actively winding down \u2014 about 2,866 Medicare patients (and their larger full panels, ~30,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 30000,
@@ -317,12 +321,12 @@
    "medicare_at_risk": 2866,
    "compliance_zips": 3,
    "signals": {
-    "absorbed": 19,
+    "absorbed": 18,
     "absorbed_hosp": 2,
-    "absorbed_clin": 198,
+    "absorbed_clin": 191,
     "to_group": 16,
-    "closed": 34,
-    "closed_pat": 29088,
+    "closed": 30,
+    "closed_pat": 28846,
     "dsnp": 127756,
     "uc": 589,
     "fac_switch": 15,
@@ -345,8 +349,8 @@
      "jobs_per_worker": 0.79,
      "hp_n": 1068,
      "hp_lives": 1198194,
-     "ws": 34,
-     "occ": 85
+     "ws": 32,
+     "occ": 86
     }
    },
    "shortage_counties": 0
@@ -354,6 +358,7 @@
   "CA": {
    "name": "California",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "286 solo doctors here are actively winding down \u2014 about 34,314 Medicare patients (and their larger full panels, ~343,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 343200,
@@ -371,9 +376,9 @@
    "medicare_at_risk": 34314,
    "compliance_zips": 56,
    "signals": {
-    "absorbed": 37,
+    "absorbed": 36,
     "absorbed_hosp": 4,
-    "absorbed_clin": 320,
+    "absorbed_clin": 313,
     "to_group": 69,
     "closed": 51,
     "closed_pat": 30256,
@@ -399,7 +404,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 7102,
      "hp_lives": 8032932,
-     "ws": 98,
+     "ws": 92,
      "occ": 403
     }
    },
@@ -408,6 +413,7 @@
   "CO": {
    "name": "Colorado",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "19 solo doctors here are actively winding down \u2014 about 2,274 Medicare patients (and their larger full panels, ~22,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 22800,
@@ -425,11 +431,11 @@
    "medicare_at_risk": 2274,
    "compliance_zips": 2,
    "signals": {
-    "absorbed": 15,
+    "absorbed": 14,
     "absorbed_hosp": 4,
-    "absorbed_clin": 428,
+    "absorbed_clin": 421,
     "to_group": 10,
-    "closed": 12,
+    "closed": 11,
     "closed_pat": 8094,
     "dsnp": 65267,
     "uc": 422,
@@ -453,7 +459,7 @@
      "jobs_per_worker": 0.78,
      "hp_n": 1084,
      "hp_lives": 909998,
-     "ws": 63,
+     "ws": 62,
      "occ": 88
     }
    },
@@ -462,6 +468,7 @@
   "CT": {
    "name": "Connecticut",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "22 solo doctors here are actively winding down \u2014 about 3,198 Medicare patients (and their larger full panels, ~26,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 26400,
@@ -516,6 +523,7 @@
   "DC": {
    "name": "District of Columbia",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "4 solo doctors here are actively winding down \u2014 about 480 Medicare patients (and their larger full panels, ~4,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 4800,
@@ -570,6 +578,7 @@
   "DE": {
    "name": "Delaware",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "5 solo doctors here are actively winding down \u2014 about 646 Medicare patients (and their larger full panels, ~6,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 6000,
@@ -615,7 +624,7 @@
      "jobs_per_worker": 0.86,
      "hp_n": 198,
      "hp_lives": 192934,
-     "ws": 7,
+     "ws": 6,
      "occ": 13
     }
    },
@@ -624,6 +633,7 @@
   "FL": {
    "name": "Florida",
    "fpa": false,
+   "np_note": "Since 2020 an NP with 3,000 hours of supervised practice can register to practise primary care (family, general internal and paediatric medicine) on their own, without a physician agreement (Florida Statutes 464.0123).",
    "corner_status": "non_fpa",
    "lede": "256 solo doctors here are actively winding down \u2014 about 31,045 Medicare patients (and their larger full panels, ~307,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 307200,
@@ -641,12 +651,12 @@
    "medicare_at_risk": 31045,
    "compliance_zips": 46,
    "signals": {
-    "absorbed": 51,
+    "absorbed": 50,
     "absorbed_hosp": 16,
-    "absorbed_clin": 1241,
+    "absorbed_clin": 1235,
     "to_group": 96,
-    "closed": 71,
-    "closed_pat": 99413,
+    "closed": 69,
+    "closed_pat": 99367,
     "dsnp": 677142,
     "uc": 1569,
     "fac_switch": 54,
@@ -669,7 +679,7 @@
      "jobs_per_worker": 0.76,
      "hp_n": 3163,
      "hp_lives": 3892425,
-     "ws": 108,
+     "ws": 101,
      "occ": 157
     }
    },
@@ -678,6 +688,7 @@
   "GA": {
    "name": "Georgia",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "64 solo doctors here are actively winding down \u2014 about 6,921 Medicare patients (and their larger full panels, ~76,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 76800,
@@ -695,9 +706,9 @@
    "medicare_at_risk": 6921,
    "compliance_zips": 12,
    "signals": {
-    "absorbed": 16,
+    "absorbed": 15,
     "absorbed_hosp": 1,
-    "absorbed_clin": 616,
+    "absorbed_clin": 607,
     "to_group": 22,
     "closed": 19,
     "closed_pat": 9097,
@@ -723,7 +734,7 @@
      "jobs_per_worker": 0.78,
      "hp_n": 1940,
      "hp_lives": 2787646,
-     "ws": 102,
+     "ws": 99,
      "occ": 89
     }
    },
@@ -732,6 +743,7 @@
   "HI": {
    "name": "Hawaii",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "16 solo doctors here are actively winding down \u2014 about 1,049 Medicare patients (and their larger full panels, ~19,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 19200,
@@ -786,6 +798,7 @@
   "IA": {
    "name": "Iowa",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "5 solo doctors here are actively winding down \u2014 about 542 Medicare patients (and their larger full panels, ~6,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 6000,
@@ -807,8 +820,8 @@
     "absorbed_hosp": 3,
     "absorbed_clin": 106,
     "to_group": 15,
-    "closed": 6,
-    "closed_pat": 12367,
+    "closed": 5,
+    "closed_pat": 12053,
     "dsnp": 39850,
     "uc": 35,
     "fac_switch": 43,
@@ -840,6 +853,7 @@
   "ID": {
    "name": "Idaho",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "5 solo doctors here are actively winding down \u2014 about 354 Medicare patients (and their larger full panels, ~6,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 6000,
@@ -857,9 +871,9 @@
    "medicare_at_risk": 354,
    "compliance_zips": 1,
    "signals": {
-    "absorbed": 3,
+    "absorbed": 2,
     "absorbed_hosp": 2,
-    "absorbed_clin": 35,
+    "absorbed_clin": 32,
     "to_group": 2,
     "closed": 3,
     "closed_pat": 3617,
@@ -885,7 +899,7 @@
      "jobs_per_worker": 0.75,
      "hp_n": 283,
      "hp_lives": 339417,
-     "ws": 5,
+     "ws": 3,
      "occ": 4
     }
    },
@@ -894,6 +908,7 @@
   "IL": {
    "name": "Illinois",
    "fpa": false,
+   "np_note": "An NP with 4,000 hours of clinical experience and 250 hours of continuing education can apply for full practice authority (Illinois Nurse Practice Act, 2018).",
    "corner_status": "non_fpa",
    "lede": "104 solo doctors here are actively winding down \u2014 about 10,509 Medicare patients (and their larger full panels, ~124,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 124800,
@@ -911,9 +926,9 @@
    "medicare_at_risk": 10509,
    "compliance_zips": 20,
    "signals": {
-    "absorbed": 21,
+    "absorbed": 19,
     "absorbed_hosp": 6,
-    "absorbed_clin": 296,
+    "absorbed_clin": 286,
     "to_group": 18,
     "closed": 13,
     "closed_pat": 17618,
@@ -939,7 +954,7 @@
      "jobs_per_worker": 0.85,
      "hp_n": 2942,
      "hp_lives": 4301539,
-     "ws": 69,
+     "ws": 64,
      "occ": 92
     }
    },
@@ -948,6 +963,7 @@
   "IN": {
    "name": "Indiana",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "30 solo doctors here are actively winding down \u2014 about 4,491 Medicare patients (and their larger full panels, ~36,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 36000,
@@ -993,7 +1009,7 @@
      "jobs_per_worker": 0.84,
      "hp_n": 1243,
      "hp_lives": 1018224,
-     "ws": 134,
+     "ws": 133,
      "occ": 84
     }
    },
@@ -1002,6 +1018,7 @@
   "KS": {
    "name": "Kansas",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "12 solo doctors here are actively winding down \u2014 about 1,263 Medicare patients (and their larger full panels, ~14,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 14400,
@@ -1019,9 +1036,9 @@
    "medicare_at_risk": 1263,
    "compliance_zips": 0,
    "signals": {
-    "absorbed": 5,
+    "absorbed": 4,
     "absorbed_hosp": 3,
-    "absorbed_clin": 144,
+    "absorbed_clin": 140,
     "to_group": 2,
     "closed": 2,
     "closed_pat": 3320,
@@ -1047,7 +1064,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 605,
      "hp_lives": 410141,
-     "ws": 18,
+     "ws": 17,
      "occ": 21
     }
    },
@@ -1056,6 +1073,7 @@
   "KY": {
    "name": "Kentucky",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "20 solo doctors here are actively winding down \u2014 about 2,927 Medicare patients (and their larger full panels, ~24,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 24000,
@@ -1073,9 +1091,9 @@
    "medicare_at_risk": 2927,
    "compliance_zips": 2,
    "signals": {
-    "absorbed": 13,
+    "absorbed": 11,
     "absorbed_hosp": 4,
-    "absorbed_clin": 131,
+    "absorbed_clin": 124,
     "to_group": 28,
     "closed": 12,
     "closed_pat": 11932,
@@ -1101,7 +1119,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 740,
      "hp_lives": 715150,
-     "ws": 49,
+     "ws": 46,
      "occ": 43
     }
    },
@@ -1110,6 +1128,7 @@
   "LA": {
    "name": "Louisiana",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "46 solo doctors here are actively winding down \u2014 about 6,445 Medicare patients (and their larger full panels, ~55,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 55200,
@@ -1127,12 +1146,12 @@
    "medicare_at_risk": 6445,
    "compliance_zips": 8,
    "signals": {
-    "absorbed": 13,
+    "absorbed": 12,
     "absorbed_hosp": 3,
-    "absorbed_clin": 127,
+    "absorbed_clin": 124,
     "to_group": 10,
-    "closed": 9,
-    "closed_pat": 4593,
+    "closed": 8,
+    "closed_pat": 4579,
     "dsnp": 159627,
     "uc": 274,
     "fac_switch": 28,
@@ -1164,6 +1183,7 @@
   "MA": {
    "name": "Massachusetts",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "35 solo doctors here are actively winding down \u2014 about 5,431 Medicare patients (and their larger full panels, ~42,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 42000,
@@ -1185,8 +1205,8 @@
     "absorbed_hosp": 1,
     "absorbed_clin": 167,
     "to_group": 12,
-    "closed": 9,
-    "closed_pat": 10090,
+    "closed": 8,
+    "closed_pat": 9993,
     "dsnp": 117428,
     "uc": 317,
     "fac_switch": 67,
@@ -1218,6 +1238,7 @@
   "MD": {
    "name": "Maryland",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "56 solo doctors here are actively winding down \u2014 about 7,382 Medicare patients (and their larger full panels, ~67,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 67200,
@@ -1239,8 +1260,8 @@
     "absorbed_hosp": 3,
     "absorbed_clin": 43,
     "to_group": 7,
-    "closed": 15,
-    "closed_pat": 11242,
+    "closed": 13,
+    "closed_pat": 11086,
     "dsnp": 40351,
     "uc": 461,
     "fac_switch": 11,
@@ -1272,6 +1293,7 @@
   "ME": {
    "name": "Maine",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "8 solo doctors here are actively winding down \u2014 about 456 Medicare patients (and their larger full panels, ~9,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 9600,
@@ -1293,8 +1315,8 @@
     "absorbed_hosp": 0,
     "absorbed_clin": 3,
     "to_group": 0,
-    "closed": 8,
-    "closed_pat": 6469,
+    "closed": 7,
+    "closed_pat": 6289,
     "dsnp": 50912,
     "uc": 82,
     "fac_switch": 38,
@@ -1326,6 +1348,7 @@
   "MI": {
    "name": "Michigan",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "115 solo doctors here are actively winding down \u2014 about 13,559 Medicare patients (and their larger full panels, ~138,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 138000,
@@ -1343,12 +1366,12 @@
    "medicare_at_risk": 13559,
    "compliance_zips": 19,
    "signals": {
-    "absorbed": 17,
+    "absorbed": 16,
     "absorbed_hosp": 3,
-    "absorbed_clin": 235,
+    "absorbed_clin": 231,
     "to_group": 41,
-    "closed": 22,
-    "closed_pat": 16437,
+    "closed": 21,
+    "closed_pat": 16410,
     "dsnp": 161513,
     "uc": 784,
     "fac_switch": 54,
@@ -1380,6 +1403,7 @@
   "MN": {
    "name": "Minnesota",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "7 solo doctors here are actively winding down \u2014 about 594 Medicare patients (and their larger full panels, ~8,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 8400,
@@ -1425,7 +1449,7 @@
      "jobs_per_worker": 0.88,
      "hp_n": 1345,
      "hp_lives": 2915886,
-     "ws": 16,
+     "ws": 15,
      "occ": 21
     }
    },
@@ -1434,6 +1458,7 @@
   "MO": {
    "name": "Missouri",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "21 solo doctors here are actively winding down \u2014 about 1,767 Medicare patients (and their larger full panels, ~25,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 25200,
@@ -1488,6 +1513,7 @@
   "MS": {
    "name": "Mississippi",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "17 solo doctors here are actively winding down \u2014 about 3,357 Medicare patients (and their larger full panels, ~20,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 20400,
@@ -1533,7 +1559,7 @@
      "jobs_per_worker": 0.74,
      "hp_n": 280,
      "hp_lives": 144177,
-     "ws": 20,
+     "ws": 17,
      "occ": 1
     }
    },
@@ -1542,6 +1568,7 @@
   "MT": {
    "name": "Montana",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "4 solo doctors here are actively winding down \u2014 about 723 Medicare patients (and their larger full panels, ~4,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 4800,
@@ -1559,9 +1586,9 @@
    "medicare_at_risk": 723,
    "compliance_zips": 0,
    "signals": {
-    "absorbed": 4,
+    "absorbed": 3,
     "absorbed_hosp": 2,
-    "absorbed_clin": 56,
+    "absorbed_clin": 46,
     "to_group": 6,
     "closed": 1,
     "closed_pat": 1286,
@@ -1596,6 +1623,7 @@
   "NC": {
    "name": "North Carolina",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "52 solo doctors here are actively winding down \u2014 about 7,582 Medicare patients (and their larger full panels, ~62,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 62400,
@@ -1641,7 +1669,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 1729,
      "hp_lives": 2299740,
-     "ws": 129,
+     "ws": 128,
      "occ": 48
     }
    },
@@ -1650,6 +1678,7 @@
   "ND": {
    "name": "North Dakota",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "2 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
@@ -1704,6 +1733,7 @@
   "NE": {
    "name": "Nebraska",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "4 solo doctors here are actively winding down \u2014 about 178 Medicare patients (and their larger full panels, ~4,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 4800,
@@ -1758,6 +1788,7 @@
   "NH": {
    "name": "New Hampshire",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "1 solo doctors here are actively winding down \u2014 about 109 Medicare patients (and their larger full panels, ~1,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 1200,
@@ -1803,7 +1834,7 @@
      "jobs_per_worker": 0.76,
      "hp_n": 286,
      "hp_lives": 185558,
-     "ws": 9,
+     "ws": 8,
      "occ": 12
     }
    },
@@ -1812,6 +1843,7 @@
   "NJ": {
    "name": "New Jersey",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "84 solo doctors here are actively winding down \u2014 about 11,533 Medicare patients (and their larger full panels, ~100,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 100800,
@@ -1829,11 +1861,11 @@
    "medicare_at_risk": 11533,
    "compliance_zips": 17,
    "signals": {
-    "absorbed": 21,
+    "absorbed": 20,
     "absorbed_hosp": 0,
-    "absorbed_clin": 171,
+    "absorbed_clin": 167,
     "to_group": 34,
-    "closed": 10,
+    "closed": 9,
     "closed_pat": 8170,
     "dsnp": 100075,
     "uc": 412,
@@ -1857,7 +1889,7 @@
      "jobs_per_worker": 0.77,
      "hp_n": 1616,
      "hp_lives": 2503520,
-     "ws": 55,
+     "ws": 53,
      "occ": 69
     }
    },
@@ -1866,6 +1898,7 @@
   "NM": {
    "name": "New Mexico",
    "fpa": true,
+   "np_note": null,
    "corner_status": "expansion",
    "lede": "6 solo doctors here are actively winding down \u2014 about 1,156 Medicare patients (and their larger full panels, ~7,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 7200,
@@ -1920,6 +1953,7 @@
   "NV": {
    "name": "Nevada",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "23 solo doctors here are actively winding down \u2014 about 3,782 Medicare patients (and their larger full panels, ~27,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 27600,
@@ -1965,7 +1999,7 @@
      "jobs_per_worker": 0.84,
      "hp_n": 403,
      "hp_lives": 355505,
-     "ws": 51,
+     "ws": 50,
      "occ": 29
     }
    },
@@ -1974,6 +2008,7 @@
   "NY": {
    "name": "New York",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "213 solo doctors here are actively winding down \u2014 about 21,638 Medicare patients (and their larger full panels, ~255,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 255600,
@@ -1991,9 +2026,9 @@
    "medicare_at_risk": 21638,
    "compliance_zips": 40,
    "signals": {
-    "absorbed": 36,
+    "absorbed": 35,
     "absorbed_hosp": 9,
-    "absorbed_clin": 1155,
+    "absorbed_clin": 1152,
     "to_group": 28,
     "closed": 22,
     "closed_pat": 31982,
@@ -2028,6 +2063,7 @@
   "OH": {
    "name": "Ohio",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "41 solo doctors here are actively winding down \u2014 about 4,554 Medicare patients (and their larger full panels, ~49,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 49200,
@@ -2045,9 +2081,9 @@
    "medicare_at_risk": 4554,
    "compliance_zips": 7,
    "signals": {
-    "absorbed": 18,
+    "absorbed": 17,
     "absorbed_hosp": 0,
-    "absorbed_clin": 337,
+    "absorbed_clin": 321,
     "to_group": 20,
     "closed": 15,
     "closed_pat": 14842,
@@ -2073,7 +2109,7 @@
      "jobs_per_worker": 0.83,
      "hp_n": 2547,
      "hp_lives": 3231844,
-     "ws": 99,
+     "ws": 95,
      "occ": 65
     }
    },
@@ -2082,6 +2118,7 @@
   "OK": {
    "name": "Oklahoma",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "26 solo doctors here are actively winding down \u2014 about 4,241 Medicare patients (and their larger full panels, ~31,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 31200,
@@ -2127,7 +2164,7 @@
      "jobs_per_worker": 0.73,
      "hp_n": 637,
      "hp_lives": 436861,
-     "ws": 46,
+     "ws": 44,
      "occ": 28
     }
    },
@@ -2136,6 +2173,7 @@
   "OR": {
    "name": "Oregon",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "8 solo doctors here are actively winding down \u2014 about 1,877 Medicare patients (and their larger full panels, ~9,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 9600,
@@ -2181,7 +2219,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 847,
      "hp_lives": 648994,
-     "ws": 18,
+     "ws": 17,
      "occ": 15
     }
    },
@@ -2190,6 +2228,7 @@
   "PA": {
    "name": "Pennsylvania",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "93 solo doctors here are actively winding down \u2014 about 10,453 Medicare patients (and their larger full panels, ~111,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 111600,
@@ -2207,12 +2246,12 @@
    "medicare_at_risk": 10453,
    "compliance_zips": 12,
    "signals": {
-    "absorbed": 27,
+    "absorbed": 26,
     "absorbed_hosp": 6,
-    "absorbed_clin": 651,
+    "absorbed_clin": 639,
     "to_group": 26,
-    "closed": 14,
-    "closed_pat": 13180,
+    "closed": 13,
+    "closed_pat": 13053,
     "dsnp": 255588,
     "uc": 503,
     "fac_switch": 63,
@@ -2244,6 +2283,7 @@
   "PR": {
    "name": "Puerto Rico",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "115 solo doctors here are actively winding down \u2014 about 1,813 Medicare patients (and their larger full panels, ~138,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 138000,
@@ -2289,7 +2329,7 @@
      "jobs_per_worker": 0.0,
      "hp_n": 162,
      "hp_lives": 71353,
-     "ws": 1,
+     "ws": 0,
      "occ": 5
     }
    },
@@ -2298,6 +2338,7 @@
   "RI": {
    "name": "Rhode Island",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "3 solo doctors here are actively winding down \u2014 about 115 Medicare patients (and their larger full panels, ~3,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 3600,
@@ -2352,6 +2393,7 @@
   "SC": {
    "name": "South Carolina",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "22 solo doctors here are actively winding down \u2014 about 3,745 Medicare patients (and their larger full panels, ~26,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 26400,
@@ -2397,7 +2439,7 @@
      "jobs_per_worker": 0.76,
      "hp_n": 662,
      "hp_lives": 477450,
-     "ws": 73,
+     "ws": 70,
      "occ": 24
     }
    },
@@ -2406,6 +2448,7 @@
   "SD": {
    "name": "South Dakota",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "1 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
@@ -2460,6 +2503,7 @@
   "TN": {
    "name": "Tennessee",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "47 solo doctors here are actively winding down \u2014 about 7,508 Medicare patients (and their larger full panels, ~56,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 56400,
@@ -2477,12 +2521,12 @@
    "medicare_at_risk": 7508,
    "compliance_zips": 5,
    "signals": {
-    "absorbed": 17,
+    "absorbed": 16,
     "absorbed_hosp": 1,
-    "absorbed_clin": 180,
+    "absorbed_clin": 170,
     "to_group": 14,
-    "closed": 21,
-    "closed_pat": 17197,
+    "closed": 20,
+    "closed_pat": 17160,
     "dsnp": 131661,
     "uc": 398,
     "fac_switch": 44,
@@ -2505,7 +2549,7 @@
      "jobs_per_worker": 0.82,
      "hp_n": 1318,
      "hp_lives": 2639555,
-     "ws": 67,
+     "ws": 66,
      "occ": 62
     }
    },
@@ -2514,6 +2558,7 @@
   "TX": {
    "name": "Texas",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "174 solo doctors here are actively winding down \u2014 about 19,646 Medicare patients (and their larger full panels, ~208,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 208800,
@@ -2531,12 +2576,12 @@
    "medicare_at_risk": 19646,
    "compliance_zips": 32,
    "signals": {
-    "absorbed": 48,
+    "absorbed": 47,
     "absorbed_hosp": 8,
-    "absorbed_clin": 397,
+    "absorbed_clin": 393,
     "to_group": 80,
-    "closed": 51,
-    "closed_pat": 42559,
+    "closed": 50,
+    "closed_pat": 42430,
     "dsnp": 417084,
     "uc": 1640,
     "fac_switch": 72,
@@ -2559,7 +2604,7 @@
      "jobs_per_worker": 0.77,
      "hp_n": 5245,
      "hp_lives": 6456434,
-     "ws": 159,
+     "ws": 125,
      "occ": 345
     }
    },
@@ -2568,6 +2613,7 @@
   "UT": {
    "name": "Utah",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "5 solo doctors here are actively winding down \u2014 about 983 Medicare patients (and their larger full panels, ~6,000 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 6000,
@@ -2622,6 +2668,7 @@
   "VA": {
    "name": "Virginia",
    "fpa": false,
+   "np_note": "Since 2018 an NP with five years of full-time practice under a collaborative agreement can apply for autonomous practice (Code of Virginia 54.1-2957).",
    "corner_status": "non_fpa",
    "lede": "42 solo doctors here are actively winding down \u2014 about 5,543 Medicare patients (and their larger full panels, ~50,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 50400,
@@ -2667,7 +2714,7 @@
      "jobs_per_worker": 0.8,
      "hp_n": 1710,
      "hp_lives": 2561124,
-     "ws": 45,
+     "ws": 43,
      "occ": 27
     }
    },
@@ -2676,6 +2723,7 @@
   "VT": {
    "name": "Vermont",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "4 solo PCPs age ~66+ are on the watch list, but none show an active Medicare decline yet \u2014 a pipeline to monitor, not an immediate opening.",
    "est_patients_at_risk": 0,
@@ -2730,6 +2778,7 @@
   "WA": {
    "name": "Washington",
    "fpa": true,
+   "np_note": null,
    "corner_status": "active",
    "lede": "31 solo doctors here are actively winding down \u2014 about 3,375 Medicare patients (and their larger full panels, ~37,200 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 37200,
@@ -2775,7 +2824,7 @@
      "jobs_per_worker": 0.77,
      "hp_n": 1461,
      "hp_lives": 4030202,
-     "ws": 31,
+     "ws": 28,
      "occ": 68
     }
    },
@@ -2784,6 +2833,7 @@
   "WI": {
    "name": "Wisconsin",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "12 solo doctors here are actively winding down \u2014 about 988 Medicare patients (and their larger full panels, ~14,400 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 14400,
@@ -2801,11 +2851,11 @@
    "medicare_at_risk": 988,
    "compliance_zips": 2,
    "signals": {
-    "absorbed": 4,
-    "absorbed_hosp": 1,
-    "absorbed_clin": 107,
+    "absorbed": 3,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 38,
     "to_group": 3,
-    "closed": 5,
+    "closed": 4,
     "closed_pat": 1446,
     "dsnp": 96693,
     "uc": 81,
@@ -2829,7 +2879,7 @@
      "jobs_per_worker": 0.83,
      "hp_n": 1440,
      "hp_lives": 1554690,
-     "ws": 38,
+     "ws": 37,
      "occ": 43
     }
    },
@@ -2838,6 +2888,7 @@
   "WV": {
    "name": "West Virginia",
    "fpa": false,
+   "np_note": null,
    "corner_status": "non_fpa",
    "lede": "19 solo doctors here are actively winding down \u2014 about 2,713 Medicare patients (and their larger full panels, ~22,800 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 22800,
@@ -2892,6 +2943,7 @@
   "WY": {
    "name": "Wyoming",
    "fpa": true,
+   "np_note": null,
    "corner_status": "fpa",
    "lede": "3 solo doctors here are actively winding down \u2014 about 430 Medicare patients (and their larger full panels, ~3,600 people) will need a new primary-care home as they exit.",
    "est_patients_at_risk": 3600,

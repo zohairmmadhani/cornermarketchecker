@@ -80,6 +80,31 @@ def _phone(s) -> str:
     return f"({d[:3]}) {d[3:6]}-{d[6:10]}" if len(d) == 10 else ""
 
 
+# What kind of sponsor files the plan. Only "employer" and "health_provider" are single employers whose staff
+# are mostly local; the others pool workers from many companies, so they are poor first calls for a local clinic.
+PEO = re.compile(r"INSPERITY|TRINET|JUSTWORKS|VENSURE|PAYCHEX|ADP TOTALSOURCE|TOTALSOURCE|QUESTCO|OASIS|"
+                 r"EMPLOYEE SOLUTIONS|\bPEO\b|PROFESSIONAL EMPLOYER|STAFFING|EMPLOYERS RESOURCE|CHAMBER OF COMMERCE|"
+                 r"ASSOCIATION HEALTH|AMERICAN FARM BUREAU|BENEFIT TRUST OF")
+UNION = re.compile(r"TEAMSTERS|\bLOCAL\s*\d|\bUNION\b|\bIBEW\b|UFCW|SEIU|CARPENTERS|LABORERS|PLUMBERS|PIPEFITTERS|"
+                   r"ELECTRICAL WORKERS|OPERATING ENGINEERS|IRONWORKERS|IRON WORKERS|BRICKLAYERS|PAINTERS|SHEET METAL|"
+                   r"WELFARE FUND|HEALTH FUND|TRUST FUND|JOINT BOARD|BENEFIT FUND|HEALTH AND WELFARE")
+PROVIDER = re.compile(r"HOSPITAL|MEDICAL CENTER|HEALTH SYSTEM|HEALTHCARE SYSTEM|HEALTH CARE SYSTEM|COMMUNITY HEALTH|"
+                      r"HEALTH CENTER|BEHAVIORAL|CLINIC\b|CLINICS\b|PHYSICIANS|MEDICAL GROUP|HEALTH SERVICES")
+
+
+def sponsor_kind(name: str, ent: str, cb: str) -> str:
+    n = (name or "").upper()
+    if ent == "1" or UNION.search(n):
+        return "union_or_multiemployer_fund"
+    if PEO.search(n):
+        return "staffing_or_pooled_plan"
+    if ent == "3":
+        return "multiple_employer_plan"
+    if PROVIDER.search(n):
+        return "health_provider"
+    return "employer"
+
+
 def health_plans(main_cty: dict) -> dict:
     z = zipfile.ZipFile(os.path.join(E_DIR, "f5500_2024.zip"))
     name = next(n for n in z.namelist() if n.lower().endswith(".csv") and "layout" not in n.lower())
@@ -93,6 +118,8 @@ def health_plans(main_cty: dict) -> dict:
              .otherwise(pl.col("SPONS_DFE_MAIL_US_ADDRESS1"))
     d = d.select(pl.col("SPONS_DFE_EIN").alias("ein"), pl.col("SPONSOR_DFE_NAME").alias("name"), zipc.alias("zip"),
                  city.alias("city"), addr.alias("addr"), pl.col("SPONS_DFE_PHONE_NUM").alias("phone"),
+                 pl.col("TYPE_PLAN_ENTITY_CD").fill_null("").alias("ent"),
+                 pl.col("COLLECTIVE_BARGAIN_IND").fill_null("").alias("cb"),
                  pl.max_horizontal(pl.col("TOT_ACTIVE_PARTCP_CNT").cast(pl.Int64, strict=False),
                                    pl.col("TOT_PARTCP_BOY_CNT").cast(pl.Int64, strict=False)).fill_null(0).alias("lives"))
     # One row per employer: its largest health plan.
@@ -104,15 +131,19 @@ def health_plans(main_cty: dict) -> dict:
             continue
         k = out.setdefault(c, {"hp_n": 0, "hp_lives": 0, "top": []})
         k["hp_n"] += 1; k["hp_lives"] += r["lives"]
-        k["top"].append((r["lives"], r["name"], (r["city"] or "").title(), (r["addr"] or "").title(), _phone(r["phone"])))
+        k["top"].append((r["lives"], r["name"], (r["city"] or "").title(), (r["addr"] or "").title(), _phone(r["phone"]),
+                         sponsor_kind(r["name"], r["ent"], r["cb"])))
     for k in out.values():
-        k["top"] = [[n, c, l, a, ph] for l, n, c, a, ph in sorted(k["top"], reverse=True)[:8]]
+        k["top"] = [[n, c, l, a, ph, kd] for l, n, c, a, ph, kd in sorted(k["top"], reverse=True)[:8]]
     return out
 
 
 WORKSITE_VENDORS = re.compile(r"MARATHON HEALTH|CROSSOVER HEALTH|PREMISE HEALTH|EVERSIDE|VERA WHOLE HEALTH|PALADINA|"
-                              r"ACTIVATE HEALTHCARE|CAREATC|NEXT LEVEL HEALTH|PROXIMITY HEALTH|\bON[- ]?SITE\b|"
-                              r"NEAR[- ]?SITE|WORKSITE|WORK SITE|EMPLOYEE HEALTH|WORKPLACE HEALTH")
+                              r"ACTIVATE HEALTHCARE|CAREATC|NEXT LEVEL HEALTH|PROXIMITY HEALTH|"
+                              r"\b(ON|NEAR)[- ]?SITE (HEALTH|CARE|CLINIC|MEDICAL|PRIMARY)|"
+                              r"WORKSITE|WORK SITE|EMPLOYEE HEALTH|WORKPLACE HEALTH")
+NOT_WORKPLACE = re.compile(r"PSYCH|ALLERG|PODIATR|\bEYE\b|VISION|OPTOM|INFUSION|\bIV\b|DERMA|WOUND|SLEEP|"
+                           r"MOBILE X|VACCIN|SENIOR|NURSING HOME|ASSISTED|SNF|PEDIATRIC|SCHOOL")
 OCC = re.compile(r"OCCUPATIONAL|CONCENTRA|WORKCARE|U\.?S\.? HEALTHWORKS")
 NOT_CARE = re.compile(r"PHARMAC|DENTAL|DME|SUPPLY|LAB\b|LABORATOR|IMAGING|RADIOLOG|AMBULANCE|TRANSPORT|"
                       r"HOME HEALTH|HOSPICE|THERAPY|REHAB|STAFFING|DIALYSIS|SLEEP|HEARING")
@@ -132,15 +163,29 @@ def worksite(main_cty: dict) -> dict:
         nm = f"{r['name'] or ''} | {r['dba'] or ''}".upper()
         if NOT_CARE.search(nm) or not CARE_TAX.match(r["tax"] or ""):
             continue
-        kind = "ws" if WORKSITE_VENDORS.search(nm) else ("occ" if OCC.search(nm) else None)
+        kind = ("ws" if WORKSITE_VENDORS.search(nm) and not NOT_WORKPLACE.search(nm)
+                else ("occ" if OCC.search(nm) else None))
         c = main_cty.get(r["zip5"])
         if kind and c:
             k = out.setdefault(c, {"ws": 0, "occ": 0, "clin": []})
             k[kind] += 1
             nm = r["dba"] if r["dba"] and r["dba"] != "<UNAVAIL>" else r["name"]
-            if len(k["clin"]) < 8:
+            # Up to 8 named of each kind, so workplace clinics are never crowded out by occupational sites.
+            if sum(1 for x in k["clin"] if x[3] == kind) < 8:
                 k["clin"].append([nm, (r["city"] or "").title(), r["zip5"], kind])
+    for k in out.values():
+        k["clin"].sort(key=lambda x: x[3] != "ws")
     return out
+
+
+def zip_towns() -> dict:
+    """ZIP -> the town most clinicians there list as their city (Care Compare), to name ZIPs in plain words."""
+    p = os.path.join(C.RAW_DIR, "ext", "dac_small_now.parquet")
+    if not os.path.exists(p):
+        return {}
+    d = pl.read_parquet(p).select(pl.col("zip").cast(pl.Utf8).str.slice(0, 5).alias("z"), pl.col("city"))
+    d = d.filter(pl.col("city").is_not_null()).group_by("z", "city").len().sort("len", descending=True).unique("z", keep="first")
+    return {z: (c or "").title() for z, c in zip(d["z"].to_list(), d["city"].to_list())}
 
 
 def main() -> None:
@@ -174,13 +219,14 @@ def main() -> None:
         counties.setdefault(f, {}).update(v)
     for f, v in ws.items():
         counties.setdefault(f, {}).update(v)
+    towns = zip_towns()
     zips = {}
     for r in cov.filter(pl.col("GEO_ID").str.starts_with("860Z200US")).iter_rows(named=True):
         if not r["u65"] or r["u65"] < 200:
             continue
         zips[r["GEO_ID"][-5:]] = [int(r["u65"]), pct(r["emp_c"], r["u65"]), pct(r["mcd_c"], r["u65"]),
                                   pct(r["unins_c"], r["u65"]), int(r["income"]) if r["income"] and r["income"] > 0 else None,
-                                  fin(r["lep"])]
+                                  fin(r["lep"]), main_cty.get(r["GEO_ID"][-5:]), towns.get(r["GEO_ID"][-5:])]
     json.dump({"counties": counties, "zips": zips}, open(OUT, "w"), allow_nan=False)
     print(f"[step7] wrote employers.json: {len(counties):,} counties, {len(zips):,} ZIP codes, "
           f"{sum(v.get('hp_n', 0) for v in counties.values()):,} employer health plans, "

@@ -416,6 +416,9 @@ def main() -> None:
     emp_path = os.path.join(C.PROC_DIR, "employers.json")
     emp = json.load(open(emp_path)) if os.path.exists(emp_path) else {"counties": {}, "zips": {}}
     emp_c = emp["counties"]
+    # Medicaid managed-care plans (step 8): per state, and which plans serve each county.
+    mcd_path = os.path.join(C.PROC_DIR, "medicaid.json")
+    mcd = json.load(open(mcd_path)) if os.path.exists(mcd_path) else {"states": {}, "county_plans": {}}
     EMP_RAW = {"u65_emp", "u65_mcd", "u65_none", "top", "workers", "jobs19", "est", "clin"}
     for st_feats in counties_by_state.values():
         for f in st_feats:
@@ -425,7 +428,14 @@ def main() -> None:
                 f["properties"]["emps"] = e["top"][:5]
             if e.get("clin"):
                 f["properties"]["clin"] = e["clin"]
+            if e.get("u65_mcd"):
+                f["properties"]["mcd_n"] = e["u65_mcd"]
+            mp = mcd["county_plans"].get(f["properties"].get("GEOID"))
+            if mp:
+                f["properties"]["mcd_plans"] = mp
     zip_main = dict(zip(reference.zcta_county()["zcta"].to_list(), reference.zcta_county()["county_fips"].to_list()))
+    _zc = reference.zcta_centroids()
+    zip_ll = {z: (round(la, 3), round(lo, 3)) for z, la, lo in zip(_zc["zcta"].to_list(), _zc["lat"].to_list(), _zc["lon"].to_list())}
 
     def emp_rates(fips_list):
         def tot(k):
@@ -492,9 +502,10 @@ def main() -> None:
             "counties": _round_features(counties_by_state.get(st, []), 3),
             "talking_points": tps, "payers": payers, "counties_need": need, "bbox": bbox,
             "absorbed": absorbed, "closed": closed, "to_group": to_group,
+            "medicaid": mcd["states"].get(st),
             # ZIP code: [residents under 65, % covered through work, % Medicaid, % uninsured,
-            #            median household income, % households with limited English]
-            "zipcov": {z: v for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
+            #            median household income, % households with limited English, county FIPS, town, lat, lon]
+            "zipcov": {z: v + list(zip_ll.get(z, (None, None))) for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
         }
         json.dump(state_file, open(os.path.join(C.WEB_STATES, f"{st}.json"), "w"))
 
@@ -511,7 +522,7 @@ def main() -> None:
             lede = (f"{sp.height} solo PCPs age ~66+ are on the watch list, but none show an active "
                     f"Medicare decline yet — a pipeline to monitor, not an immediate opening.")
         states_out[st] = {
-            "name": C.STATE_NAMES[st], "fpa": st in C.FPA_STATES,
+            "name": C.STATE_NAMES[st], "fpa": st in C.FPA_STATES, "np_note": C.NP_RULE_NOTES.get(st),
             "corner_status": ("active" if st in C.CORNER_ACTIVE else
                               "expansion" if st in C.CORNER_EXPANSION else
                               "fpa" if st in C.FPA_STATES else "non_fpa"),

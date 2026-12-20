@@ -13,8 +13,10 @@ so re-runs are cheap. Steps:
   4. fetch_boundaries   -> national state + county outlines
   5. fetch_signals + step6_signals -> absorbed/closed practices, facility billing,
                           D-SNP, wellness visits, ER visits, urgent care
-  6. step4_build        -> per-state files, county need, talking points, targets
-  7. build_map          -> web/index.html
+  6. step7_employers    -> jobs, under-65 cover by county and ZIP, employer plans, workplace clinics
+     step8_medicaid     -> Medicaid managed-care plans and the counties each serves
+  7. step4_build        -> per-state files, county need, talking points, targets
+  8. build_map          -> web/index.html
 """
 from __future__ import annotations
 import time
@@ -25,6 +27,8 @@ import step5_payers
 import fetch_boundaries
 import fetch_signals
 import step6_signals
+import step7_employers
+import step8_medicaid
 import step4_build
 import build_map
 
@@ -39,6 +43,8 @@ def main() -> None:
         ("fetch boundaries", fetch_boundaries),
         ("fetch signal inputs", fetch_signals),
         ("step6 market signals", step6_signals),
+        ("step7 employers and under-65 cover", step7_employers),
+        ("step8 Medicaid plans", step8_medicaid),
         ("step4 build", step4_build),
         ("build map", build_map),
     ]:
