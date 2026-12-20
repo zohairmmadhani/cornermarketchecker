@@ -223,23 +223,17 @@ def talking_points(state, sp, counties) -> list[str]:
     short = counties.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                             & (pl.col("winddown") > 0)).sort("winddown", descending=True)
     top_short = ", ".join(r["county_name"] for r in short.head(3).iter_rows(named=True))
+    # Facts only: every figure below comes from the data. No prices, rates or timelines.
     tp = []
     tp.append(
-        f"**Network adequacy:** {n_wind} solo PCPs winding down in {name}" + (
-            f"; {comp_zip_n} ZIP(s) have 2+ at once"
-            + (f" ({top_zips})" if top_zips else "")
-            + " — each a ~12-month drive-time compliance gap."
-            if comp_zip_n else ", several with no local backup — drive-time gap risk."))
-    tp.append(
-        f"**Facility-fee shield:** ~{med_risk:,} Medicare patients at risk. In hospital clinics they cost "
-        f"{C.FACILITY_FEE_MULTIPLIER} more (facility fees); Corner NPs hold them at {C.NP_RATE_RANGE} of physician rates.")
+        f"**Doctors winding down:** {n_wind} of {n_vuln} solo PCPs age 66+ in {name}"
+        + (f"; {comp_zip_n} ZIP code(s) have 2+ at once" + (f" ({top_zips})" if top_zips else "")
+           if comp_zip_n else "") + ".")
+    tp.append(f"**Medicare patients with those doctors:** {med_risk:,} (fee-for-service Medicare, CMS).")
     if top_short:
-        tp.append(
-            f"**Auto-assignment:** thinnest-supply counties ({top_short}) — where unattributed members and "
-            f"HEDIS gaps concentrate. Prime for auto-assignment or co-funded outreach.")
-    tp.append(
-        f"**Ask:** fast-track Corner credentialing. {tier_a} Tier-A practice(s) are top priority; "
-        f"~{n_vuln*C.EST_PANEL_SIZE:,} patients across {n_vuln} at-risk practices statewide.")
+        tp.append(f"**Below the shortage line with doctors winding down:** {top_short}.")
+    tp.append(f"**Thin local supply:** {tier_a} of the doctors winding down have fewer than "
+              f"{C.THIN_SUPPLY_THRESHOLD} active PCPs within {C.CATCHMENT_RADIUS_MI:g} miles.")
     return tp
 
 
@@ -307,16 +301,15 @@ def decline_band(status, pct_frac):
 def payer_talking_points(payer, st, state_members, exposed, ec) -> list[str]:
     name = C.STATE_NAMES[st]
     top = ", ".join(f"{c['county'].replace(' County','')} ({c['members']:,} members, "
-                    f"{c['winddown']} retiring)" for c in ec[:3])
+                    f"{c['winddown']} winding down)" for c in ec[:3])
     tp = [f"**{payer} exposure:** ~{state_members:,} {payer} Medicare Advantage members in {name}"
-          + (f"; ~{exposed:,} live in counties where solo PCPs are retiring."
+          + (f"; ~{exposed:,} live in counties where solo PCPs are winding down."
              if exposed else "; few sit in counties with active retirements yet.")]
     if top:
-        tp.append(f"**Most exposed:** {top}. As these PCPs exit, {payer}'s members drift to "
-                  f"hospital clinics at {C.FACILITY_FEE_MULTIPLIER} more; Corner NPs hold them at {C.NP_RATE_RANGE}.")
+        tp.append(f"**Most exposed:** {top}.")
     if ec:
-        tp.append(f"**Where to act for {payer}:** a Corner clinic in {ec[0]['county']} first — "
-                  f"{ec[0]['winddown']} solo PCPs winding down with {ec[0]['members']:,} of your members nearby.")
+        tp.append(f"**Largest overlap for {payer}:** {ec[0]['county']} — "
+                  f"{ec[0]['winddown']} solo PCPs winding down and {ec[0]['members']:,} {payer} members living in the county.")
     return tp
 
 
@@ -552,7 +545,8 @@ def main() -> None:
                         "directory and not listed now, with at least half its clinicians now listed under one "
                         "other organisation; 'hospital or health-system name' is matched on the new "
                         "organisation's name only",
-            "to_group": "primary-care MD/DOs in a practice of 1-2 clinicians in Dec 2024 now listed in a group of 25+",
+            "to_group": "primary-care MD/DOs in a practice of 1-2 clinicians in Dec 2024 who are now listed only in groups of 25+ "
+                        "(at least a quarter primary care, not rehab or therapy billers)",
             "facility_billing": "share of primary-care office visits (99202-99215) billed with the facility "
                                 "place of service, by where the clinician practises; 2022 vs 2024; a switch = a "
                                 "clinician with 100+ visits each year who went from under half to half or more",

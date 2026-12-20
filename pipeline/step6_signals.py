@@ -54,11 +54,21 @@ AWV_CODES = {"G0402", "G0438", "G0439"}
 # Organisation names that say "hospital or health system". Name-based only.
 HOSP_WORDS = re.compile(
     r"\b(?:HOSPITAL|HEALTH ?SYSTEM|HEALTHCARE SYSTEM|MEDICAL CENTER|MEDICAL CENTRE|UNIVERSITY|"
-    r"HEALTH SERVICES|REGIONAL HEALTH|HEALTH NETWORK|HONORHEALTH|BANNER|DIGNITY|ADVENTHEALTH|"
+    r"REGIONAL HEALTH|HEALTH NETWORK|HONORHEALTH|BANNER|DIGNITY|ADVENTHEALTH|"
     r"ATRIUM|ASCENSION|PROVIDENCE|SUTTER|INTERMOUNTAIN|NORTHWELL|BAYLOR|KAISER|MAYO|CLEVELAND CLINIC|"
     r"TRINITY|COMMONSPIRIT|HCA|TENET|SANFORD|ESSENTIA|GEISINGER|OCHSNER|SPECTRUM|COREWELL|"
     r"MERCY|\bST\b\.? |\bSAINT\b|BAPTIST|METHODIST|PRESBYTERIAN|ADVOCATE|AURORA)")
+# Names that are not hospitals even when a hospital word appears (management companies,
+# rehab and therapy billers), and sites that are not one physical clinic.
+NOT_HOSP = re.compile(r"MANAGEMENT|REHAB|THERAPY|PHYSIOTHERAPY")
+NOT_SITE = re.compile(r"TELEHEALTH|TELEMED|VIRTUAL|TELE-HEALTH|ONLINE")
 LARGE_GROUP = 25
+MIN_PC_SHARE = 0.25     # a "group" a doctor joined must be at least a quarter primary care
+
+
+def hosp_name(s: str) -> bool:
+    s = (s or "").upper()
+    return bool(HOSP_WORDS.search(s)) and not NOT_HOSP.search(s)
 
 
 def _main_county() -> dict:
@@ -117,7 +127,7 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
                 "buyer_size": int(now_size.get(r["new_org"], 0)),
                 "clinicians": int(r["n"]), "moved": int(r["moved"]), "pc_moved": int(r["pc_moved"]),
                 "sites": int(r["sites"]), "state": r["state"], "county": mc.get(r["zip5"]),
-                "hospital_name": bool(HOSP_WORDS.search((buyer or "").upper())),
+                "hospital_name": hosp_name(buyer),
             }
     return list(events.values())
 
@@ -127,13 +137,20 @@ def solo_to_group(old: dict, now: pl.DataFrame, mc: dict):
     o = old["2024-12"].filter(pl.col("spec").is_in(PC_PHYS) & pl.col("cred").is_in(["MD", "DO"]))
     small = (o.group_by("npi").agg(pl.col("orgn").max().alias("mx"))
                .filter(pl.col("mx").is_null() | (pl.col("mx") <= 2)))
-    n = (now.filter(pl.col("npi").is_in(small["npi"].to_list()))
-            .sort("orgn", descending=True, nulls_last=True).unique("npi", keep="first")
-            .filter(pl.col("orgn") >= LARGE_GROUP))
+    # share of each current organisation's clinicians who are in primary care
+    pcs = (now.filter(pl.col("org") != "").unique(["org", "npi"]).group_by("org")
+              .agg(pl.col("spec").is_in(PC_SPECS).mean().alias("pc_share")))
+    n = now.filter(pl.col("npi").is_in(small["npi"].to_list())).join(pcs, on="org", how="left")
+    # still listed in a small practice (or with no group): did not join a group
+    still_small = set(n.filter(pl.col("orgn").is_null() | (pl.col("orgn") <= 2))["npi"].to_list())
+    n = (n.filter(~pl.col("npi").is_in(list(still_small)) & (pl.col("orgn") >= LARGE_GROUP)
+                  & (pl.col("pc_share") >= MIN_PC_SHARE)
+                  & ~pl.col("fac").fill_null("").str.to_uppercase().str.contains(r"REHAB|THERAPY|PHYSIOTHERAPY"))
+          .sort(["pc_share", "orgn"], descending=True).unique("npi", keep="first"))
     rows = []
     for r in n.iter_rows(named=True):
         rows.append({"npi": r["npi"], "county": mc.get(r["zip5"]), "group": (r["fac"] or "").strip(),
-                     "size": int(r["orgn"]), "hospital_name": bool(HOSP_WORDS.search((r["fac"] or "").upper()))})
+                     "size": int(r["orgn"]), "hospital_name": hosp_name(r["fac"])})
     return rows
 
 
@@ -158,7 +175,7 @@ def closures(old: dict, now: pl.DataFrame, absorbed_orgs: set, mc: dict, benes: 
                        & (pl.col("npis").list.len() <= 50))
     out = []
     for r in locs.iter_rows(named=True):
-        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs:
+        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs or NOT_SITE.search((r["name"] or "").upper()):
             continue
         npis = r["npis"]
         same_zip = sum(1 for x in npis if (x, r["zip5"]) in now_npi_zip)

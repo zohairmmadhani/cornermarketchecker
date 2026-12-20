@@ -128,7 +128,8 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   under one other organisation, which is named. "Hospital or health-system name" is a name match
   on that organisation only, not an ownership record.
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
-  now in a group of 25+.
+  now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
+  billers, which many doctors bill through for nursing-home visits, are left out).
 - *Primary-care site no longer listed* — an organisation + ZIP with 2–50 clinicians (at least half
   primary care) in Nov 2025, not listed now, not absorbed, not re-registered at the same ZIP and
   whose clinicians did not move together. Some are re-registrations, so the site says "no longer
