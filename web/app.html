@@ -1350,6 +1350,8 @@ const CHAT_CAT_KEY={corner_market:"active",planned_expansion:"expansion",np_can_
 function chatStateRow(st, full){
   const s=SUMMARY.states[st]; chatSeenState(st);
   const o={state:s.name, category:CHAT_CAT_LABEL[s.corner_status]||s.corner_status, np_can_own_clinic:!!s.fpa,
+    np_practice_rules:s.fpa?"NP full practice authority: NPs can practise and open a clinic without a physician agreement (2025 list)":"NPs need a collaborating, supervising or delegating physician arrangement (2025 list); they can still run a clinic",
+    whole_state_rates:chatRates(s.signals&&s.signals.rates),
     solo_doctors_winding_down:s.winddown, solo_doctors_age_66_plus:s.vulnerable, steep_drop_or_stopped:s.steep_stopped,
     winding_down_with_thin_local_supply:s.tier_a, medicare_patients_with_doctors_winding_down:s.medicare_at_risk,
     estimated_patients_losing_their_doctor:s.est_patients_at_risk, pcps_per_10k_residents:s.pcp_per_10k};
@@ -1479,12 +1481,16 @@ function chatDoctorBrief(p){
 }
 // Median county in the state for the rates people need a yardstick for.
 const chatMedMemo=new Map();
+function chatRates(r){
+  r=r||{};
+  return {pcps_per_10k_residents:r.pcps_per_10k, wellness_visits_per_100_2024:r.awv24, er_visits_per_1000_2024:r.er,
+    percent_visits_by_nurse_practitioners_2024:r.np24, percent_visits_billed_in_facility_setting_2024:r.fac24,
+    percent_medicare_in_medicare_advantage:r.ma_rate};
+}
 function chatStateMedians(d){
   if(chatMedMemo.has(d.state)) return chatMedMemo.get(d.state);
-  const md=f=>{const v=d.counties.map(f).filter(x=>x!=null&&!isNaN(x)).sort((a,b)=>a-b); return v.length?v[Math.floor(v.length/2)]:null;};
-  const r={pcps_per_10k_residents:md(c=>c.per10k), wellness_visits_per_100_2024:md(c=>sg(c,'awv24')), er_visits_per_1000_2024:md(c=>sg(c,'er')),
-    percent_visits_by_nurse_practitioners_2024:md(c=>sg(c,'np24')), percent_visits_billed_in_facility_setting_2024:md(c=>sg(c,'fac24')),
-    percent_medicare_in_medicare_advantage:md(c=>sg(c,'ma_rate'))};
+  const s=SUMMARY.states[d.state]||{}, n=SUMMARY.national||{};
+  const r={whole_state:chatRates(s.signals&&s.signals.rates), all_states:chatRates(n.rates), shortage_line_pcps_per_10k:2.9};
   chatMedMemo.set(d.state,r); return r;
 }
 async function chatCounty(a){
@@ -1495,7 +1501,7 @@ async function chatCounty(a){
   return Object.assign(chatCountyRow(c),chatCountySignals(c),{
     doctors_winding_down:wd.slice(0,25).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(25,wd.length), doctors_winding_down_total:wd.length,
     zip_codes_with_2_or_more_winding_down:c.zips.map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
-    median_county_in_state_for_comparison:chatStateMedians(d),
+    yardsticks:chatStateMedians(d),
     largest_medicare_advantage_insurers_in_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
     practice_changes:chatPracticeChangeLists(c,5),
     how_to_read:"The insurers are the county's five largest Medicare Advantage insurers, with members and share of the county's Medicare Advantage. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
@@ -1544,7 +1550,7 @@ async function chatState(a){
   d.insurers.forEach(chatSeen);
   return Object.assign(row,{summary:d.sum.lede, payer_talking_points:(d.raw.talking_points||[]).map(t=>sitewords(t).replace(/\*\*/g,"")),
     counties_with_most_winding_down:d.counties.slice().sort(SORTS.counties.wd).filter(c=>c.at_risk>0).slice(0,5).map(chatCountyRow),
-    largest_insurers:d.insurers.slice().sort(SORTS.insurers.exp).slice(0,5).map(chatInsurerRow)});
+    largest_insurers:d.insurers.slice().sort(SORTS.insurers.mem).slice(0,5).map(chatInsurerRow)});
 }
 function chatInsurerRow(i){
   chatSeen(i);
@@ -1556,7 +1562,7 @@ async function chatInsurers(a){
   const ds=await chatStates(a), lim=chatLimit(a.limit,10,30);
   const note="Membership shows where an insurer's Medicare Advantage members live, not which doctors are in its network. I hold up to ten insurers per state.";
   if(ds.length===1){
-    const rows=ds[0].insurers.slice().sort(SORTS.insurers.exp);
+    const rows=ds[0].insurers.slice().sort(SORTS.insurers.mem);
     if(!rows.length) return {matched:0, message:"I hold no Medicare Advantage enrollment for "+ds[0].name+"."};
     return {matched:rows.length, showing:Math.min(lim,rows.length), state:ds[0].name, insurers:rows.slice(0,lim).map(chatInsurerRow), note};
   }
@@ -2020,8 +2026,8 @@ const CHAT_ABOUT={
     ["What it means for a clinic",p=>!!p.county,"What does the record for {n} (NPI {id}) mean for a clinic in {c}, {s}? Set this practice beside the other solo doctors winding down there and the local supply."],
     ["County read",p=>!!p.county,"Should we open a clinic in {c}, {s}? Give the case for, the case against and which way the facts lean."]],
   insurer:[
-    ["Pitch",i=>i.counties.length>0,"Build the case for pitching {n} in {s}: its members, its most exposed counties, the solo doctors winding down there, and why that matters to an insurer. Then say what weakens the case."],
-    ["Exposed counties",i=>i.counties.length>0,"List the most exposed counties for {n} in {s}, with its members, its share of each county's Medicare Advantage members and the solo doctors winding down."],
+    ["Pitch",i=>i.counties.length>0,"Build the pitch to {n} in {s}: where its members are going without enough primary care, losing their doctor or paying more for it, with the facts by county, the ask, and what weakens the case."],
+    ["Its counties",i=>i.counties.length>0,"List the counties where {n} has the most members in {s}, with its share of each county's Medicare Advantage members and the access, losing-care and cost facts there."],
     ["D-SNP members",i=>i.dsnp>0,"How many dual-eligible (D-SNP) members does {n} have in {s}, and in which counties? Where do those counties also have solo doctors winding down or practices absorbed by a larger group?"],
     ["Versus other insurers",()=>true,"How does {n} compare with the other insurers in {s} on members living in counties where solo doctors are winding down? Say which is the stronger first pitch and why."],
     ["Export",i=>i.counties.length>0,"Make me a spreadsheet of the county exposure for {n} in {s}."]],
@@ -2116,7 +2122,7 @@ function chatMdAbout(){
   const big=C.filter(c=>c.residents>=20000);
   const low=big.filter(c=>c.per10k!=null).sort((a,b)=>a.per10k-b.per10k).slice(0,2), below=C.filter(c=>c.residents>0&&c.per10k!=null&&c.per10k<2.9).length;
   const awv=big.filter(c=>sg(c,'awv24')!=null).sort((a,b)=>sg(a,'awv24')-sg(b,'awv24')).slice(0,2);
-  const er=top(big,c=>sg(c,'er'),2), ab=top(C,c=>sg(c,'absorbed'),2), ins=D.insurers.slice().sort((a,b)=>b.exposed-a.exposed)[0];
+  const er=top(big,c=>sg(c,'er'),2), ab=top(C,c=>sg(c,'absorbed'),2), ins=D.insurers.slice().sort((a,b)=>b.members-a.members)[0];
   const dsI=D.insurers.slice().sort((a,b)=>b.dsnp-a.dsnp)[0], npTop=top(big,c=>sg(c,'np24'),2);
   [...wd,...cl,...low,...awv,...er,...ab].forEach(chatSeen); chatSeenState(D.state);
   const list=(arr,f)=>arr.map(c=>c.name+" ("+f(c)+")").join(", "), list2=(arr,f)=>arr.map(c=>c.name+": "+f(c)).join("; ");
@@ -2144,7 +2150,7 @@ function chatMdAbout(){
       "when independent practices join larger systems, visits can be billed at hospital rates, which generally costs insurers more (general knowledge, not a price I hold). That is the case for an independent, lower-cost clinic.")+
     sec("5. Who pays",
       "each Medicare Advantage insurer's members by county, how many live where doctors are winding down, and dual-eligible (D-SNP) members, who have both Medicare and Medicaid.",
-      (ins?ins.name+" has the most members in counties with doctors winding down: "+fmt(ins.exposed)+" of "+fmt(ins.members)+". ":"")+fmt(g.dsnp||0)+" D-SNP members"+(dsI&&dsI.dsnp?", the most with "+dsI.name+" ("+fmt(dsI.dsnp)+")":"")+".",
+      (ins?ins.name+" is the largest Medicare Advantage insurer, with "+fmt(ins.members)+" members. ":"")+fmt(g.dsnp||0)+" D-SNP members"+(dsI&&dsI.dsnp?", the most with "+dsI.name+" ("+fmt(dsI.dsnp)+")":"")+".",
       "it tells you which insurer to approach, with which counties as evidence. D-SNP members need frequent primary care and are a group insurers are growing.")+
     "**Where to start**\n"+
     "- **Negotiating with an insurer:** set Rank by to an insurer fact, or ask me \"Which insurer should we pitch in "+nm+"?\" for the evidence pack.\n"+

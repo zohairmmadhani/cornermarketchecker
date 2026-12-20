@@ -424,15 +424,23 @@ def main() -> None:
             e = bill[yr]["em"].get(c)
             if e and e["t"] >= 500:
                 k[key] = round(e["f"] / e["t"] * 100, 1)
+            if e and yr == "2024":
+                k["fe24"] = int(round(e["f"])); k["te24"] = int(round(e["t"]))
     for c, n in switch_cty.items():
         cget(c)["fac_switch"] = n
     for c, g in gv.items():
         k = cget(c)
         if g["er"] is not None:
             k["er"] = round(g["er"])
+            if g["benes"]:
+                k["bn"] = int(g["benes"]); k["ern"] = int(round(g["er"] * g["benes"] / 1000))
+                if g["ma_rate"] is not None:
+                    k["man"] = int(round(g["ma_rate"] * g["benes"]))
         if g["ma_rate"] is not None:
             k["ma_rate"] = round(g["ma_rate"] * 100, 1)
         ffs = g["ffs"]
+        if ffs and bill["2024"]["awv"].get(c) is not None:
+            k["ffsn"] = int(ffs); k["awvn24"] = int(round(bill["2024"]["awv"][c]))
         if ffs and ffs >= 500:
             for yr, key in (("2022", "awv22"), ("2024", "awv24")):
                 a = bill[yr]["awv"].get(c)
