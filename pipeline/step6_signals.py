@@ -62,6 +62,10 @@ HOSP_WORDS = re.compile(
 # rehab and therapy billers), and sites that are not one physical clinic.
 NOT_HOSP = re.compile(r"MANAGEMENT|REHAB|THERAPY|PHYSIOTHERAPY")
 NOT_SITE = re.compile(r"TELEHEALTH|TELEMED|VIRTUAL|TELE-HEALTH|ONLINE")
+# Groups whose internists work in hospitals, nursing homes or ERs, not neighbourhood primary care.
+NOT_CLINIC = re.compile(r"HOSPITALIST|HOSPITAL MEDICINE|INPATIENT|POST.?ACUTE|SKILLED NURSING|EMERGENCY|"
+                        r"PLUSHCARE|THEORIA|COGENT|SOUND PHYSICIANS|EAGLE HOSPITAL|TEAMHEALTH|"
+                        r"TELEHEALTH|TELEMED|VIRTUAL|TELE-HEALTH|ONLINE")
 LARGE_GROUP = 25
 MIN_PC_SHARE = 0.25     # a "group" a doctor joined must be at least a quarter primary care
 
@@ -149,6 +153,8 @@ def absorptions(old: dict, now: pl.DataFrame, mc: dict):
             (pl.col("moved") >= 3) & (pl.col("moved") >= 0.5 * pl.col("n")) & (pl.col("pc_moved") >= 2))
         for r in g.iter_rows(named=True):
             buyer = now_names.get(r["new_org"], "")
+            if NOT_CLINIC.search((r["name"] or "").upper()) or NOT_CLINIC.search((buyer or "").upper()):
+                continue
             if is_rename(r["name"], buyer, int(r["moved"]), int(size_then.get(r["new_org"], 0))):
                 renames[r["org"]] = {"from": snap, "name": (r["name"] or "").strip(), "now": (buyer or "").strip(),
                                      "moved": int(r["moved"]), "state": r["state"], "county": mc.get(r["zip5"])}
@@ -208,7 +214,7 @@ def closures(old: dict, now: pl.DataFrame, absorbed_orgs: set, mc: dict, benes: 
                        & (pl.col("npis").list.len() <= 50))
     out = []
     for r in locs.iter_rows(named=True):
-        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs or NOT_SITE.search((r["name"] or "").upper()):
+        if (r["org"], r["zip5"]) in now_loc or r["org"] in absorbed_orgs or NOT_CLINIC.search((r["name"] or "").upper()):
             continue
         npis = r["npis"]
         same_zip = sum(1 for x in npis if (x, r["zip5"]) in now_npi_zip)

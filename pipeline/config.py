@@ -125,6 +125,9 @@ ZCTA_COUNTY_XWALK_URL = (
 )
 # 2010 relationship file: the only keyless Census file that says how a ZIP
 # area's RESIDENTS (not land) split between counties.
+# GeoNames US postal codes (CC BY 4.0): county for ZIP codes that have no Census
+# ZIP area (hospital, university and PO-box ZIPs such as 76508 Temple, 44195 Cleveland Clinic).
+GEONAMES_ZIP_URL = "https://download.geonames.org/export/zip/US.zip"
 ZCTA_COUNTY_REL10_URL = (
     "https://www2.census.gov/geo/docs/maps-data/data/rel/zcta_county_rel_10.txt"
 )

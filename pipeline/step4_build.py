@@ -61,7 +61,7 @@ def supply_and_pop():
                     .join(xwalk, on="zcta", how="left")
                     .filter(pl.col("population") > 0))
     by_zip = pl.read_parquet(os.path.join(C.PROC_DIR, "active_by_zip.parquet"))
-    supply_pts = (by_zip.join(cents, left_on="zip5", right_on="zcta", how="inner")
+    supply_pts = (by_zip.join(reference.zip_points(), left_on="zip5", right_on="zcta", how="inner")
                         .join(xwalk, left_on="zip5", right_on="zcta", how="left"))
     return supply_pts, pop_pts
 
@@ -367,6 +367,15 @@ def main() -> None:
     cp_all = reference.ct_regionize(pl.read_parquet(os.path.join(C.PROC_DIR, "county_payers.parquet")), "county_fips", "members")
     county_ma_tot = cp_all.group_by("county_fips").agg(pl.col("members").sum().alias("ma_total"))
     county_supply = all_county_supply()
+    # Every county's five largest Medicare Advantage insurers: [name, members, share of county MA %].
+    ci = (cp_all.filter(pl.col("members") > 0).join(county_ma_tot, on="county_fips")
+          .with_columns((pl.col("members") / pl.col("ma_total") * 100).round(1).alias("share"))
+          .sort(["county_fips", "members"], descending=[False, True]))
+    county_ins, county_ins_tot = {}, dict(county_ma_tot.iter_rows())
+    for r in ci.iter_rows(named=True):
+        lst = county_ins.setdefault(r["county_fips"], [])
+        if len(lst) < 5:
+            lst.append([r["payer"], int(r["members"]), r["share"]])
     us_counties = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
     counties_by_state: dict[str, list] = {}
     for f in us_counties["features"]:
@@ -377,6 +386,8 @@ def main() -> None:
         p["population"] = cs.get("pop", 0)
         p["vulnerable"] = 0   # filled per-state below
         p["winddown"] = 0
+        p["ma_members"] = int(county_ins_tot.get(p.get("GEOID"), 0))
+        p["ins"] = county_ins.get(p.get("GEOID"), [])
         counties_by_state.setdefault(p["st"], []).append(f)
 
     sig = json.load(open(os.path.join(C.PROC_DIR, "signals.json")))
@@ -529,6 +540,8 @@ def main() -> None:
          "modified": f"{C.ACS_YEAR}", "url": C.ACS_POP_URL, "landing": C.ACS_LANDING},
         {"name": "U.S. Census ZCTA↔County Relationship File (2020)",
          "modified": "2020", "url": C.ZCTA_COUNTY_XWALK_URL, "landing": C.ACS_LANDING},
+        {"name": "GeoNames US postal codes (CC BY 4.0) — county for hospital and PO-box ZIP codes with no Census ZIP area",
+         "modified": "current", "url": C.GEONAMES_ZIP_URL, "landing": "https://www.geonames.org/"},
         {"name": "U.S. Census ZCTA↔County Relationship File (2010) — residents in each piece of a ZIP area",
          "modified": "2010", "url": C.ZCTA_COUNTY_REL10_URL, "landing": C.ACS_LANDING},
     ]
