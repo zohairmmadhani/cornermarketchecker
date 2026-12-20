@@ -866,7 +866,7 @@ function signalsHtml(c){
     s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}${s.uc_per100k!=null?`, ${s.uc_per100k} per 100k residents`:''}.`:''
   ].filter(Boolean);
   const snap=SUMMARY.signal_dates||{};
-  return (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the buyer's name only. <button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div></div>`:'')+
+  return (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the new organisation's name only. <button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div></div>`:'')+
     (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members.</div></div>`:'');
 }
 function doctorHtml(p){
@@ -1143,7 +1143,7 @@ Known limits. Mention each only when the answer depends on it, once per conversa
 - "Patients in those practices (estimate)" is 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
 - Insurer figures show where an insurer's Medicare Advantage members live by county, not whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down.
 - Active PCPs are physicians only (nurse practitioners and physician assistants are not counted) and are known by ZIP code, so county counts are approximate where a ZIP code crosses a county line. A county showing 0 has none listed in a ZIP code that is mostly inside it.
-- Practice changes come from comparing directory snapshots, so some are re-registrations; say "no longer listed", never "closed", and "now listed under", never "bought" or "acquired", unless the person supplies the deal.
+- Practice changes come from comparing directory snapshots, and the data holds no deals. Say "no longer listed", never "closed"; say "absorbed by" or "now listed under", and never "bought", "buying", "buyer", "acquired", "acquisition", "took over", "took in" or "sold", even in a heading, unless the person supplies the deal. Clear renames (same brand, same clinicians) are already left out, but some re-registrations remain.
 - Facility billing, wellness visits and ER visits are traditional Medicare only and cover everyone in the county, not one insurer's members. ER visits are all visits, not only avoidable ones.
 - I hold no prices, payment rates or contract terms. Never state how much more a hospital-owned clinic costs an insurer as a fact; it is general background at most and must be labelled so.
 - Which states let a nurse practitioner own a clinic comes from a 2025 list and laws change. Say "verify before acting" when a recommendation depends on it.
@@ -1308,7 +1308,7 @@ function chatStateRow(st, full){
   if(full) Object.assign(o,{code:st, drop_steeper_than_local_market:s.provider_specific, solo_doctors_with_thin_local_supply:s.thin,
     active_pcps:s.active_pcps, residents:s.population, zip_codes_with_2_or_more_winding_down:s.compliance_zips,
     counties_below_shortage_line_that_also_have_doctors_winding_down:s.shortage_counties, market_signals:s.signals?{practices_absorbed_by_a_larger_group:s.signals.absorbed,
-      of_which_buyer_has_hospital_or_health_system_name:s.signals.absorbed_hosp, primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:s.signals.to_group,
+      of_which_new_organisation_has_hospital_or_health_system_name:s.signals.absorbed_hosp, primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:s.signals.to_group,
       primary_care_sites_no_longer_listed:s.signals.closed, medicare_patients_of_those_sites_clinicians_2024:s.signals.closed_pat,
       dual_eligible_special_needs_plan_members:s.signals.dsnp, urgent_care_centres:s.signals.uc, clinicians_switched_to_mostly_facility_billing:s.signals.fac_switch}:null});
   return o;
@@ -1343,7 +1343,7 @@ function chatPracticeChangeLists(c, lim){
       lists_below_are_cut_to:lim, quote_these_totals_not_a_count_of_the_rows:true},
     practices_absorbed:c.absorbedList.slice().sort((a,b)=>b.moved-a.moved).slice(0,lim).map(x=>({practice:orgName(x.name), now_listed_under:orgName(x.buyer),
       clinicians_before:x.clinicians, clinicians_now_under_that_organisation:x.moved, of_them_primary_care:x.pc_moved, sites:x.sites,
-      buyer_has_hospital_or_health_system_name:!!x.hospital_name, size_of_that_organisation_now:x.buyer_size, last_seen_in_directory:x.from})),
+      new_organisation_has_hospital_or_health_system_name:!!x.hospital_name, size_of_that_organisation_now:x.buyer_size, last_seen_in_directory:x.from})),
     primary_care_sites_no_longer_listed:c.closedList.slice().sort((a,b)=>b.patients-a.patients).slice(0,lim).map(x=>({site:orgName(x.name), city:x.city, zip:x.zip,
       clinicians:x.clinicians, primary_care_clinicians:x.pc, clinicians_not_listed_anywhere_now:x.unlisted, medicare_patients_of_its_primary_care_clinicians_2024:x.patients})),
     solo_doctors_now_in_large_groups:(()=>{const m=new Map(); c.groupList.forEach(x=>{const o=m.get(x.group)||{group:orgName(x.group),group_size:x.size,hospital_or_health_system_name:!!x.hospital_name,doctors:0};o.doctors++;m.set(x.group,o);});
@@ -1351,7 +1351,7 @@ function chatPracticeChangeLists(c, lim){
 }
 async function chatPracticeChanges(a){
   const d=(await chatStates({state:a.state}))[0], lim=chatLimit(a.limit,15,40);
-  const S=SUMMARY.signal_dates||{}, note="Directory snapshots "+(S.old||"Dec 2024 and Nov 2025")+" compared with "+(S.now||"the current file")+". A practice can drop out of the directory because it re-registered; the hospital or health-system flag is read from the buyer's name only. Names are organisations in the CMS public directory.";
+  const S=SUMMARY.signal_dates||{}, note="Directory snapshots "+(S.old||"Dec 2024 and Nov 2025")+" compared with "+(S.now||"the current file")+". A practice can drop out of the directory because it re-registered; the hospital or health-system flag is read from the new organisation's name only. Names are organisations in the CMS public directory.";
   if(a.county){
     const c=chatFindCounty(d,a.county);
     if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+"."};
@@ -1365,7 +1365,7 @@ async function chatPracticeChanges(a){
 }
 function chatCountySignals(c){
   return {practices_absorbed_by_a_larger_group:nz(sg(c,'absorbed')), clinicians_in_those_practices_now_under_another_organisation:nz(sg(c,'absorbed_clin')),
-    of_which_buyer_has_hospital_or_health_system_name:nz(sg(c,'absorbed_hosp')),
+    of_which_new_organisation_has_hospital_or_health_system_name:nz(sg(c,'absorbed_hosp')),
     primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:nz(sg(c,'to_group')),
     primary_care_sites_no_longer_listed:nz(sg(c,'closed')), medicare_patients_of_those_sites_clinicians_2024:nz(sg(c,'closed_pat')),
     percent_primary_care_office_visits_billed_in_facility_setting_2022:sg(c,'fac22'), percent_primary_care_office_visits_billed_in_facility_setting_2024:sg(c,'fac24'),
@@ -1376,7 +1376,7 @@ function chatCountySignals(c){
     urgent_care_centres:nz(sg(c,'uc')), urgent_care_centres_per_100k_residents:sg(c,'uc_per100k')};
 }
 // The signal fields a county sort ranks by, so search results stay small.
-const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_larger_group","clinicians_in_those_practices_now_under_another_organisation","of_which_buyer_has_hospital_or_health_system_name"],
+const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_larger_group","clinicians_in_those_practices_now_under_another_organisation","of_which_new_organisation_has_hospital_or_health_system_name"],
   most_solo_doctors_joining_large_groups:["primary_care_doctors_from_solo_practice_now_in_group_of_25_plus"],
   most_medicare_patients_at_sites_no_longer_listed:["primary_care_sites_no_longer_listed","medicare_patients_of_those_sites_clinicians_2024"],
   highest_facility_billing_share:["percent_primary_care_office_visits_billed_in_facility_setting_2022","percent_primary_care_office_visits_billed_in_facility_setting_2024","clinicians_switched_to_mostly_facility_billing"],
@@ -2119,7 +2119,7 @@ const CHAT_INSTANT={
 function chatMdPracticeChanges(c){
   const L=chatPracticeChangeLists(c,40), out=[];
   if(L.practices_absorbed.length) out.push("**Practices absorbed by a larger group ("+L.practices_absorbed.length+")**\n\n"+chatMdTable(["Practice","Now listed under","Clinicians moved","Hospital or health-system name"],
-    L.practices_absorbed.map(x=>[x.practice,x.now_listed_under,x.clinicians_now_under_that_organisation+" of "+x.clinicians_before,x.buyer_has_hospital_or_health_system_name?"Yes":"No"])));
+    L.practices_absorbed.map(x=>[x.practice,x.now_listed_under,x.clinicians_now_under_that_organisation+" of "+x.clinicians_before,x.new_organisation_has_hospital_or_health_system_name?"Yes":"No"])));
   if(L.solo_doctors_now_in_large_groups.length) out.push("**Primary-care doctors from a 1–2 clinician practice now in a group of 25+ ("+c.groupList.length+")**\n\n"+chatMdTable(["Group","Doctors","Group size"],
     L.solo_doctors_now_in_large_groups.map(x=>[x.group,x.doctors,fmt(x.group_size)])));
   if(L.primary_care_sites_no_longer_listed.length) out.push("**Primary-care sites no longer listed ("+L.primary_care_sites_no_longer_listed.length+")**\n\n"+chatMdTable(["Site","Place","Primary-care clinicians","Medicare patients, 2024"],

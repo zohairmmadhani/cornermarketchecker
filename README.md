@@ -127,6 +127,9 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   Dec 2024 or Nov 2025 directory that is not listed now, with at least half its clinicians now
   under one other organisation, which is named. "Hospital or health-system name" is a name match
   on that organisation only, not an ownership record.
+  Renames are left out: if the new organisation was no bigger than the group that moved before
+  the change and shares the old name's first distinctive word (Lee Memorial → Lee Health System),
+  it is treated as the same practice re-registered, not absorbed.
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
   now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
   billers, which many doctors bill through for nursing-home visits, are left out).
