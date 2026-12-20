@@ -1371,6 +1371,8 @@ Do what was asked. Apply the person's own filters exactly as given and keep ever
 Payers. In any answer about who pays for Medicare patients, include traditional Medicare (100 minus the county's percent in Medicare Advantage) alongside the Medicare Advantage insurers. Medicare enrolment goes through CMS (PECOS), separate from credentialing with each plan.
 Language need. Recommend bilingual staff only where a ZIP's limited-English share is above the state's.
 Plain words. Never mention rows, lookups, fields, pulls or tools in an answer; say "the data".
+Follow-ups. "The top one", "that one" and "it" mean what your previous answer recommended first; keep to it, or say plainly that you are switching and why. Keep employer questions on employers, and tie an employer county to its highest-need ZIPs.
+The map centre. When county_at_map_centre is given, it is the place the person is looking at: always include it.
 Totals. Quote totals the lookups give (members_of_the_plans_listed_above_total, facts_checked_in_code); never add up rows yourself. Use carrier names exactly as written; never merge two insurers.
 Clinic numbers. Give panel sizes or ramp times only when asked, and then only from the clinic model, once, as estimates.
 Flagged figures. When a lookup returns data_warnings for a county, say "verify locally" beside that figure and never build an argument on it.
@@ -1458,6 +1460,15 @@ async function chatPrefetch(conv, text){
   const r=el("detail").classList.contains("open")?OPEN:null;
   if(r&&r._type==="county") await add("county:"+r._id, "county_open", ()=>chatCounty({state:r._st, county:r.name}));
   else { const V=chatInView();
+    if(!V.all&&V.counties.length>6){
+      const ctr=map.getCenter(); let best=null, area=1e9;
+      ctyLayer.eachLayer(l=>{ const b=l.getBounds(); if(b.contains(ctr)){ const a=(b.getNorth()-b.getSouth())*(b.getEast()-b.getWest()); if(a<area){area=a; best=l;} } });
+      const c=best&&D.byFips.get(best.feature.properties.GEOID);
+      if(c) await add("centre:"+c._id, "county_at_map_centre", async()=>{ const e=chatEmployerFacts(c)||{};
+        return Object.assign(chatCountyRow(c),{employers:{largest_employer_health_plans_based_here:e.largest_employer_health_plans_based_here, members_of_the_plans_listed_above_total:e.members_of_the_plans_listed_above_total,
+          employer_health_plans_100_plus_members_based_here:e.employer_health_plans_100_plus_members_based_here, members_of_those_plans:e.members_of_those_plans, workplace_clinics:e.workplace_clinics, occupational_health_sites:e.occupational_health_sites},
+          note:"Short form; get_county gives doctors, sites, ZIP codes and Medicaid plans."}); });
+    }
     if(!V.all&&V.counties.length&&V.counties.length<=6){
       const k="view:"+V.counties.map(c=>c.fips).sort().join(",");
       await add(k, "counties_in_view", async()=>V.counties.map(c=>Object.assign(chatCountyRow(c),chatCountySignals(c),
@@ -1584,6 +1595,7 @@ function chatCountyRow(c){
     percent_under_65_covered_through_an_employer:sg(c,'cov_emp'), percent_under_65_on_medicaid:sg(c,'cov_mcd'), percent_under_65_uninsured:sg(c,'cov_none'),
     wellness_visits_per_100_traditional_medicare_patients_2024:sg(c,'awv24'), er_visits_per_1000_traditional_medicare_patients_2024:sg(c,'er'),
     percent_primary_care_visits_billed_in_facility_setting_2024:sg(c,'fac24'), jobs:sg(c,'jobs'),
+    percent_of_medicare_patients_in_medicare_advantage:sg(c,'ma_rate'), percent_in_traditional_medicare:sg(c,'ma_rate')==null?null:Math.round((100-sg(c,'ma_rate'))*10)/10,
     largest_medicare_advantage_insurers:c.insurers.slice(0,3).map(i=>i.name+": "+fmt(i.members)+" ("+i.share+"%)"),
     against_the_state:chatVsState(c)};
 
@@ -1669,8 +1681,10 @@ function chatNeighbours(c){
   const d=STATES_DONE.get(c._st); if(!d) return [];
   return [...m.entries()].filter(([f,x])=>f!==c.fips&&x[0]<=b[2]+e&&x[2]>=b[0]-e&&x[1]<=b[3]+e&&x[3]>=b[1]-e).map(([f])=>d.byFips.get(f)).filter(Boolean);
 }
+const chatTel=s=>{ const d=(s||"").replace(/\D/g,"").replace(/^1(?=\d{10}$)/,""); return d.length===10?"("+d.slice(0,3)+") "+d.slice(3,6)+"-"+d.slice(6):(s||null); };
 const chatSponsor=(c,[n,cy,l,ad,ph,k])=>{ const near=(sg(c,'clin')||[]).filter(x=>x[3]==="ws"&&chatLc(x[1])===chatLc(cy)).map(x=>orgName(x[0]));
-  return {sponsor:n, sponsor_type:k||"employer", county:c.name, address:ad?ad+", "+cy:cy, phone:ph||null, members:l,
+  if((k||"employer")==="employer"&&/\bTRUST\b|QUESTCO|INSPERITY|JUSTWORKS|TRINET|PAYCHEX|TOTALSOURCE|\bPEO\b|STAFFING|EMPLOYEE LEASING/i.test(n)) k="staffing_or_pooled_plan";
+  return {sponsor:n, sponsor_type:k||"employer", county:c.name, address:ad?ad+", "+cy:cy, phone:chatTel(ph), members:l,
     workplace_clinic_in_same_town:near.length?"yes: "+[...new Set(near)].join("; ")+" (the sponsor may already have an onsite or near-site clinic)":undefined}; };
 function chatEmployerFacts(c){
   if(sg(c,'jobs')==null&&sg(c,'cov_emp')==null) return null;
@@ -1701,7 +1715,7 @@ function chatZipRow(d, z, v){
     residents_under_65_on_medicaid_or_uninsured:chatNeedPeople(v),
     language_note:nz(v[5])>=10?v[5]+"% of households have limited English: plan for bilingual staff or interpreters":undefined,
     solo_doctors_winding_down_here:wd.length||0, their_medicare_patients:wd.reduce((s,p)=>s+(p.benes_latest||0),0)||0,
-    doctors_winding_down_here:wd.slice(0,6).map(p=>({name:chatSeen(p).name, address:p.address?titlecase(p.address):null, phone:p.phone||null, medicare_patients:p.benes_latest})),
+    doctors_winding_down_here:wd.slice(0,6).map(p=>({name:chatSeen(p).name, address:p.address?titlecase(p.address):null, phone:chatTel(p.phone), medicare_patients:p.benes_latest})),
     primary_care_sites_no_longer_listed_here:(c?c.closedList:[]).filter(x=>x.zip===z).sort((a,b)=>b.patients-a.patients).slice(0,4).map(x=>({site:orgName(x.name),
       medicare_patients_of_its_clinicians_2024:x.patients, clinicians:x.clinicians, may_not_be_an_office_practice:CHAT_NOT_OFFICE.test(x.name||"")||undefined}))};
 }
@@ -1798,7 +1812,7 @@ function chatFindCounty(d, name){
 }
 function chatDoctorBrief(p){
   const y=chatYears(); chatSeen(p);
-  const o={name:p.name, npi:p.npi, address:p.address?titlecase(p.address):null, phone:p.phone||null, city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
+  const o={name:p.name, npi:p.npi, address:p.address?titlecase(p.address):null, phone:chatTel(p.phone), city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
   o["medicare_patients_"+y.by]=p.benes_base; o["medicare_patients_"+y.ly]=p.benes_latest;
   o.change_in_medicare_patients_percent=p.benes_pct_change; o.winding_down=!!p.is_winddown;
   o.drop_steeper_than_local_market=!!p.provider_specific; o.active_pcps_within_4_miles=p.nearby_active_pcps; o.thin_local_supply=!!p.thin_local_supply;
