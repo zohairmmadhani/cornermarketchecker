@@ -163,6 +163,46 @@ def zcta_county_shares() -> pl.DataFrame:
     return df
 
 
+def ct_county_to_region() -> pl.DataFrame:
+    """
+    Connecticut's 8 old counties -> its 9 planning regions, with `share` = the
+    part of the old county's 2010 residents who live in each region. CMS still
+    reports Medicare Advantage enrollment by the old counties.
+    """
+    cache = os.path.join(C.RAW_DIR, "ct_county_region.parquet")
+    if os.path.exists(cache):
+        return pl.read_parquet(cache)
+    r = requests.get(C.ZCTA_COUNTY_REL10_URL, timeout=300)
+    r.raise_for_status()
+    r10 = pl.read_csv(io.BytesIO(r.content), infer_schema_length=0).select(
+        pl.col("ZCTA5").str.zfill(5).alias("zcta"),
+        pl.col("GEOID").str.zfill(5).alias("old"),
+        pl.col("POPPT").cast(pl.Float64, strict=False).fill_null(0).alias("pop10"),
+    ).filter(pl.col("old").str.starts_with("09"))
+    region = _ct_region_of_zcta(sorted(set(r10["zcta"].to_list())))
+    df = (r10.with_columns(pl.col("zcta").replace_strict(region, default=None).alias("region"))
+          .filter(pl.col("region").is_not_null())
+          .group_by(["old", "region"]).agg(pl.col("pop10").sum())
+          .with_columns((pl.col("pop10") / pl.col("pop10").sum().over("old")).alias("share"))
+          .filter(pl.col("share") > 0).select("old", "region", "share"))
+    df.write_parquet(cache)
+    return df
+
+
+def ct_regionize(df: pl.DataFrame, fips: str, value: str) -> pl.DataFrame:
+    """Spread rows keyed by an old Connecticut county code across its planning regions."""
+    old = df.filter(pl.col(fips).str.contains(r"^090(0[1-9]|1[0-5])$"))
+    if old.is_empty():
+        return df
+    rest = df.filter(~pl.col(fips).str.contains(r"^090(0[1-9]|1[0-5])$"))
+    keys = [c for c in df.columns if c not in (fips, value)]
+    moved = (old.join(ct_county_to_region(), left_on=fips, right_on="old", how="inner")
+             .with_columns((pl.col(value) * pl.col("share")).alias(value))
+             .drop(fips, "share").rename({"region": fips})
+             .group_by([fips] + keys).agg(pl.col(value).sum().round(0).cast(df.schema[value])))
+    return pl.concat([rest, moved.select(df.columns)])
+
+
 def zcta_county() -> pl.DataFrame:
     """ZIP area -> the one county where most of its residents live."""
     return (zcta_county_shares().sort("share", descending=True)

@@ -364,7 +364,7 @@ def main() -> None:
         .group_by("state").agg(pl.col("population").sum().alias("population")))
 
     print(f"[step4] pins positioned: {pins.height:,}")
-    cp_all = pl.read_parquet(os.path.join(C.PROC_DIR, "county_payers.parquet"))
+    cp_all = reference.ct_regionize(pl.read_parquet(os.path.join(C.PROC_DIR, "county_payers.parquet")), "county_fips", "members")
     county_ma_tot = cp_all.group_by("county_fips").agg(pl.col("members").sum().alias("ma_total"))
     county_supply = all_county_supply()
     us_counties = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
