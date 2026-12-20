@@ -1337,7 +1337,11 @@ function chatCountyRow(c){
 
 }
 function chatPracticeChangeLists(c, lim){
-  return {practices_absorbed:c.absorbedList.slice().sort((a,b)=>b.moved-a.moved).slice(0,lim).map(x=>({practice:orgName(x.name), now_listed_under:orgName(x.buyer),
+  const nG=new Set(c.groupList.map(x=>x.group)).size;
+  return {totals:{practices_absorbed:c.absorbedList.length, primary_care_sites_no_longer_listed:c.closedList.length,
+      solo_doctors_now_in_groups_of_25_plus:c.groupList.length, groups_they_joined:nG,
+      lists_below_are_cut_to:lim, quote_these_totals_not_a_count_of_the_rows:true},
+    practices_absorbed:c.absorbedList.slice().sort((a,b)=>b.moved-a.moved).slice(0,lim).map(x=>({practice:orgName(x.name), now_listed_under:orgName(x.buyer),
       clinicians_before:x.clinicians, clinicians_now_under_that_organisation:x.moved, of_them_primary_care:x.pc_moved, sites:x.sites,
       buyer_has_hospital_or_health_system_name:!!x.hospital_name, size_of_that_organisation_now:x.buyer_size, last_seen_in_directory:x.from})),
     primary_care_sites_no_longer_listed:c.closedList.slice().sort((a,b)=>b.patients-a.patients).slice(0,lim).map(x=>({site:orgName(x.name), city:x.city, zip:x.zip,
