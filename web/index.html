@@ -1851,6 +1851,15 @@ function chatInsurerMedicaid(d, name){
   const pair=CHAT_PARENT.find(([a])=>a.test(name)); if(!pair) return [];
   return (M.plans||[]).filter(p=>pair[1].test(p.plan+" "+(p.parent||""))).slice(0,5).map(p=>({plan:p.plan, program:p.program, kind:p.group, members_statewide:p.members, service_area:p.area_kind==="all"?"statewide":p.area}));
 }
+// Medicaid plans in the state run by the same company as a Medicare Advantage insurer.
+const CHAT_PARENT=[[/unitedhealth|optum/i,/united/i],[/humana/i,/humana|careplus/i],[/centene|wellcare/i,/centene|wellcare|sunshine|superior|buckeye|ambetter|arizona complete|carolina complete|fidelis|meridian|peach state|home state|magnolia|louisiana healthcare|nebraska total|iowa total|silversummit|absolute total|sunflower|coordinated care|managed health services|pa health|health net/i],
+  [/elevance|anthem|wellpoint|amerigroup/i,/anthem|elevance|wellpoint|amerigroup|simply|healthy blue|healthplus|empire/i],[/cvs|aetna/i,/aetna|cvs/i],[/molina/i,/molina/i],
+  [/cigna/i,/cigna/i],[/kaiser/i,/kaiser/i],[/blue cross|bcbs|highmark|regence|premera|florida blue|independence/i,/blue cross|bcbs|highmark|regence|premera|florida blue|independence|healthy blue/i]];
+function chatInsurerMedicaid(d, name){
+  const M=d.raw.medicaid; if(!M) return [];
+  const pair=CHAT_PARENT.find(([a])=>a.test(name)); if(!pair) return [];
+  return (M.plans||[]).filter(p=>pair[1].test(p.plan+" "+(p.parent||""))).slice(0,5).map(p=>({plan:p.plan, program:p.program, kind:p.group, members_statewide:p.members, service_area:p.area_kind==="all"?"statewide":p.area}));
+}
 function chatOverview(){
   const n=SUMMARY.national||{}, m=SUMMARY.methodology||{}, y=SUMMARY.data_years||{};
   return {built_on:SUMMARY.generated,
