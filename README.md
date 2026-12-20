@@ -150,6 +150,17 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   Department of Labor Form 5500 filings (2024), counted at the sponsor's address with its filed phone;
   workplace and occupational-health clinics matched by name in the national provider registry. The
   filings' funding flags do not reliably show which employers self-insure, so the site does not say.
+  Each plan sponsor is labelled: a single employer, a health-care provider (a likely referral partner or
+  competitor), a staffing or pooled plan, a union or multi-employer fund, or a plan several employers share
+  (from the filing's plan-entity code and name patterns). Each ZIP code also carries its county, the town
+  most clinicians there list, and its centre point, so the chat can rank ZIPs on screen by need.
+- *Medicaid plans* (`pipeline/step8_medicaid.py`) — CMS Medicaid Managed Care Enrollment Report, 2024
+  (data.medicaid.gov): every comprehensive managed-care plan and primary-care case-management programme
+  with its statewide members, parent company and service area as the state wrote it, plus each state's
+  Medicaid enrolment and share in managed care. A county's plans are those whose service area names it or
+  the whole state; where a state wrote only region names (e.g. Texas service-delivery areas outside the
+  named county, Ohio regions), the plan stays at state level. Members per county are not published
+  nationally. The share of under-65s on Medicaid per county and ZIP comes from the ACS.
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
   now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
   billers, which many doctors bill through for nursing-home visits, are left out).
@@ -229,10 +240,13 @@ Steps (each runnable on its own from `pipeline/`):
 | `fetch_boundaries.py` | national state + county GeoJSON |
 | `fetch_signals.py` | downloads and shrinks the directory archives, by-service files, NPPES and Geographic Variation into `data/raw/ext` |
 | `step6_signals.py` | `signals.json`: absorbed and unlisted practices, group moves, facility billing, D-SNP, wellness and ER visits, urgent care |
+| `step7_employers.py` | `employers.json`: jobs, under-65 cover by county and ZIP, employer health plans, workplace clinics |
+| `step8_medicaid.py` | `medicaid.json`: Medicaid managed-care plans by state and the counties each serves |
 | `step4_build.py` | per-state files, county need, talking points, targets, `summary.json` |
 | `build_map.py` | `web/index.html` (inlines Leaflet CSS) — re-run after every edit to `web/app.html` |
 
-Scope, thresholds and the FPA state list live in `pipeline/config.py`.
+Scope, thresholds, the FPA state list and the practice-law notes for states with an experience-based
+route to independent practice (Florida, Virginia, Illinois) live in `pipeline/config.py`.
 
 ---
 

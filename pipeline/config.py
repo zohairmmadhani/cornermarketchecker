@@ -70,6 +70,17 @@ FPA_STATES = {
     "MN", "MT", "NE", "NV", "NH", "NJ", "NM", "NY", "ND", "OK", "OR", "RI",
     "SD", "UT", "VT", "WA", "WY", "DC",
 }
+# States outside the full-practice list where experienced NPs can still practise without a physician agreement
+# once they meet a threshold (state statutes; confirm current rules with the state board of nursing).
+NP_RULE_NOTES = {
+    "FL": "Since 2020 an NP with 3,000 hours of supervised practice can register to practise primary care "
+          "(family, general internal and paediatric medicine) on their own, without a physician agreement "
+          "(Florida Statutes 464.0123).",
+    "VA": "Since 2018 an NP with five years of full-time practice under a collaborative agreement can apply "
+          "for autonomous practice (Code of Virginia 54.1-2957).",
+    "IL": "An NP with 4,000 hours of clinical experience and 250 hours of continuing education can apply for "
+          "full practice authority (Illinois Nurse Practice Act, 2018).",
+}
 # States Corner operates in or has named for expansion (brief).
 CORNER_ACTIVE = {"AZ", "WA"}
 CORNER_EXPANSION = {"NM"}
