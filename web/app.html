@@ -1383,6 +1383,9 @@ Finding the first patients. For "who do we call" or "how do we get the first pat
 Labels. Say whether a list is statewide or for one county, and put each ZIP code under its own county. Never leave drafting text such as "No, above it" in a table cell: write the answer.
 Evidence direction. In insurer answers each county carries weaker_than_state_on and better_than_state_on. Cite only the weaker ones as need; put the better ones under "what weakens the case". A doctor whose Medicare patients fell from 624 to 269: the 269 still with the doctor are the ones who may need a new one; the 355 have already moved.
 Insurer contacts. For "who do I call" from someone working with an insurer, lead with the insurer's provider network or contracting team (general knowledge: found on the plan's provider page or through the state Medicaid agency's plan list), then offer local doctors. Where asked for an email or note, give three plain factual bullets instead of a script.
+Sponsor types. Use sponsor_type exactly as given: a hospital system listed as employer is an employer for its own staff. Members are counted where the plan sponsor is based, often a head office whose staff work elsewhere. For a solo NP, put local mid-size employers ahead of national head offices.
+Filling fast. For "fill a panel fast" or "where are patients losing care now", rank places by patients of doctors winding down plus patients at sites no longer listed (both ranked lists are given), and name the doctors and sites with phones in the same reply.
+One NP's first year. Say, as general knowledge, that a new NP clinic commonly sees a few hundred patients in its first year and reaches a full panel of about 900 to 1,500 over 2 to 3 years; county pools are the market, not one clinic's intake.
 Worried users. When someone says they are scared, unsure or leaving a job, start with one warm sentence, then give a first week of low-risk steps they control (talk to two or three local NPs who run clinics, check the state's NP rules, look at two or three ZIP codes here), not data chores; make the data the second half.
 Workplace clinics. When a ZIP or county lists workplace_or_occupational_clinics (Premise Health and others), name them: they are employer-run competitors or partners an NP should know about.
 The map centre. When county_at_map_centre is given, it is the place the person is looking at: always include it.
@@ -1492,7 +1495,7 @@ async function chatPrefetch(conv, text){
     } }
   const named=[...new Set(((text||"").match(/\b\d{5}\b/g)||[]))].filter(z=>(D.raw.zipcov||{})[z]).slice(0,6);
   const lt=" "+chatLc(text||"").replace(/[^a-z ]/g," ")+" ", towns=[...new Set(Object.values(D.raw.zipcov||{}).map(v=>v[7]).filter(t=>t&&t.length>3&&lt.includes(" "+chatLc(t)+" ")))].slice(0,3);
-  if(towns.length) await add("towns:"+towns.join(","), "zip_codes_of_towns_named_in_question", async()=>towns.map(t=>({town:t, zip_codes_most_need_first:Object.entries(D.raw.zipcov).filter(([,v])=>v[7]===t).sort(CHAT_ZIP_SORT.most_need).slice(0,4).map(([z,v])=>chatZipRow(D,z,v))})));
+  if(towns.length) await add("towns:"+towns.join(","), "zip_codes_of_towns_named_in_question", async()=>towns.map(t=>({town:t, county_facts_for_this_town:(()=>{ const f=Object.values(D.raw.zipcov).filter(v=>v[7]===t).sort((a,b)=>b[0]-a[0])[0], c=f&&D.byFips.get(f[6]); return c?Object.assign(chatCountyRow(c),{note:"Use these county figures for "+t+", not those of the county at the map centre."}):null; })(), zip_codes_most_need_first:Object.entries(D.raw.zipcov).filter(([,v])=>v[7]===t).sort(CHAT_ZIP_SORT.most_need).slice(0,4).map(([z,v])=>chatZipRow(D,z,v))})));
   if(named.length) await add("zips:"+named.join(","), "zip_codes_named_in_question", async()=>chatZipFacts(D,named));
   if(!Object.keys(got).length) return "";
   return "[Already looked up for what is on screen; use these and do not look them up again: "+JSON.stringify(got)+"]\n\n";
@@ -1796,7 +1799,7 @@ async function chatZips(a){
   if(a.county){ const c=chatFindCounty(d,a.county); if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+"."}; rows=rows.filter(([,v])=>v[6]===c.fips); }
   if(a.town){ const t=chatLc(a.town); rows=rows.filter(([,v])=>chatLc(v[7])===t); }
   if(inView&&!inView.all&&inView.bounds) rows=rows.filter(([,v])=>v[8]!=null&&inView.bounds.contains([v[8],v[9]]));
-  if(a.minimum_residents_under_65!=null) rows=rows.filter(([,v])=>v[0]>=a.minimum_residents_under_65);
+  const minU=a.minimum_residents_under_65!=null?a.minimum_residents_under_65:(a.zips&&a.zips.length?0:1000); rows=rows.filter(([,v])=>v[0]>=minU);
   const sort=a.sort_by||"most_need"; rows.sort(CHAT_ZIP_SORT[sort]);
   const lim=chatLimit(a.limit,10,30), s=(SUMMARY.states[d.state].signals||{}).rates||{};
   return {matched:rows.length, showing:Math.min(lim,rows.length), sorted_by:sort, state:d.name,
@@ -1954,6 +1957,7 @@ function chatStateRanked(d){
   const emps=d.counties.flatMap(c=>(sg(c,'emps')||[]).filter(e=>(e[5]||"employer")==="employer").map(e=>chatSponsor(c,e))).filter(e=>e.sponsor_type==="employer").sort((a,b)=>b.members-a.members);
   return {counties_by_medicare_patients_with_doctors_winding_down:R.patTop.slice(0,8).map((c,i)=>(i+1)+". "+c.name+": "+fmt(c.patients)+" patients, "+c.winding_down+" doctors winding down"),
     counties_by_residents_under_65_on_medicaid_or_uninsured:R.needTop.slice(0,8).map((c,i)=>(i+1)+". "+c.name+": "+fmt(chatCtyNeed(c))+" ("+(Math.round((nz(sg(c,'cov_mcd'))+nz(sg(c,'cov_none')))*10)/10)+"%)"),
+    counties_by_medicare_patients_at_primary_care_sites_no_longer_listed:d.counties.filter(c=>nz(sg(c,'closed_pat'))>0).sort((a,b)=>nz(sg(b,'closed_pat'))-nz(sg(a,'closed_pat'))).slice(0,8).map((c,i)=>(i+1)+". "+c.name+": "+fmt(sg(c,'closed_pat'))+" patients"),
     zip_codes_by_people_in_need:R.zipsTop.slice(0,8).map(([z,v],i)=>(i+1)+". "+z+(v[7]?" "+v[7]:"")+": "+fmt(chatNeedPeople(v))+" under-65s on Medicaid or uninsured"),
     largest_employer_health_plans_in_state:emps.slice(0,8).map((e,i)=>(i+1)+". "+e.sponsor+" ("+e.county+"): "+fmt(e.members)+" members"+(e.address?", "+e.address:"")+(e.phone?", "+e.phone:"")),
     use:"These are complete rankings across the whole state. Quote these ranks; never call a place first, top, most, lowest or only unless it is ranked so here or in a rank_in_state field."};
