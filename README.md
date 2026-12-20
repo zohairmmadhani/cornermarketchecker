@@ -139,6 +139,10 @@ A county showing 0 active PCPs has none listed in a ZIP code that is mostly insi
   physician assistants, counted where the clinician practises (2022 and 2024). NPs and PAs "in
   primary care" are those who billed 50+ such visits in 2024. Physician supply per 10k leaves NPs out,
   so this shows who already delivers care and how used to NP-led care a market is.
+- *Whole-state and national rates* — each state's (and the country's) overall PCPs per 10k, wellness
+  visits per 100, ER visits per 1,000, facility-billing share, NP share of visits and Medicare
+  Advantage share, worked out by adding up every county's counts (so large counties weigh in by size).
+  The chat compares a county with these, not with the "median county".
 - *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
   now listed only in groups of 25+ that are at least a quarter primary care (rehab and therapy
   billers, which many doctors bill through for nursing-home visits, are left out).

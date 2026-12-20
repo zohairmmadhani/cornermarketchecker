@@ -367,14 +367,14 @@ def main() -> None:
     cp_all = reference.ct_regionize(pl.read_parquet(os.path.join(C.PROC_DIR, "county_payers.parquet")), "county_fips", "members")
     county_ma_tot = cp_all.group_by("county_fips").agg(pl.col("members").sum().alias("ma_total"))
     county_supply = all_county_supply()
-    # Every county's five largest Medicare Advantage insurers: [name, members, share of county MA %].
+    # Every county's largest Medicare Advantage insurers (five, plus up to ten with 1%+ share): [name, members, share of county MA %].
     ci = (cp_all.filter(pl.col("members") > 0).join(county_ma_tot, on="county_fips")
           .with_columns((pl.col("members") / pl.col("ma_total") * 100).round(1).alias("share"))
           .sort(["county_fips", "members"], descending=[False, True]))
     county_ins, county_ins_tot = {}, dict(county_ma_tot.iter_rows())
     for r in ci.iter_rows(named=True):
         lst = county_ins.setdefault(r["county_fips"], [])
-        if len(lst) < 5:
+        if len(lst) < 5 or (len(lst) < 10 and r["share"] >= 1):
             lst.append([r["payer"], int(r["members"]), r["share"]])
     us_counties = json.load(open(os.path.join(C.GEO_DIR, "us_counties.geojson")))
     counties_by_state: dict[str, list] = {}
@@ -390,11 +390,26 @@ def main() -> None:
         p["ins"] = county_ins.get(p.get("GEOID"), [])
         counties_by_state.setdefault(p["st"], []).append(f)
 
+    RAW_KEYS = {"fe24", "te24", "bn", "ern", "man", "ffsn", "awvn24"}
+
+    def state_rates(fips_list):
+        """Whole-state rates: every county's counts added up, so big counties weigh in by size."""
+        def tot(k):
+            return sum(sig_c.get(cf, {}).get(k, 0) for cf in fips_list)
+        def r(a, b, mult, nd=1):
+            return round(a / b * mult, nd) if b else None
+        act = sum(county_supply.get(cf, {}).get("active", 0) for cf in fips_list)
+        pop = sum(county_supply.get(cf, {}).get("pop", 0) for cf in fips_list)
+        return {"pcps_per_10k": r(act, pop, 1e4, 2), "awv24": r(tot("awvn24"), tot("ffsn"), 100),
+                "er": r(tot("ern"), tot("bn"), 1000, 0), "fac24": r(tot("fe24"), tot("te24"), 100),
+                "np24": r(tot("npv24"), tot("pcv24"), 100), "ma_rate": r(tot("man"), tot("bn"), 100)}
+
     sig = json.load(open(os.path.join(C.PROC_DIR, "signals.json")))
     sig_c = sig["counties"]
     for st_feats in counties_by_state.values():
         for f in st_feats:
-            f["properties"].update(sig_c.get(f["properties"].get("GEOID"), {}))
+            f["properties"].update({k: v for k, v in sig_c.get(f["properties"].get("GEOID"), {}).items()
+                                    if k not in RAW_KEYS})
     sig_doc = sig["doctors"]
 
     vint = C.read_vintage()
@@ -502,6 +517,7 @@ def main() -> None:
                 "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
                 "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
                                    / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
+                "rates": state_rates(st_fips),
             },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
@@ -531,6 +547,7 @@ def main() -> None:
         "np_share": round(100 * sum(v.get("npv24", 0) for v in sig_c.values())
                           / max(1, sum(v.get("pcv24", 0) for v in sig_c.values())), 1),
         "np_primary_care": sum(v.get("np_n", 0) for v in sig_c.values()),
+        "rates": state_rates(list(county_supply.keys() | sig_c.keys())),
     }
     sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment",
                                      "dac_archive", "partb_service", "geo_variation", "nppes")
