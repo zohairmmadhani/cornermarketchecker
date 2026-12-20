@@ -470,6 +470,7 @@ const LS={
 
 let SUMMARY=null, STATE=null, D=null;          // D = derived lists for the state on screen
 const STATE_RAW=new Map();                     // state code -> its raw state file
+const STATES_DONE=new Map();                   // state code -> its derived data, once loaded
 const STATES=new Map();                        // state code -> promise of its derived data
 let VIEW=LS.get('view','c_wd'), OPEN=null, railKeep=false, shownRows=60;
 // county shade = active PCPs per 10k residents (amber = few, teal = many)
@@ -660,7 +661,7 @@ function derive(S){
   return {state:st,name,raw:S,doctors,counties,insurers,byFips:new Map(counties.map(c=>[c.fips,c])),sum:SUMMARY.states[st]};
 }
 function loadState(st){
-  if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive));
+  if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive).then(d=>{STATES_DONE.set(st,d);return d;}));
   STATES.get(st).catch(()=>STATES.delete(st));
   return STATES.get(st);
 }
@@ -1090,10 +1091,15 @@ const CHAT_COUNTY_FILTERS={
   minimum_winding_down:{type:"integer",description:"Only counties with at least this many solo doctors winding down."},
   maximum_pcps_per_10k_residents:{type:"number",description:"Only counties at or under this many PCPs per 10k residents."},
   minimum_medicare_patients_with_doctors_winding_down:{type:"integer"},
+  minimum_er_visits_per_1000:{type:"number",description:"Only counties with at least this many ER visits per 1,000 traditional-Medicare patients."},
+  maximum_wellness_visits_per_100:{type:"number",description:"Only counties with at most this many wellness visits per 100 traditional-Medicare patients."},
+  minimum_percent_in_medicare_advantage:{type:"number",description:"Only counties where at least this share of Medicare patients is in Medicare Advantage."},
+  minimum_percent_under_65_on_medicaid:{type:"number"},
+  minimum_residents:{type:"integer",description:"Only counties with at least this many residents."},
   only_in_current_map_view:{type:"boolean",description:"Only counties that are at least partly inside the part of the map the person is looking at (always the state on the map)."}
 };
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
-const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
+const CHAT_COUNTY_SORTS=["most_medicare_advantage_members","highest_share_under_65_on_medicaid","most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
   "most_practices_absorbed","most_solo_doctors_joining_large_groups","most_medicare_patients_at_sites_no_longer_listed","highest_facility_billing_share",
   "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k","highest_share_of_visits_by_nurse_practitioners",
   "most_jobs","fastest_job_growth","most_jobs_per_employed_resident","highest_share_covered_through_an_employer","highest_share_uninsured_under_65",
@@ -1298,7 +1304,7 @@ Shape it for who is asking:
 - An insurer is named, or someone asks about an insurer. Never write a pitch, email, slide, talking points, a script or an "ask", even when asked for one; say in one short line that I set out the facts, then give the fact pattern. Fact pattern for an insurer: its members in the state, then a table of its counties with the most members (up to six rows, at most five columns: county, members and share, PCPs per 10k, and the one or two access facts that stand out there), with the whole-state rates in a sentence under the table, not in the cells, and the patients losing their doctor or at sites no longer listed. Then its D-SNP members by county (from its counties with most D-SNP members), any Medicaid plans the same company runs in the state, and one or two lines on where its members' facts are strongest and weakest, stated as facts, not advice. Never use the count or share of an insurer's members "in counties where doctors are winding down"; in big states it is near 100% and means little.
 - An employer is named, or someone asks about employers. Same approach, no pitches: the fact pattern for the place (jobs and change since 2019, workplaces with 100+ staff, jobs per employed resident, under-65 cover against the state rate, the largest employer plans based there with members, existing workplace and occupational-health clinics), and for a named employer only what the lookups hold about it. Say once that employer plans are listed where the sponsor is based, not where its staff work. Lead with sponsors whose sponsor_type is employer; label a health_provider as a likely referral partner or competitor, and a staffing_or_pooled_plan or union_or_multiemployer_fund as pooling staff from many companies, never as a first call. When residents' cover matters, name the ZIP codes with the lowest employer cover from the ZIP-code lookup for the county, ranked on the full list.
 - People helping an NP choose and fill a location: a shortlist of up to three with two reasons and one risk each, then "What to do next" with three concrete steps in order (credentialing takes 3 to 6 months, so it starts before the lease is signed). Within a county, point to ZIP codes by need first (the ZIP codes with most need in the county lookup), and to doctors winding down with the thinnest local supply ahead of those with many doctors nearby. For filling a panel, name the county's main Medicaid plans, the patients at sites no longer listed and, where limited-English households are common, outreach in that language.
-- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 350 words and at most one table of at most 5 columns and 6 rows: sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; for "who would my patients be", use the ZIP-code facts (residents under 65, how they are covered, income, limited-English households) as well as the Medicare counts, and say it in plain words ("about 1 in 4 adults under 65 here are on Medicaid"); then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which plans (the main Medicaid plans serving the county by name, and the largest Medicare Advantage insurers), and the first three steps (enrol in Medicare through PECOS and with the state Medicaid programme, start a CAQH profile, then apply to the named plans). For "which part of town", rank the town's ZIP codes by need and name each with its town; never pick a ZIP because doctors there are winding down if nearby ZIPs show more need. Do not run the clinic model for an NP unless they ask how many patients; say instead that a full NP panel is about 900 people, mostly through Medicare Advantage, Medicaid and employer plans. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
+- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 350 words and at most one table of at most 5 columns and 6 rows: sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; for "who would my patients be", use the ZIP-code facts (residents under 65, how they are covered, income, limited-English households) as well as the Medicare counts, and say it in plain words ("about 1 in 4 adults under 65 here are on Medicaid"); then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which plans (the main Medicaid plans serving the county by name, and the largest Medicare Advantage insurers), and the first three steps (enrol in Medicare through PECOS and with the state Medicaid programme, start a CAQH profile, then apply to the named plans). For "which part of town", rank the town's ZIP codes by need and name each with its town; never pick a ZIP because doctors there are winding down if nearby ZIPs show more need. Do not run the clinic model for an NP unless they ask how many patients; if size comes up, say once, as general knowledge, that a full NP panel is commonly around 900 people of all ages and plans. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
 
 General knowledge you may use, labelled once as general and not from my data: Medicare pays services billed under an NP's own number at 85% of the physician fee schedule. Medicare Advantage plans are paid per member, adjusted for how sick members are, and rated on quality (star ratings include wellness visits, screenings and getting appointments quickly) and must meet network-adequacy rules, so they value clinics that see members promptly, close care gaps and keep them out of the ER. Ways NPs are paid well beyond fee-for-service: care-gap or quality bonuses, care-management fees, shared savings and per-member payments. Who to ask for at a plan: the provider network or contracting lead, or the market president. Filling a panel: get credentialed first (enrol in Medicare through PECOS and with the state Medicaid programme, a CAQH profile, then each plan); community health centres can be referral partners as well as competitors; ask insurers' care managers and D-SNP care coordinators for referrals; reach patients of nearby practices no longer listed; senior centres, faith groups and community events; follow-up partnerships with ERs and urgent care where ER use is high; wellness-visit drives where wellness visits are low; outreach in the languages spoken locally; local employers.
 
@@ -1314,7 +1320,12 @@ Look before saying it isn't there. Never write "not in my data", "not pulled", "
 Direction of need. A higher share of under-65s on Medicaid or uninsured, a lower median income, more limited-English households, fewer PCPs, fewer wellness visits and more ER visits all mean more need. Never call a lower income a lower-need signal.
 Places named by ZIP code carry their town from the lookup; never put a ZIP under a town it is not in.
 Stand-outs inside a state. The state record lists the counties that stand out on each access fact (counties_that_stand_out). Before saying a state shows no gap because its rates are near the national rates, name the two or three that stand out, with their figures against the whole-state rate.
-Ranking checks. When you say what you ranked by, the order must follow it exactly. Never say "the most of any state" without a ranking of all states from a lookup.
+Ranking checks. When you say what you ranked by, the order must follow it exactly: rank with the county search and its sort, and show its top rows in order; never hand-pick. Never say "the most of any state" without a ranking of all states from a lookup.
+Comparisons come from the data. Every county row carries against_the_state: each access fact with the state rate, the percent above or below it, and the county's rank in the state. Use exactly those words for "highest", "lowest", "thinnest", "close to the state rate" or "above the state rate"; never work out a rank or a comparison yourself, and never call a figure "close to" the state rate when it is 15% or more away. Say a county is "below the 2.9 shortage line" whenever its PCPs per 10k is under 2.9.
+For an insurer, use its counties_by_members, its counties below the shortage line and the counties where it has the most members of any insurer. When suggesting which insurer to approach about a set of counties, pick the one with the most members or the largest share there.
+Places, never compass points. Name ZIP codes with their town; never describe them as "north", "south", "east" or "west" of anything. Use need_against_state for each ZIP: never point an NP to a ZIP marked lower need without saying so.
+Sites marked may_not_be_an_office_practice: say their patients may not walk into a new clinic.
+Never correct an earlier answer about distance, size or ranking unless a lookup in this turn shows it was wrong.
 Flagged figures. When a lookup returns data_warnings for a county, say "verify locally" beside that figure and never build an argument on it.
 One number to plan on. For patient numbers give one figure to plan on per answer: the real Medicare counts when they exist; the 1,200-per-doctor estimate only when no real count exists, and never both side by side.
 Say it once. Say each standing caveat and general step (credentialing takes 3 to 6 months, the CAQH profile, "traditional Medicare only", what Medicare Advantage or D-SNP means) once per conversation; in later answers spend the words on local facts. Explain "winding down" and "no longer listed" in plain words the first time they appear.
@@ -1374,6 +1385,9 @@ function chatScreenNote(){
     parts.push("Solo doctors age 66+ in view: "+V.doctors.length+", of whom "+V.doctors.filter(p=>p.is_winddown).length+" winding down"+(zl.length?"; by ZIP code: "+zl.join("; "):"")); }
   const q=(el("railSearch").value||"").trim(); if(q) parts.push('List search box: "'+q.slice(0,60)+'"');
   if(!SHOWDOTS) parts.push("Doctor dots switched off");
+  const first=!chatMessages.some(m=>m.role==="assistant");
+  parts.push(first?"Reply rules: at most 300 words (350 for a nurse practitioner's own area), at most one table of at most 5 columns; comparisons and ranks only as the lookups state them (against_the_state)":
+    "Reply rules: a follow-up, so at most 250 words; do not repeat caveats, definitions or steps already given in this conversation");
   return "[On screen now. "+parts.join(". ")+".]\n\n";
 }
 // Speed: hand the model the lookups for what is on screen with the question, once per
@@ -1484,14 +1498,35 @@ function chatSearchStates(a){
       active_pcps:n.active_pcps_total, solo_doctors_age_66_plus_in_states_where_np_can_own_clinic:n.fpa_vulnerable},
     note:"estimated_patients_losing_their_doctor is 1,200 patients per doctor winding down: an estimate, say \"about\". NP ownership follows a 2025 list; verify before acting."};
 }
+// Each access fact for a county as "value (state rate; % above or below; rank in the state)", worked out here so the
+// answer never has to compare or rank counties itself.
+const CHAT_VS=[["pcps_per_10k_residents",c=>c.per10k,"pcps_per_10k",-1],["wellness_visits_per_100_2024",c=>sg(c,'awv24'),"awv24",-1],
+  ["er_visits_per_1000_2024",c=>sg(c,'er'),"er",1],["percent_visits_billed_in_facility_setting_2024",c=>sg(c,'fac24'),"fac24",1],
+  ["percent_under_65_on_medicaid",c=>sg(c,'cov_mcd'),"cov_mcd",1],["percent_under_65_uninsured",c=>sg(c,'cov_none'),"cov_none",1],
+  ["median_household_income",c=>sg(c,'income'),"income",-1]];
+const chatVsMemo=new Map();
+function chatVsState(c){
+  const st=c._st, d=STATES_DONE.get(st); if(!d) return undefined;
+  if(!chatVsMemo.has(st)){ const m={}; CHAT_VS.forEach(([k,f])=>{ m[k]=d.counties.map(f).filter(v=>v!=null).sort((a,b)=>a-b); }); chatVsMemo.set(st,m); }
+  const M=chatVsMemo.get(st), R=((SUMMARY.states[st]||{}).signals||{}).rates||{}, o={};
+  CHAT_VS.forEach(([k,f,rk,dir])=>{ const v=f(c); if(v==null) return; const arr=M[k], n=arr.length, s=R[rk];
+    const lowRank=arr.filter(x=>x<v).length+1, highRank=arr.filter(x=>x>v).length+1;
+    const ord=i=>i+(i%100>=11&&i%100<=13?"th":({1:"st",2:"nd",3:"rd"}[i%10]||"th"));
+    const pctd=s?Math.round(100*(v-s)/s):null;
+    o[k]=v+(s!=null?" (state "+s+(pctd!=null?"; "+(pctd===0?"same as":Math.abs(pctd)+"% "+(pctd>0?"above":"below"))+" the state rate":"")+")":"")+
+      "; "+(lowRank<=highRank?ord(lowRank)+" lowest":ord(highRank)+" highest")+" of "+n+" counties"+(dir<0?(lowRank<=highRank?" (more need)":""):(highRank<lowRank?" (more need)":"")); });
+  return o;
+}
 function chatCountyRow(c){
   chatSeen(c); chatSeenState(c._st);
   return {county:c.name, state:SUMMARY.states[c._st].name, solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk,
     steep_drop_or_stopped:c.steep, winding_down_with_thin_local_supply:c.wd_thin, medicare_patients_with_doctors_winding_down:c.patients,
     active_pcps:c.active_pcps, residents:c.residents, pcps_per_10k_residents:c.per10k,
-    below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE};
+    below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE, medicare_advantage_members_top_5_insurers:chatMA(c)||null,
+    against_the_state:chatVsState(c)};
 
 }
+const CHAT_NOT_OFFICE=/HOUSE ?CALL|AT ?HOME|HOME ?(CARE|HEALTH|VISIT|MED)|MOBILE|DISPATCH|INTENSIVE|HOSPITAL|ICU|NURSING|SKILLED|ASSISTED|SENIOR LIVING|POST.?ACUTE|LONG.?TERM|EMPOWERME|VISAVIS|HEALTHDRIVE|CARING ?AT ?HOME|IN ?HOME|CONCIERGE/i;
 function chatPracticeChangeLists(c, lim){
   const nG=new Set(c.groupList.map(x=>x.group)).size;
   return {totals:{practices_absorbed:c.absorbedList.length, primary_care_sites_no_longer_listed:c.closedList.length,
@@ -1501,6 +1536,7 @@ function chatPracticeChangeLists(c, lim){
       clinicians_before:x.clinicians, clinicians_now_under_that_organisation:x.moved, of_them_primary_care:x.pc_moved, sites:x.sites,
       new_organisation_has_hospital_or_health_system_name:!!x.hospital_name, size_of_that_organisation_now:x.buyer_size, last_seen_in_directory:x.from})),
     primary_care_sites_no_longer_listed:c.closedList.slice().sort((a,b)=>b.patients-a.patients).slice(0,lim).map(x=>({site:orgName(x.name), city:x.city, zip:x.zip,
+      may_not_be_an_office_practice:CHAT_NOT_OFFICE.test(x.name||"")?"name suggests house calls, mobile, hospital or facility care: its patients may not walk into a new clinic":undefined,
       clinicians:x.clinicians, primary_care_clinicians:x.pc, clinicians_not_listed_anywhere_now:x.unlisted, medicare_patients_of_its_primary_care_clinicians_2024:x.patients})),
     solo_doctors_now_in_large_groups:(()=>{const m=new Map(); c.groupList.forEach(x=>{const o=m.get(x.group)||{group:orgName(x.group),group_size:x.size,hospital_or_health_system_name:!!x.hospital_name,doctors:0};o.doctors++;m.set(x.group,o);});
       return [...m.values()].sort((a,b)=>b.doctors-a.doctors).slice(0,lim);})()};
@@ -1546,9 +1582,9 @@ function chatMedicaidFacts(c){
   const P=mcdPlans(c); if(sg(c,'cov_mcd')==null&&!P.length) return null;
   return {percent_under_65_on_medicaid:sg(c,'cov_mcd'), residents_under_65_on_medicaid:sg(c,'mcd_n'),
     medicaid_plans_serving_the_county:P.slice(0,8).map(p=>({plan:p.plan, parent_company:p.parent, program:p.program, kind:p.group, members_statewide:p.members,
-      service_area:p.area_kind==="all"?"statewide":p.area})),
+      service_area:p.area_kind==="all"?"statewide":p.area_kind==="rural_service_area"||p.area_kind==="counties_partly_named"?"rural service area or partly named area: "+p.area:p.area})),
     medicaid_plans_listed:Math.min(8,P.length), medicaid_plans_total:P.length,
-    note:"Plans whose service area in the CMS Medicaid Managed Care Enrollment Report (2024) names this county or the whole state. Members are statewide; members in this county are not published. kind: general = the main Medicaid plan; seniors_and_disability and specialised serve narrower groups."};
+    note:"residents_under_65_on_medicaid is the county's own count (Census) and should be quoted. Plans are those whose service area in the CMS Medicaid Managed Care Enrollment Report (2024) names this county, its region or the whole state; members_statewide is statewide, and each plan's members in this county are not published. service_area 'rural service area' or a partly named area means the county is probably but not certainly covered: say 'confirm with the plan'. kind: general = the main Medicaid plan to credential with first; seniors_and_disability serves older and disabled members; specialised (foster care, children's specialty, behavioural health, HIV) is not a first target for a family NP."};
 }
 function chatStateMedicaid(d){
   const M=d.raw.medicaid; if(!M) return null;
@@ -1577,7 +1613,9 @@ function chatZipFacts(d, zips){
 }
 function chatZipRow(d, z, v){
   const c=d.byFips.get(v[6]), wd=d.doctors.filter(p=>p.zip===z&&p.is_winddown);
-  return {zip:z, town:v[7]||null, county:c?c.name:null, residents_under_65:v[0], percent_under_65_on_medicaid:v[2], percent_under_65_uninsured:v[3],
+  const R=((SUMMARY.states[d.state]||{}).signals||{}).rates||{}, need=nz(v[2])+nz(v[3]), sneed=nz(R.cov_mcd)+nz(R.cov_none);
+  return {zip:z, town:v[7]||(c?c.name.replace(/ (County|Parish|Borough)$/,"")+" area":null), county:c?c.name:null,
+    need_against_state:sneed?(need>=sneed*1.15?"higher need than the state":need<=sneed*0.85?"lower need than the state (better covered, often higher income)":"about the state level"):null, residents_under_65:v[0], percent_under_65_on_medicaid:v[2], percent_under_65_uninsured:v[3],
     percent_under_65_covered_through_an_employer:v[1], median_household_income:v[4], percent_households_limited_english:v[5],
     solo_doctors_winding_down_here:wd.length||0, their_medicare_patients:wd.reduce((s,p)=>s+(p.benes_latest||0),0)||0};
 }
@@ -1614,7 +1652,9 @@ const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_large
   most_jobs:["employers"], fastest_job_growth:["employers"], most_jobs_per_employed_resident:["employers"], highest_share_covered_through_an_employer:["employers"],
   highest_share_uninsured_under_65:["employers"], most_members_of_employer_plans_based_here:["employers"], most_workplace_and_occupational_clinics:["employers"]};
 function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
-const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
+const chatMA=c=>c.insurers.reduce((s,i)=>s+(i.members||0),0);
+const CHAT_COUNTY_SORT={most_medicare_advantage_members:(a,b)=>chatMA(b)-chatMA(a), highest_share_under_65_on_medicaid:(a,b)=>(sg(b,'cov_mcd')??-1)-(sg(a,'cov_mcd')??-1),
+  most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
   most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down,
   most_practices_absorbed:VIEWS.c_abs.sort, most_solo_doctors_joining_large_groups:VIEWS.c_grp.sort,
@@ -1635,7 +1675,12 @@ async function chatCountyRows(a){
   if(inView&&!inView.all){ const keep=new Set(inView.counties.map(c=>c._id)); rows=rows.filter(c=>keep.has(c._id)); }
   rows=rows.filter(c=>(!q||chatLc(c.name).includes(q)) && (a.maximum_pcps_per_10k_residents==null||(c.per10k!=null&&c.per10k<=a.maximum_pcps_per_10k_residents)) &&
     (a.minimum_medicare_patients_with_doctors_winding_down==null||c.patients>=a.minimum_medicare_patients_with_doctors_winding_down) && (!a.below_shortage_line_only||(c.per10k!=null&&c.per10k<SHORTAGE)) &&
-    (a.minimum_winding_down==null||c.winding_down>=a.minimum_winding_down));
+    (a.minimum_winding_down==null||c.winding_down>=a.minimum_winding_down) &&
+    (a.minimum_er_visits_per_1000==null||nz(sg(c,'er'))>=a.minimum_er_visits_per_1000) &&
+    (a.maximum_wellness_visits_per_100==null||(sg(c,'awv24')!=null&&sg(c,'awv24')<=a.maximum_wellness_visits_per_100)) &&
+    (a.minimum_percent_in_medicare_advantage==null||nz(sg(c,'ma_rate'))>=a.minimum_percent_in_medicare_advantage) &&
+    (a.minimum_percent_under_65_on_medicaid==null||nz(sg(c,'cov_mcd'))>=a.minimum_percent_under_65_on_medicaid) &&
+    (a.minimum_residents==null||nz(c.residents)>=a.minimum_residents));
   return {rows, states:ds.length};
 }
 async function chatSearchCounties(a){
@@ -1749,7 +1794,7 @@ function chatInsurerRow(i){
   chatSeen(i);
   return {insurer:i.name, state:SUMMARY.states[i._st].name, medicare_advantage_members_in_state:i.members,
     members_in_counties_with_doctors_winding_down:i.exposed, most_exposed_county:i.counties[0]?i.counties[0].county:null,
-    dual_eligible_special_needs_plan_members_in_state:i.dsnp||0};
+    dual_eligible_special_needs_plan_members_in_state:i.dsnp||null};
 }
 async function chatInsurers(a){
   const ds=await chatStates(a), lim=chatLimit(a.limit,10,30);
@@ -1775,12 +1820,35 @@ async function chatInsurer(a){
   const i=hits[0];
   i.counties.forEach(c=>chatOrgIds.set(c.county,"c|"+d.state+"|"+c.fips));
   return Object.assign(chatInsurerRow(i),{
-    most_exposed_counties:i.counties.map(c=>({county:c.county, medicare_advantage_members:c.members, share_of_county_medicare_advantage_percent:c.share, solo_doctors_winding_down:c.winddown})),
+    its_counties_by_members:chatInsurerCounties(d,i).slice(0,10),
+    its_counties_below_the_shortage_line:chatInsurerCounties(d,i).filter(r=>r.below_shortage_line).slice(0,8),
+    counties_where_it_has_the_most_members_of_any_insurer:chatInsurerCounties(d,i).filter(r=>r.its_rank_in_county===1).map(r=>r.county).slice(0,15),
     counties_with_most_dsnp_members:i.dsnpCounties.map(x=>({county:(d.byFips.get(x.fips)||{}).name||x.fips, dsnp_members:x.members})),
     counties_listed:i.counties.length,
     its_medicaid_plans_in_state:chatInsurerMedicaid(d,i.name),
-    dsnp_note:"A missing or 0 D-SNP figure means it is not in the data for this insurer, not that it has no D-SNP members.",
-    how_to_read:"A county-level estimate of where this insurer's members live. It does not show whether any doctor is in its network. Only its five largest counties with doctors winding down are listed."});
+    dsnp_note:"A missing or 0 D-SNP figure means it is not in the data for this insurer, not that it has no D-SNP members; always say so when quoting it.",
+    whole_state_rates:chatRates((SUMMARY.states[d.state].signals||{}).rates),
+    how_to_read:"County-level membership: where this insurer's members live, not which doctors are in its network. The county lists cover every county where it is among the five largest Medicare Advantage insurers. Compare each county with whole_state_rates."});
+}
+// Every county where the insurer is among the five largest Medicare Advantage insurers, with the access facts there.
+function chatInsurerCounties(d, i){
+  if(i._cty) return i._cty;
+  return i._cty=d.counties.map(c=>{ const k=c.insurers.findIndex(x=>x.name===i.name); if(k<0) return null; const x=c.insurers[k];
+    chatSeen(c);
+    return {county:c.name, medicare_advantage_members:x.members, share_of_county_medicare_advantage_percent:x.share, its_rank_in_county:
+      c.insurers.slice().sort((a,b)=>b.members-a.members).findIndex(y=>y.name===i.name)+1,
+      pcps_per_10k:c.per10k, below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE, wellness_visits_per_100:sg(c,'awv24'), er_visits_per_1000:sg(c,'er'),
+      percent_facility_billing:sg(c,'fac24'), medicare_patients_with_doctors_winding_down:c.patients||0, medicare_patients_at_sites_no_longer_listed:nz(sg(c,'closed_pat')),
+      warnings:chatWarnings(c)}; }).filter(Boolean).sort((a,b)=>b.medicare_advantage_members-a.medicare_advantage_members);
+}
+// Medicaid plans in the state run by the same company as a Medicare Advantage insurer.
+const CHAT_PARENT=[[/unitedhealth|optum/i,/united/i],[/humana/i,/humana|careplus/i],[/centene|wellcare/i,/centene|wellcare|sunshine|superior|buckeye|ambetter|arizona complete|carolina complete|fidelis|meridian|peach state|home state|magnolia|louisiana healthcare|nebraska total|iowa total|silversummit|absolute total|sunflower|coordinated care|managed health services|pa health|health net/i],
+  [/elevance|anthem|wellpoint|amerigroup/i,/anthem|elevance|wellpoint|amerigroup|simply|healthy blue|healthplus|empire/i],[/cvs|aetna/i,/aetna|cvs/i],[/molina/i,/molina/i],
+  [/cigna/i,/cigna/i],[/kaiser/i,/kaiser/i],[/blue cross|bcbs|highmark|regence|premera|florida blue|independence/i,/blue cross|bcbs|highmark|regence|premera|florida blue|independence|healthy blue/i]];
+function chatInsurerMedicaid(d, name){
+  const M=d.raw.medicaid; if(!M) return [];
+  const pair=CHAT_PARENT.find(([a])=>a.test(name)); if(!pair) return [];
+  return (M.plans||[]).filter(p=>pair[1].test(p.plan+" "+(p.parent||""))).slice(0,5).map(p=>({plan:p.plan, program:p.program, kind:p.group, members_statewide:p.members, service_area:p.area_kind==="all"?"statewide":p.area}));
 }
 // Medicaid plans in the state run by the same company as a Medicare Advantage insurer.
 const CHAT_PARENT=[[/unitedhealth|optum/i,/united/i],[/humana/i,/humana|careplus/i],[/centene|wellcare/i,/centene|wellcare|sunshine|superior|buckeye|ambetter|arizona complete|carolina complete|fidelis|meridian|peach state|home state|magnolia|louisiana healthcare|nebraska total|iowa total|silversummit|absolute total|sunflower|coordinated care|managed health services|pa health|health net/i],
