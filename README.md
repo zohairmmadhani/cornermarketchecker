@@ -108,6 +108,11 @@ each with a direct download link to the authoritative file).
 | CMS **Monthly Enrollment by Contract/Plan/State/County (CPSC)** | Payer playbook: Medicare Advantage members by insurer × county | 2026-11 |
 | U.S. Census **ACS 5-yr B01003** | population denominators by ZIP | 2022 |
 | U.S. Census **Gazetteer / ZCTA↔County / TIGERweb** | centroids, county roll-ups, boundaries | 2023 / 2020 |
+| CMS **Doctors & Clinicians archived releases** | practices absorbed, sites no longer listed, solo doctors joining large groups | 2024-12-03, 2025-11-19 vs current |
+| CMS **Medicare Physician & Other Practitioners — by Provider and Service** | facility billing share of primary-care visits; annual wellness visits | CY2022, CY2024 |
+| CMS **CPSC enrollment** (special-needs plans) | dual-eligible special-needs plan (D-SNP) members by county and insurer | 2026-12 |
+| CMS **Medicare Geographic Variation** (county) | ER visits per 1,000; traditional-Medicare patients (wellness-visit denominator) | 2024 |
+| CMS **NPPES** provider registry | urgent-care organisations (taxonomy 261QU0200X) | 2026-12 |
 
 **How doctors and residents are assigned to counties.** Each solo doctor is placed in the
 county the Census geocoder returns for the practice street address (the ZIP code's main county
@@ -116,6 +121,23 @@ only known by ZIP code, so a ZIP code that crosses a county line is split betwee
 by where its residents live (2010 Census relationship file; land area where that has no
 residents). Connecticut uses its 9 planning regions, which replaced its 8 counties in 2022.
 A county showing 0 active PCPs has none listed in a ZIP code that is mostly inside it.
+
+**Market signals** (`pipeline/step6_signals.py`; exact rules in `summary.json → methodology`):
+- *Practice absorbed by a larger group* — a practice (3+ clinicians, 2+ primary care) in the
+  Dec 2024 or Nov 2025 directory that is not listed now, with at least half its clinicians now
+  under one other organisation, which is named. "Hospital or health-system name" is a name match
+  on that organisation only, not an ownership record.
+- *Solo doctor joined a large group* — primary-care MD/DO in a 1–2 clinician practice in Dec 2024,
+  now in a group of 25+.
+- *Primary-care site no longer listed* — an organisation + ZIP with 2–50 clinicians (at least half
+  primary care) in Nov 2025, not listed now, not absorbed, not re-registered at the same ZIP and
+  whose clinicians did not move together. Some are re-registrations, so the site says "no longer
+  listed", never "closed".
+- *Facility billing* — share of primary-care office visits (99202–99215) billed with the facility
+  place of service, by where the clinician practises, 2022 vs 2024.
+- *D-SNP members*, *wellness visits per 100 traditional-Medicare patients*, *ER visits per 1,000*
+  (all visits, not only avoidable ones) and *urgent-care centres per 100k residents*.
+None of these carries a price: the data holds no payment rates.
 
 
 All sources are public and keyless (the Census data API now requires a key, so
@@ -127,8 +149,12 @@ the pipeline uses the keyless Summary File and relationship files instead).
 
 - **Left list** — pick a state, then one **Rank by** choice (solo doctors
   winding down, Medicare patients with them, primary-care doctors per 10k
-  residents, change in Medicare patients, other doctors within 4 miles, insurer
-  members). The list, the map colours and the legend all follow that choice.
+  residents; practices absorbed, solo doctors who joined large groups, primary-care
+  sites no longer listed, facility billing share; D-SNP members, wellness visits,
+  ER visits, urgent-care centres; per doctor: change in Medicare patients, other
+  doctors within 4 miles, patients also on Medicaid, wellness visits; per insurer:
+  members where doctors are winding down, D-SNP members). The list, the map
+  colours and the legend all follow that choice.
   Clicking a row opens its record beside the list; the list folds to a ribbon.
 - **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
@@ -177,6 +203,8 @@ Steps (each runnable on its own from `pipeline/`):
 | `step2_partb.py` | `volume_decay.parquet` from the bulk national Part B CSVs |
 | `step3_geocode.py` | `geocodes.parquet` (Census batch geocoder, ~90% exact) |
 | `fetch_boundaries.py` | national state + county GeoJSON |
+| `fetch_signals.py` | downloads and shrinks the directory archives, by-service files, NPPES and Geographic Variation into `data/raw/ext` |
+| `step6_signals.py` | `signals.json`: absorbed and unlisted practices, group moves, facility billing, D-SNP, wellness and ER visits, urgent care |
 | `step4_build.py` | per-state files, county need, talking points, targets, `summary.json` |
 | `build_map.py` | `web/index.html` (inlines Leaflet CSS) — re-run after every edit to `web/app.html` |
 

@@ -489,18 +489,50 @@ const isWd=p=>!!p.is_winddown;
 /* Every view is one fact pattern: what the list ranks, what the county shade means and
    what the dots mean. The legend is written from the same definition. */
 const VIEWS={
-  c_wd:{kind:'counties',group:'Counties',label:'Solo doctors winding down',title:'Solo doctors winding down',
+  c_wd:{kind:'counties',group:'Doctor supply',label:'Solo doctors winding down',title:'Solo doctors winding down',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.winding_down-a.winding_down||b.at_risk-a.at_risk,
     big:c=>`<b>${fmt(c.winding_down)}</b><span>of ${fmt(c.at_risk)} solo doctors age 66+</span>`,
     shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_pat:{kind:'counties',group:'Counties',label:'Medicare patients with those doctors',title:'Medicare patients with doctors winding down',
+  c_pat:{kind:'counties',group:'Doctor supply',label:'Medicare patients with those doctors',title:'Medicare patients with doctors winding down',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down,
     big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'doctor')} winding down</span>`,
     shade:{val:c=>c.patients,zero:true,what:'Medicare patients with doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_supply:{kind:'counties',group:'Counties',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
+  c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
     big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
+  c_abs:{kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
+    rows:D=>D.counties.filter(c=>sg(c,'absorbed')>0), sort:(a,b)=>nz(sg(b,'absorbed'))-nz(sg(a,'absorbed'))||nz(sg(b,'absorbed_clin'))-nz(sg(a,'absorbed_clin')),
+    big:c=>`<b>${fmt(sg(c,'absorbed'))}</b><span>${sg(c,'absorbed')===1?'practice':'practices'}, ${fmt(sg(c,'absorbed_clin'))} clinicians now under another organisation</span>`,
+    shade:{val:c=>sg(c,'absorbed'),zero:true,what:'Practices absorbed by a larger group',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_grp:{kind:'counties',group:'Practice changes',label:'Solo doctors who joined a large group',title:'Primary-care doctors who moved from a solo practice to a group of 25+',
+    rows:D=>D.counties.filter(c=>sg(c,'to_group')>0), sort:(a,b)=>nz(sg(b,'to_group'))-nz(sg(a,'to_group')),
+    big:c=>`<b>${fmt(sg(c,'to_group'))}</b><span>${sg(c,'to_group')===1?'doctor':'doctors'} from a 1&ndash;2 clinician practice now in a group of 25+</span>`,
+    shade:{val:c=>sg(c,'to_group'),zero:true,what:'Solo doctors who joined a large group',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_closed:{kind:'counties',group:'Practice changes',label:'Primary-care sites no longer listed',title:'Primary-care sites no longer listed',
+    rows:D=>D.counties.filter(c=>sg(c,'closed')>0), sort:(a,b)=>nz(sg(b,'closed_pat'))-nz(sg(a,'closed_pat'))||nz(sg(b,'closed'))-nz(sg(a,'closed')),
+    big:c=>`<b>${fmt(sg(c,'closed'))}</b><span>${sg(c,'closed')===1?'site':'sites'}; their clinicians saw ${fmt(sg(c,'closed_pat'))} Medicare patients</span>`,
+    shade:{val:c=>sg(c,'closed_pat'),zero:true,what:'Medicare patients of primary-care sites no longer listed',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_fac:{kind:'counties',group:'Practice changes',label:'Primary-care visits billed at facility rates',title:'Primary-care office visits billed in a facility setting, 2024',
+    rows:D=>D.counties.filter(c=>sg(c,'fac24')!=null), sort:(a,b)=>nz(sg(b,'fac24'))-nz(sg(a,'fac24')),
+    big:c=>`<b>${sg(c,'fac24')}%</b><span>of primary-care office visits${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>`,
+    shade:{val:c=>sg(c,'fac24'),what:'Primary-care visits billed in a facility setting',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
+  c_dsnp:{kind:'counties',group:'Patients and plans',label:'Dual-eligible plan (D-SNP) members',title:'Dual-eligible special-needs plan members',
+    rows:D=>D.counties.filter(c=>sg(c,'dsnp')>0), sort:(a,b)=>nz(sg(b,'dsnp'))-nz(sg(a,'dsnp')),
+    big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>members on Medicare and Medicaid plans</span>`,
+    shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits per 100 Medicare patients',title:'Annual wellness visits per 100 traditional-Medicare patients, 2024 (fewest first)',
+    rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
+    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>`,
+    shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
+  c_er:{kind:'counties',group:'Patients and plans',label:'ER visits per 1,000 Medicare patients',title:'Emergency visits per 1,000 traditional-Medicare patients, 2024',
+    rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>ER visits per 1,000 patients</span>`,
+    shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  c_uc:{kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
+    rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
+    big:c=>`<b>${sg(c,'uc_per100k')??'—'}</b><span>per 100k residents (${plu(sg(c,'uc'),'centre')})</span>`,
+    shade:{val:c=>sg(c,'uc_per100k'),zero:true,what:'Urgent-care centres per 100k residents',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
     rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
     big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`,
@@ -509,10 +541,22 @@ const VIEWS={
     rows:D=>D.doctors.filter(isWd), sort:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b),
     big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>active PCPs within 4 miles</span>`,
     dots:{show:isWd,val:p=>p.nearby_active_pcps,low:true,what:'Other doctors within 4 miles',lo:'more nearby',hi:'fewer nearby'}},
+  d_dual:{kind:'doctors',group:'Doctors',label:'Patients also on Medicaid',title:'Share of Medicare patients also on Medicaid',
+    rows:D=>D.doctors.filter(p=>p.dual_pct!=null), sort:(a,b)=>b.dual_pct-a.dual_pct,
+    big:p=>`<b>${p.dual_pct}%</b><span>of Medicare patients also on Medicaid, ${SUMMARY.data_years?.partb_latest||''}</span>`,
+    dots:{show:p=>p.dual_pct!=null,val:p=>p.dual_pct,what:'Patients also on Medicaid',lo:'lower share',hi:'higher share'}},
+  d_awv:{kind:'doctors',group:'Doctors',label:'Wellness visits billed',title:'Annual wellness visits billed, 2024',
+    rows:D=>D.doctors.filter(p=>(p.awv22||0)+(p.awv24||0)>0), sort:(a,b)=>(b.awv24||0)-(a.awv24||0),
+    big:p=>`<b>${fmt(p.awv24||0)}</b><span>wellness visits in 2024 (2022: ${fmt(p.awv22||0)})</span>`,
+    dots:{show:p=>(p.awv22||0)+(p.awv24||0)>0,size:false,val:p=>p.awv24||0,what:'Wellness visits billed, 2024',lo:'fewer',hi:'more'}},
   i_exp:{kind:'insurers',group:'Insurers',label:'Members where doctors are winding down',title:'Insurer members where doctors are winding down',
     rows:D=>D.insurers, sort:(a,b)=>b.exposed-a.exposed,
     big:i=>`<b>${short(i.exposed)}</b><span>members in counties with doctors winding down</span>`,
-    shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}}
+    shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  i_dsnp:{kind:'insurers',group:'Insurers',label:'Dual-eligible plan (D-SNP) members',title:'Insurer members in dual-eligible special-needs plans',
+    rows:D=>D.insurers.filter(i=>i.dsnp>0), sort:(a,b)=>b.dsnp-a.dsnp,
+    big:i=>`<b>${short(i.dsnp)}</b><span>D-SNP members in the state</span>`,
+    shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members, all insurers',lo:'fewer',hi:'more'}, dots:{show:isWd}}
 };
 const KIND={counties:['county','counties','Counties'],doctors:['doctor','doctors','Doctors'],insurers:['insurer','insurers','Insurers']};
 const view=()=>VIEWS[VIEW]||VIEWS.c_wd;
@@ -542,6 +586,11 @@ async function j(f){
 }
 
 /* ---------- one state's data, shaped once into the three lists ---------- */
+// County market signals written by the data step (null when the county has none or too few to show).
+const SIG_KEYS=['absorbed','absorbed_clin','absorbed_hosp','to_group','closed','closed_clin','closed_pat','fac22','fac24','fac_switch',
+  'er','ma_rate','awv22','awv24','dsnp','uc','uc_per100k'];
+const sg=(c,k)=>c.sig?c.sig[k]:null, nz=v=>v==null?0:v;
+const orgName=s=>titlecase(s||'').replace(/\b(Llc|Pllc|Pc|Pa|Lp|Llp|Md|Do|Np|Usa|Ii|Iii)\b/g,m=>m.toUpperCase()).replace(/\b(Of|And|The|At|In|For)\b/g,(m,_,i)=>i?m.toLowerCase():m);
 function derive(S){
   const st=S.state, name=SUMMARY.states[st].name;
   const doctors=S.pins.map(f=>{const p=f.properties;p._ll=[f.geometry.coordinates[1],f.geometry.coordinates[0]];
@@ -549,7 +598,10 @@ function derive(S){
   const byC=new Map();
   doctors.forEach(p=>{if(!byC.has(p.county))byC.set(p.county,[]);byC.get(p.county).push(p);});
   const insurers=(S.payers||[]).map((p,i)=>({_id:'p|'+st+'|'+i,_st:st,_type:'insurer',name:p.name,members:p.state_members,
-    exposed:p.exposed_members,counties:p.exposed_counties||[],tps:p.talking_points||[]}));
+    exposed:p.exposed_members,counties:p.exposed_counties||[],tps:p.talking_points||[],
+    dsnp:p.dsnp_members||0,dsnpCounties:p.dsnp_counties||[]}));
+  const byF=(arr)=>{const m=new Map();(arr||[]).forEach(x=>{if(!m.has(x.fips))m.set(x.fips,[]);m.get(x.fips).push(x);});return m;};
+  const absF=byF(S.absorbed), cloF=byF(S.closed), grpF=byF(S.to_group);
   const counties=S.counties.map(f=>{
     const q=f.properties, ds=byC.get(q.NAME)||[], wd=ds.filter(p=>p.is_winddown), zc=new Map();
     wd.forEach(p=>{const k=p.zip;if(!zc.has(k))zc.set(k,{zip:k,city:p.city,n:0});zc.get(k).n++;});
@@ -559,6 +611,8 @@ function derive(S){
       steep:ds.filter(p=>p.decline_band==='steep'||p.decline_band==='stopped').length,
       patients:wd.reduce((a,p)=>a+(p.benes_latest||0),0),
       zips:[...zc.values()].filter(z=>z.n>=2).sort((a,b)=>b.n-a.n),
+      sig:SIG_KEYS.reduce((o,k)=>(o[k]=q[k]??null,o),{}),
+      absorbedList:absF.get(q.GEOID)||[], closedList:cloF.get(q.GEOID)||[], groupList:grpF.get(q.GEOID)||[],
       insurers:insurers.map(i=>{const c=i.counties.find(x=>x.fips===q.GEOID);return c?{name:i.name,_id:i._id,members:c.members,share:c.share}:null;})
         .filter(Boolean).sort((a,b)=>b.members-a.members)};
   });
@@ -790,7 +844,29 @@ function countyHtml(c){
       `<b>Local supply:</b> ${c.per10k??'—'} PCPs per 10k residents${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} federal shortage line</span>`:`, above the ${SHORTAGE} federal shortage line`):''}.`+
         (wd.length?` ${c.wd_thin} of the ${wd.length} winding down ${c.wd_thin===1?'has':'have'} fewer than 20 PCPs within 4 miles.`:''),
       c.insurers.length?`<b>Insurers with members here:</b> ${c.insurers.slice(0,3).map(i=>`${lk(i._id,i.name)} (${fmt(i.members)} members, ${i.share}% of county Medicare Advantage)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
-    ])}</div>`;
+    ])}</div>${signalsHtml(c)}`;
+}
+// Practice changes and patient/plan facts for one county.
+function signalsHtml(c){
+  const s=c.sig||{}, A=c.absorbedList.slice().sort((a,b)=>b.moved-a.moved), Cl=c.closedList.slice().sort((a,b)=>b.patients-a.patients);
+  const G=new Map(); c.groupList.forEach(x=>G.set(x.group,(G.get(x.group)||0)+1));
+  const grp=[...G.entries()].sort((a,b)=>b[1]-a[1]);
+  const pc=[
+    A.length?`<b>${plu(A.length,'practice')} absorbed by a larger group:</b> ${A.slice(0,3).map(x=>`${esc(orgName(x.name))} &rarr; ${esc(orgName(x.buyer))} (${x.moved} of ${x.clinicians} clinicians)`).join('; ')}${A.length>3?` and ${A.length-3} more`:''}.`+
+      (s.absorbed_hosp?` ${s.absorbed_hosp} of them now under an organisation with a hospital or health-system name.`:''):'',
+    grp.length?`<b>${plu(c.groupList.length,'primary-care doctor')} moved from a 1&ndash;2 clinician practice to a group of 25+:</b> ${grp.slice(0,3).map(([g,n])=>`${esc(orgName(g))} (${n})`).join(', ')}${grp.length>3?` and ${grp.length-3} more groups`:''}.`:'',
+    Cl.length?`<b>${plu(Cl.length,'primary-care site')} no longer listed:</b> ${Cl.slice(0,3).map(x=>`${esc(orgName(x.name))}, ${esc(x.city)} ${esc(x.zip)} (${x.pc} primary-care clinicians, ${fmt(x.patients)} Medicare patients)`).join('; ')}${Cl.length>3?` and ${Cl.length-3} more`:''}.`:'',
+    s.fac24!=null?`<b>Facility billing:</b> ${s.fac24}% of primary-care office visits billed in a facility setting in 2024${s.fac22!=null?` (2022: ${s.fac22}%)`:''}${s.fac_switch?`; ${plu(s.fac_switch,'clinician')} switched to mostly facility billing`:''}.`:''
+  ].filter(Boolean);
+  const pp=[
+    s.dsnp?`<b>Dual-eligible plans (D-SNP):</b> ${fmt(s.dsnp)} members on Medicare and Medicaid plans.`:'',
+    s.awv24!=null?`<b>Wellness visits:</b> ${s.awv24} per 100 traditional-Medicare patients in 2024${s.awv22!=null?` (2022: ${s.awv22})`:''}.`:'',
+    s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 traditional-Medicare patients in 2024${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
+    s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}${s.uc_per100k!=null?`, ${s.uc_per100k} per 100k residents`:''}.`:''
+  ].filter(Boolean);
+  const snap=SUMMARY.signal_dates||{};
+  return (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the buyer's name only. <button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div></div>`:'')+
+    (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members.</div></div>`:'');
 }
 function doctorHtml(p){
   const dy=SUMMARY.data_years||{}, by=dy.partb_base||'base', ly=dy.partb_latest||'latest';
@@ -808,7 +884,9 @@ function doctorHtml(p){
         :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b>`:''),
       `<b>Local supply:</b> ${fmt(p.nearby_active_pcps)} active PCPs within 4 miles${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k residents`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}. `+
         (p.thin_local_supply?'<span class="hi">Fewer than 20 within 4 miles.</span>':'20 or more within 4 miles.'),
-      c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:'')
+      c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:''),
+      (p.awv22||p.awv24)?`<b>Annual wellness visits billed:</b> ${fmt(p.awv22||0)} in 2022, ${fmt(p.awv24||0)} in 2024.`:'',
+      p.dual_pct!=null?`<b>Also on Medicaid:</b> ${p.dual_pct}% of this doctor's Medicare patients in ${ly}.`:''
     ])}</div>
     <div class="sec"><h4>Practice</h4><dl class="kv">
       <dt>Address</dt><dd>${esc(p.address||'—')}${p.address?`<button type="button" class="copyaddr" data-copy="${esc(p.address)}">copy</button>`:''}</dd>
@@ -823,6 +901,7 @@ function insurerHtml(i){
     <div class="d-line">CMS enrollment by county${cpsc?`, ${esc(cpsc)}`:''}</div>
     <div class="tiles">${tile(short(i.members),`Medicare Advantage members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties with doctors winding down','crit')}${tile(i.counties.length,'counties listed below')}</div>
     <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
+    ${i.dsnp?`<div class="d-line"><b>${fmt(i.dsnp)}</b> members in its dual-eligible special-needs plans (D-SNP) in ${esc(D.name)}${i.dsnpCounties.length?`; most in ${i.dsnpCounties.slice(0,3).map(x=>{const c=D.byFips.get(x.fips);return c?`${lk(c._id,c.name)} (${fmt(x.members)})`:''}).filter(Boolean).join(', ')}`:''}.</div>`:''}
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
     ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
 }
@@ -955,7 +1034,9 @@ const CHAT_COUNTY_FILTERS={
   only_in_current_map_view:{type:"boolean",description:"Only counties whose centre is inside the part of the map the person is looking at (always the state on the map)."}
 };
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
-const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply"];
+const CHAT_COUNTY_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
+  "most_practices_absorbed","most_solo_doctors_joining_large_groups","most_medicare_patients_at_sites_no_longer_listed","highest_facility_billing_share",
+  "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k"];
 const CHAT_STATE_SORTS=["most_winding_down","most_solo_doctors_age_66_plus","most_winding_down_with_thin_supply","most_patients_losing_their_doctor","fewest_pcps_per_10k_residents"];
 const CHAT_CATEGORY=["corner_market","planned_expansion","np_can_own_clinic","np_ownership_restricted"];
 const CHAT_FILE_PROP={type:"string",description:"Short file name, no extension."};
@@ -972,7 +1053,7 @@ const CHAT_TOOLS=[
    description:"Everything headline about one state: its numbers, its category, the payer talking points written from its figures, its five counties with the most solo doctors winding down, and its largest Medicare Advantage insurers.",
    input_schema:{type:"object",properties:{state:CHAT_STATE_PROP},required:["state"]}},
   {name:"search_counties",
-   description:"Rank or filter counties with their numbers: solo doctors winding down, solo doctors age 66+, Medicare patients attached, active PCPs, residents and PCPs per 10k residents. Returns at most `limit` rows and says how many matched. For more than about 15 rows use make_counties_file.",
+   description:"Rank or filter counties with their numbers: solo doctors winding down, solo doctors age 66+, Medicare patients attached, active PCPs, residents and PCPs per 10k residents, plus practices absorbed, solo doctors who joined large groups, primary-care sites no longer listed, facility billing share, D-SNP members, wellness visits, ER visits and urgent-care centres. Returns at most `limit` rows and says how many matched. For more than about 15 rows use make_counties_file.",
    input_schema:{type:"object",properties:Object.assign({},CHAT_COUNTY_FILTERS,{
      sort_by:{type:"string",enum:CHAT_COUNTY_SORTS,description:"Default most_winding_down."},
      limit:{type:"integer",description:"Rows to return, 1 to 40. Default 10."}})}},
@@ -993,6 +1074,9 @@ const CHAT_TOOLS=[
   {name:"get_insurer",
    description:"One Medicare Advantage insurer in one state: members in the state, members in counties with solo doctors winding down, its most exposed counties with its share of each county's Medicare Advantage members, and the talking points written from those figures.",
    input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,insurer:{type:"string",description:"Insurer name or part of it, e.g. Humana."}},required:["state","insurer"]}},
+  {name:"get_practice_changes",
+   description:"Practice changes from the CMS doctor directory and Medicare billing, for a state or one county: practices absorbed by a larger group (old practice, the organisation its clinicians are now listed under, counts, whether that name looks like a hospital or health system), primary-care sites no longer listed (with the Medicare patients their primary-care clinicians saw), and solo primary-care doctors now in a group of 25+ (by group). Use it for roll-ups, acquisitions, consolidation, closures, hospital or health-system buying, and facility-fee questions.",
+   input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,county:{type:"string",description:"County name; leave out for the whole state."},limit:{type:"integer",description:"Rows per list, 1 to 40. Default 15."}},required:["state"]}},
   {name:"make_doctors_file",
    description:"Build a spreadsheet of every solo doctor that matches the filters (same filters as search_doctors), with address, phone and all figures. Use it when asked for a file, export or spreadsheet, or for more rows than fit in the chat.",
    input_schema:{type:"object",properties:Object.assign({},CHAT_DOCTOR_FILTERS,{file_name:CHAT_FILE_PROP})}},
@@ -1058,6 +1142,9 @@ Known limits. Mention each only when the answer depends on it, once per conversa
 - "Patients in those practices (estimate)" is 1,200 patients per doctor winding down. Say "about" and never present it as a forecast. "Medicare patients with doctors winding down" is a real count from CMS.
 - Insurer figures show where an insurer's Medicare Advantage members live by county, not whether any doctor is in that insurer's network. I hold up to ten insurers per state and, for each, its five largest counties with doctors winding down.
 - Active PCPs are physicians only (nurse practitioners and physician assistants are not counted) and are known by ZIP code, so county counts are approximate where a ZIP code crosses a county line. A county showing 0 has none listed in a ZIP code that is mostly inside it.
+- Practice changes come from comparing directory snapshots, so some are re-registrations; say "no longer listed", never "closed", and "now listed under", never "bought" or "acquired", unless the person supplies the deal.
+- Facility billing, wellness visits and ER visits are traditional Medicare only and cover everyone in the county, not one insurer's members. ER visits are all visits, not only avoidable ones.
+- I hold no prices, payment rates or contract terms. Never state how much more a hospital-owned clinic costs an insurer as a fact; it is general background at most and must be labelled so.
 - Which states let a nurse practitioner own a clinic comes from a 2025 list and laws change. Say "verify before acting" when a recommendation depends on it.
 - I rank by one fact at a time and name it in passing ("by solo doctors winding down"). Never invent a combined score. Never write phrases such as "counts, not a score", "no overall score" or "facts, not recommendations", and do not describe my own principles or method unless the person asks how I work.
 
@@ -1072,6 +1159,14 @@ Use the same words the site uses:
 - Corner market, Planned expansion, NP can own a clinic, NP ownership restricted: the four state categories.
 - Members in counties with doctors winding down: an insurer's Medicare Advantage members living in those counties.
 - Connecticut's nine planning regions stand in for counties.
+- Practice absorbed by a larger group: a practice that left the CMS doctor directory while most of its clinicians are now listed under one other organisation, which I name. "Hospital or health-system name" means that organisation's name contains a word such as hospital, health system or medical center; it is a name match, not ownership records.
+- Solo doctor who joined a large group: a primary-care physician in a 1-2 clinician practice in December 2024 who is now listed in a group of 25 or more.
+- Primary-care site no longer listed: an organisation's primary-care location in the November 2025 directory that is not listed now, was not absorbed, and whose clinicians did not move together. Not proof that it closed.
+- Facility billing share: the share of primary-care office visits billed with the facility place of service (the hospital-outpatient setting), 2022 and 2024.
+- D-SNP members: members of dual-eligible special-needs plans (people on Medicare and Medicaid), by county and insurer.
+- Wellness visits per 100: annual wellness visits billed by clinicians practising in the county per 100 traditional-Medicare patients living there.
+- ER visits per 1,000: all emergency-department visits per 1,000 traditional-Medicare patients in the county.
+- Urgent-care centres: organisations registered as urgent care in the national provider registry.
 Do not use the words Tier A, Tier B, Tier C, vulnerable, at-risk, orphaned, hex or opportunity score. The site no longer uses them.
 For a doctor or a county, never write "winding down" on its own: give the figure, as in "Medicare patients fell 45%, from 310 to 170" or "17 of 67 solo doctors winding down".
 
@@ -1079,6 +1174,10 @@ Background for reasoning. This is general knowledge about how these decisions wo
 - Opening where solo doctors are winding down. Gives: patients who will need a new primary-care home soon, and a concrete story for an insurer. Costs and risks: a falling fee-for-service count can mean patients moved to Medicare Advantage, not that the doctor is leaving; timing is unknown; patients may follow the doctor to a successor or a hospital clinic. Facts that bear on it: solo doctors winding down, Medicare patients with those doctors, how many dropped 40% or more or stopped, ZIP codes with two or more at once.
 - Opening where supply is thin. Gives: less competition for patients and a network-adequacy argument (insurers must show members can reach primary care within set time and distance). Costs and risks: thin supply often means a small or spread-out population, and recruiting clinicians is harder. Facts: PCPs per 10k residents against the 2.9 line, active PCPs within 4 miles of each practice, residents.
 - Pitching an insurer. An insurer cares about members losing their primary-care doctor (attribution, quality scores, members drifting to costlier hospital clinics) and about network gaps. The pitch is strongest where the insurer has many members and a large share of a county in which several solo doctors are winding down. Facts: members in the state, members in counties with doctors winding down, share of county Medicare Advantage, the doctors and patients behind each county.
+- Practices joining hospitals or health systems. Gives: an argument to an insurer that independent capacity is shrinking and that visits may move to facility billing, which generally costs insurers more. Use the absorbed-practice and facility-billing facts as the evidence and say the cost point is general, not measured here.
+- Sites no longer listed. Gives: patients who may need a new primary-care home soon, sometimes many at once. Risk: some are re-registrations, so check the named site before acting.
+- Dual-eligible (D-SNP) members. Gives: a group insurers are growing and that needs frequent primary care; Medicaid as a second payer adds billing work.
+- Wellness visits and ER visits. Low wellness visits or high ER use can point to weak primary-care access; both have other causes (age mix, distance to a hospital), so they support an argument rather than prove one.
 - Where a nurse practitioner can own a clinic, Corner can open directly; where ownership is restricted, a different structure is needed, which is slower.
 
 Questions that need thinking, not just a lookup. Many of the most useful questions have no ready-made answer in my data: pros and cons, "X versus Y", "should we", "what should we consider", "high need but few doctors nearby", "what if only a quarter of those patients switch". Answer these fully. Never open with what I don't hold, and never reply that I have no pros-and-cons list or no recommendation. Work it out:
@@ -1207,7 +1306,10 @@ function chatStateRow(st, full){
     estimated_patients_losing_their_doctor:s.est_patients_at_risk, pcps_per_10k_residents:s.pcp_per_10k};
   if(full) Object.assign(o,{code:st, drop_steeper_than_local_market:s.provider_specific, solo_doctors_with_thin_local_supply:s.thin,
     active_pcps:s.active_pcps, residents:s.population, zip_codes_with_2_or_more_winding_down:s.compliance_zips,
-    counties_below_shortage_line:s.shortage_counties});
+    counties_below_shortage_line:s.shortage_counties, market_signals:s.signals?{practices_absorbed_by_a_larger_group:s.signals.absorbed,
+      of_which_buyer_has_hospital_or_health_system_name:s.signals.absorbed_hosp, primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:s.signals.to_group,
+      primary_care_sites_no_longer_listed:s.signals.closed, medicare_patients_of_those_sites_clinicians_2024:s.signals.closed_pat,
+      dual_eligible_special_needs_plan_members:s.signals.dsnp, urgent_care_centres:s.signals.uc, clinicians_switched_to_mostly_facility_billing:s.signals.fac_switch}:null});
   return o;
 }
 const CHAT_STATE_SORT={most_winding_down:s=>-s.winddown, most_solo_doctors_age_66_plus:s=>-s.vulnerable,
@@ -1231,10 +1333,60 @@ function chatCountyRow(c){
     steep_drop_or_stopped:c.steep, winding_down_with_thin_local_supply:c.wd_thin, medicare_patients_with_doctors_winding_down:c.patients,
     active_pcps:c.active_pcps, residents:c.residents, pcps_per_10k_residents:c.per10k,
     below_shortage_line:c.per10k!=null&&c.per10k<SHORTAGE};
+
 }
+function chatPracticeChangeLists(c, lim){
+  return {practices_absorbed:c.absorbedList.slice().sort((a,b)=>b.moved-a.moved).slice(0,lim).map(x=>({practice:orgName(x.name), now_listed_under:orgName(x.buyer),
+      clinicians_before:x.clinicians, clinicians_now_under_that_organisation:x.moved, of_them_primary_care:x.pc_moved, sites:x.sites,
+      buyer_has_hospital_or_health_system_name:!!x.hospital_name, size_of_that_organisation_now:x.buyer_size, last_seen_in_directory:x.from})),
+    primary_care_sites_no_longer_listed:c.closedList.slice().sort((a,b)=>b.patients-a.patients).slice(0,lim).map(x=>({site:orgName(x.name), city:x.city, zip:x.zip,
+      clinicians:x.clinicians, primary_care_clinicians:x.pc, clinicians_not_listed_anywhere_now:x.unlisted, medicare_patients_of_its_primary_care_clinicians_2024:x.patients})),
+    solo_doctors_now_in_large_groups:(()=>{const m=new Map(); c.groupList.forEach(x=>{const o=m.get(x.group)||{group:orgName(x.group),group_size:x.size,hospital_or_health_system_name:!!x.hospital_name,doctors:0};o.doctors++;m.set(x.group,o);});
+      return [...m.values()].sort((a,b)=>b.doctors-a.doctors).slice(0,lim);})()};
+}
+async function chatPracticeChanges(a){
+  const d=(await chatStates({state:a.state}))[0], lim=chatLimit(a.limit,15,40);
+  const S=SUMMARY.signal_dates||{}, note="Directory snapshots "+(S.old||"Dec 2024 and Nov 2025")+" compared with "+(S.now||"the current file")+". A practice can drop out of the directory because it re-registered; the hospital or health-system flag is read from the buyer's name only. Names are organisations in the CMS public directory.";
+  if(a.county){
+    const c=chatFindCounty(d,a.county);
+    if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+"."};
+    return Object.assign({county:c.name, state:d.name}, chatPracticeChangeLists(c,lim), {note});
+  }
+  const all={absorbedList:d.raw.absorbed||[], closedList:d.raw.closed||[], groupList:d.raw.to_group||[]};
+  const r=chatPracticeChangeLists(all,lim), cn=f=>(d.byFips.get(f)||{}).name||null;
+  r.practices_absorbed.forEach((x,i)=>x.county=cn(all.absorbedList.slice().sort((a,b)=>b.moved-a.moved)[i].fips));
+  r.primary_care_sites_no_longer_listed.forEach((x,i)=>x.county=cn(all.closedList.slice().sort((a,b)=>b.patients-a.patients)[i].fips));
+  return Object.assign({state:d.name, totals:d.sum.signals||{}}, r, {note});
+}
+function chatCountySignals(c){
+  return {practices_absorbed_by_a_larger_group:nz(sg(c,'absorbed')), clinicians_in_those_practices_now_under_another_organisation:nz(sg(c,'absorbed_clin')),
+    of_which_buyer_has_hospital_or_health_system_name:nz(sg(c,'absorbed_hosp')),
+    primary_care_doctors_from_solo_practice_now_in_group_of_25_plus:nz(sg(c,'to_group')),
+    primary_care_sites_no_longer_listed:nz(sg(c,'closed')), medicare_patients_of_those_sites_clinicians_2024:nz(sg(c,'closed_pat')),
+    percent_primary_care_office_visits_billed_in_facility_setting_2022:sg(c,'fac22'), percent_primary_care_office_visits_billed_in_facility_setting_2024:sg(c,'fac24'),
+    clinicians_switched_to_mostly_facility_billing:nz(sg(c,'fac_switch')),
+    dual_eligible_special_needs_plan_members:nz(sg(c,'dsnp')),
+    wellness_visits_per_100_traditional_medicare_patients_2022:sg(c,'awv22'), wellness_visits_per_100_traditional_medicare_patients_2024:sg(c,'awv24'),
+    er_visits_per_1000_traditional_medicare_patients_2024:sg(c,'er'), percent_of_medicare_patients_in_medicare_advantage:sg(c,'ma_rate'),
+    urgent_care_centres:nz(sg(c,'uc')), urgent_care_centres_per_100k_residents:sg(c,'uc_per100k')};
+}
+// The signal fields a county sort ranks by, so search results stay small.
+const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_larger_group","clinicians_in_those_practices_now_under_another_organisation","of_which_buyer_has_hospital_or_health_system_name"],
+  most_solo_doctors_joining_large_groups:["primary_care_doctors_from_solo_practice_now_in_group_of_25_plus"],
+  most_medicare_patients_at_sites_no_longer_listed:["primary_care_sites_no_longer_listed","medicare_patients_of_those_sites_clinicians_2024"],
+  highest_facility_billing_share:["percent_primary_care_office_visits_billed_in_facility_setting_2022","percent_primary_care_office_visits_billed_in_facility_setting_2024","clinicians_switched_to_mostly_facility_billing"],
+  most_dsnp_members:["dual_eligible_special_needs_plan_members"],
+  fewest_wellness_visits_per_100:["wellness_visits_per_100_traditional_medicare_patients_2022","wellness_visits_per_100_traditional_medicare_patients_2024"],
+  most_er_visits_per_1000:["er_visits_per_1000_traditional_medicare_patients_2024","percent_of_medicare_patients_in_medicare_advantage"],
+  most_urgent_care_per_100k:["urgent_care_centres","urgent_care_centres_per_100k_residents"]};
+function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
 const CHAT_COUNTY_SORT={most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
-  most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down};
+  most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down,
+  most_practices_absorbed:VIEWS.c_abs.sort, most_solo_doctors_joining_large_groups:VIEWS.c_grp.sort,
+  most_medicare_patients_at_sites_no_longer_listed:VIEWS.c_closed.sort, highest_facility_billing_share:(a,b)=>(sg(b,'fac24')??-1)-(sg(a,'fac24')??-1),
+  most_dsnp_members:VIEWS.c_dsnp.sort, fewest_wellness_visits_per_100:(a,b)=>(sg(a,'awv24')??1e9)-(sg(b,'awv24')??1e9),
+  most_er_visits_per_1000:(a,b)=>(sg(b,'er')??-1)-(sg(a,'er')??-1), most_urgent_care_per_100k:(a,b)=>(sg(b,'uc_per100k')??-1)-(sg(a,'uc_per100k')??-1)};
 async function chatCountyRows(a){
   const inView=a.only_in_current_map_view&&D?chatInView():null;
   if(inView) a=Object.assign({},a,{state:D.state});
@@ -1250,7 +1402,8 @@ async function chatSearchCounties(a){
   const r=await chatCountyRows(a), lim=chatLimit(a.limit,10,40);
   r.rows.sort(CHAT_COUNTY_SORT[a.sort_by||"most_winding_down"]);
   return {matched:r.rows.length, showing:Math.min(lim,r.rows.length), states_searched:r.states, sorted_by:a.sort_by||"most_winding_down",
-    counties:r.rows.slice(0,lim).map(chatCountyRow)};
+    counties:r.rows.slice(0,lim).map(chatCountyRowFor(a.sort_by)),
+    note:"Each row carries the fact it is ranked by; get_county gives every fact for one county."};
 }
 function chatFindCounty(d, name){
   const q=chatLc(name).replace(/,.*$/,""), bare=q.replace(/ (county|parish|borough|municipio)$/,"");
@@ -1263,6 +1416,7 @@ function chatDoctorBrief(p){
   o["medicare_patients_"+y.by]=p.benes_base; o["medicare_patients_"+y.ly]=p.benes_latest;
   o.change_in_medicare_patients_percent=p.benes_pct_change; o.winding_down=!!p.is_winddown;
   o.drop_steeper_than_local_market=!!p.provider_specific; o.active_pcps_within_4_miles=p.nearby_active_pcps; o.thin_local_supply=!!p.thin_local_supply;
+  o.wellness_visits_billed_2022=p.awv22??null; o.wellness_visits_billed_2024=p.awv24??null; o.percent_of_medicare_patients_also_on_medicaid=p.dual_pct??null;
   return o;
 }
 async function chatCounty(a){
@@ -1270,10 +1424,11 @@ async function chatCounty(a){
   if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+".", counties_i_hold:d.counties.map(x=>x.name).slice(0,60)};
   const wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
   c.insurers.forEach(i=>chatOrgIds.set(i.name,i._id));
-  return Object.assign(chatCountyRow(c),{
+  return Object.assign(chatCountyRow(c),chatCountySignals(c),{
     doctors_winding_down:wd.slice(0,25).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(25,wd.length), doctors_winding_down_total:wd.length,
     zip_codes_with_2_or_more_winding_down:c.zips.map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
     insurers_listing_this_county:c.insurers.map(i=>({insurer:i.name, medicare_advantage_members_in_county:i.members, share_of_county_medicare_advantage_percent:i.share})),
+    practice_changes:chatPracticeChangeLists(c,5),
     how_to_read:"Insurers appear here only if this county is among their five largest with doctors winding down, so the list can be incomplete. Membership shows where members live, not which doctors are in network. Patient counts are fee-for-service Medicare only."});
 }
 const CHAT_STATUS_TEST={winding_down:p=>!!p.is_winddown, steep_drop_or_stopped:p=>p.decline_band==="steep"||p.decline_band==="stopped",
@@ -1325,7 +1480,8 @@ async function chatState(a){
 function chatInsurerRow(i){
   chatSeen(i);
   return {insurer:i.name, state:SUMMARY.states[i._st].name, medicare_advantage_members_in_state:i.members,
-    members_in_counties_with_doctors_winding_down:i.exposed, most_exposed_county:i.counties[0]?i.counties[0].county:null};
+    members_in_counties_with_doctors_winding_down:i.exposed, most_exposed_county:i.counties[0]?i.counties[0].county:null,
+    dual_eligible_special_needs_plan_members_in_state:i.dsnp||0};
 }
 async function chatInsurers(a){
   const ds=await chatStates(a), lim=chatLimit(a.limit,10,30);
@@ -1352,6 +1508,7 @@ async function chatInsurer(a){
   i.counties.forEach(c=>chatOrgIds.set(c.county,"c|"+d.state+"|"+c.fips));
   return Object.assign(chatInsurerRow(i),{
     most_exposed_counties:i.counties.map(c=>({county:c.county, medicare_advantage_members:c.members, share_of_county_medicare_advantage_percent:c.share, solo_doctors_winding_down:c.winddown})),
+    counties_with_most_dsnp_members:i.dsnpCounties.map(x=>({county:(d.byFips.get(x.fips)||{}).name||x.fips, dsnp_members:x.members})),
     counties_listed:i.counties.length, talking_points:i.tps.map(t=>sitewords(t).replace(/\*\*/g,"")),
     how_to_read:"A county-level estimate of where this insurer's members live. It does not show whether any doctor is in its network. Only its five largest counties with doctors winding down are listed."});
 }
@@ -1363,10 +1520,16 @@ function chatOverview(){
     data_dates:{medicare_patient_counts:y.partb_base+" and "+y.partb_latest, cms_doctor_directory:y.care_compare, census_population:y.acs},
     sources:(SUMMARY.sources||[]).map(s=>({name:s.name, as_of:s.modified, page:s.landing||null, file:s.url||null})),
     definitions:{solo_doctor_age_66_plus:m.vulnerable, winding_down:m.winddown, thin_local_supply:m.thin_supply, shortage_line:m.shortage_county,
-      patients_losing_their_doctor:"1,200 patients per doctor winding down (an estimate)"},
+      patients_losing_their_doctor:"1,200 patients per doctor winding down (an estimate)",
+      practice_absorbed:m.absorbed, solo_doctor_joined_large_group:m.to_group, facility_billing:m.facility_billing, site_no_longer_listed:m.closed,
+      dsnp_members:m.dsnp, wellness_visits:m.awv, er_visits:m.er, urgent_care:m.urgent_care},
     what_i_hold_per_doctor:"name, NPI, credential, specialty, graduation year, estimated age, practice address and phone, Medicare patients in two years, change, same-county market change, PCPs within 4 miles",
     what_i_do_not_hold:["email addresses","commercial or Medicare Advantage patient counts for a doctor","which insurers a doctor is in network with","nurse practitioners or physician assistants in the supply counts","a doctor's stated retirement plans"],
-    limits:["Patient counts are fee-for-service Medicare only; a drop can mean patients moved to Medicare Advantage.","CMS withholds counts under 11.","Age is estimated from graduation year.","PCPs per 10k residents is approximate in sparse rural areas.","Insurer figures are county-level membership, not network membership; up to ten insurers per state and five counties per insurer.","NP ownership follows a 2025 list and laws change."]};
+    limits:["Patient counts are fee-for-service Medicare only; a drop can mean patients moved to Medicare Advantage.","CMS withholds counts under 11.","Age is estimated from graduation year.","PCPs per 10k residents is approximate in sparse rural areas.","Insurer figures are county-level membership, not network membership; up to ten insurers per state and five counties per insurer.","NP ownership follows a 2025 list and laws change.",
+      "Practice changes compare CMS directory snapshots; a practice can drop out because it re-registered, and the hospital or health-system flag is read from names only.",
+      "Facility billing, wellness visits and ER visits are traditional Medicare only. ER visits are all visits, not only avoidable ones, and are for everyone living in the county, not one insurer's members.",
+      "Urgent-care centres are organisations that registered the urgent-care type in the national provider registry; some list a billing address.",
+      "I hold no prices, contract rates or payments: nothing on how much more a hospital-owned clinic is paid."]};
 }
 
 /* ---------- arithmetic, the whole-dataset digest and the clinic model ---------- */
@@ -1409,6 +1572,14 @@ async function chatBuildPatterns(code){
   const rank=(rows,nm,f,asc)=>{ const r=rows.filter(x=>f(x)!=null).sort((a,b)=>asc?f(a)-f(b):f(b)-f(a)), pick=x=>x.map(y=>nm(y)+" ("+R1(f(y))+")").join("; ");
     return {median:R1(med(r.map(f))), top_five_on_this_ranking:pick(r.slice(0,5)), bottom_five:pick(r.slice(-5).reverse())}; };
   const county_facts=CF.map(([lab,f,asc])=>Object.assign({fact:lab,counties_ranked:C.filter(c=>f(c)!=null).length},rank(C,cn,f,asc)));
+  // Market signals cover every county, not only those with solo doctors age 66+.
+  const CA=ds.flatMap(d=>d.counties), pos=f=>c=>{const v=f(c);return v>0?v:null;};
+  const MF=[["Practices absorbed by a larger group",pos(c=>sg(c,'absorbed')),0],["Solo primary-care doctors now in a group of 25+",pos(c=>sg(c,'to_group')),0],
+    ["Medicare patients of primary-care sites no longer listed",pos(c=>sg(c,'closed_pat')),0],["Percent of primary-care office visits billed in a facility setting, 2024",c=>sg(c,'fac24'),0],
+    ["Change in that percent, 2022 to 2024 (points)",c=>sg(c,'fac24')!=null&&sg(c,'fac22')!=null?sg(c,'fac24')-sg(c,'fac22'):null,0],
+    ["Dual-eligible special-needs plan members",pos(c=>sg(c,'dsnp')),0],["Wellness visits per 100 traditional-Medicare patients, 2024 (lowest first)",c=>sg(c,'awv24'),1],
+    ["ER visits per 1,000 traditional-Medicare patients, 2024",c=>sg(c,'er'),0],["Urgent-care centres per 100k residents",pos(c=>sg(c,'uc_per100k')),0]];
+  const market_signal_facts=MF.map(([lab,f,asc])=>Object.assign({fact:lab,counties_with_a_value:CA.filter(c=>f(c)!=null).length},rank(CA,cn,f,asc)));
   const hi=(f,q)=>{ const t=qt(C.map(f),q==null?.75:q); return c=>f(c)!=null&&f(c)>=t&&f(c)>0; }, lo=(f,q)=>{ const t=qt(C.map(f),q==null?.25:q); return c=>f(c)!=null&&f(c)<=t; };
   const wd=c=>c.winding_down, pat=c=>c.patients, sup=c=>c.per10k, res=c=>c.residents, ins=c=>c.insurers.length?c.insurers[0].members:null;
   const show=c=>({county:cn(c), solo_doctors_winding_down:c.winding_down, solo_doctors_age_66_plus:c.at_risk, medicare_patients_with_those_doctors:c.patients,
@@ -1425,6 +1596,15 @@ async function chatBuildPatterns(code){
     overlap("Sharp falls: three or more solo doctors down 40% or more, or stopped",[c=>c.steep>=3],c=>c.steep),
     overlap("An insurer with a large stake: top quarter for solo doctors winding down and an insurer holding 40% or more of the county's Medicare Advantage members",[hi(wd),c=>c.insurers.some(i=>i.share>=40)],wd),
     overlap("Small counties: under 50,000 residents with two or more solo doctors winding down",[c=>c.residents>0&&c.residents<50000,c=>c.winding_down>=2],wd)];
+  const sigOver=(title,tests,sortF)=>{ const rows=C.filter(c=>tests.every(t=>t(c))).sort((a,b)=>sortF(b)-sortF(a)); return {pattern:title, how_many_counties:rows.length,
+    examples:rows.slice(0,6).map(c=>Object.assign(show(c),{practices_absorbed:nz(sg(c,'absorbed')),sites_no_longer_listed:nz(sg(c,'closed')),dsnp_members:nz(sg(c,'dsnp')),er_visits_per_1000:sg(c,'er'),wellness_visits_per_100:sg(c,'awv24')}))}; };
+  const erHi=qt(CA.map(c=>sg(c,'er')),.75), awvLo=qt(CA.map(c=>sg(c,'awv24')),.25), dsHi=qt(CA.map(c=>sg(c,'dsnp')),.75);
+  overlaps.push(
+    sigOver("Winding down and practices absorbed: two or more solo doctors winding down and at least one practice absorbed by a larger group",[c=>c.winding_down>=2,c=>sg(c,'absorbed')>0],wd),
+    sigOver("Winding down and sites no longer listed: two or more solo doctors winding down and at least one primary-care site no longer listed",[c=>c.winding_down>=2,c=>sg(c,'closed')>0],c=>nz(sg(c,'closed_pat'))),
+    sigOver("Winding down with many dual-eligible members: two or more winding down and top quarter of all counties for D-SNP members",[c=>c.winding_down>=2,c=>sg(c,'dsnp')!=null&&sg(c,'dsnp')>=dsHi],c=>nz(sg(c,'dsnp'))),
+    sigOver("High ER use, few doctors: top quarter of all counties for ER visits per 1,000 and below the shortage line",[c=>sg(c,'er')!=null&&sg(c,'er')>=erHi,c=>c.per10k!=null&&c.per10k<SHORTAGE],c=>nz(sg(c,'er'))),
+    sigOver("Few wellness visits where doctors are winding down: bottom quarter of all counties for wellness visits per 100 and two or more winding down",[c=>sg(c,'awv24')!=null&&sg(c,'awv24')<=awvLo,c=>c.winding_down>=2],wd));
   const corr=(rows,f,g)=>{ const pts=rows.map(x=>[f(x),g(x)]).filter(x=>x[0]!=null&&x[1]!=null&&Number.isFinite(x[0])&&Number.isFinite(x[1])), n=pts.length; if(n<10) return null;
     const mx=sum(pts.map(x=>x[0]))/n, my=sum(pts.map(x=>x[1]))/n; let sxy=0,sx=0,sy=0; pts.forEach(([x,y])=>{ sxy+=(x-mx)*(y-my); sx+=(x-mx)**2; sy+=(y-my)**2; }); return sx&&sy?Math.round(100*sxy/Math.sqrt(sx*sy))/100:null; };
   const pc=p=>p.decline_band==="stopped"?-100:p.benes_pct_change;
@@ -1444,7 +1624,7 @@ async function chatBuildPatterns(code){
   const insurers=[...im.values()].sort((a,b)=>b.members_in_counties_with_doctors_winding_down-a.members_in_counties_with_doctors_winding_down).slice(0,10)
     .map(o=>Object.assign(o,{percent_of_members_in_those_counties:R1(100*o.members_in_counties_with_doctors_winding_down/(o.members||1))}));
   const out={scope:code?SUMMARY.states[code].name:"all "+ds.length+" states and territories", counties_with_a_solo_doctor_age_66_plus:C.length,
-    county_facts, where_patterns_overlap:overlaps, how_facts_move_together:pairs, doctors, largest_insurers_by_members_in_counties_with_doctors_winding_down:insurers};
+    county_facts, market_signal_facts, where_patterns_overlap:overlaps, how_facts_move_together:pairs, doctors, largest_insurers_by_members_in_counties_with_doctors_winding_down:insurers};
   const SS=SUMMARY.state_list.map(k=>Object.assign({k},SUMMARY.states[k])), sname=s=>s.name;
   const SF=[["Solo doctors winding down",s=>s.winddown,0],["Percent of solo doctors age 66+ winding down",s=>s.vulnerable>=10?100*s.winddown/s.vulnerable:null,0],
     ["Solo doctors winding down per million residents",s=>s.population?1e6*s.winddown/s.population:null,0],["Medicare patients with doctors winding down",s=>s.medicare_at_risk,0],
@@ -1550,13 +1730,13 @@ function chatSaveBlob(text, name){
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
 
-const CHAT_RUN={search_states:chatSearchStates, get_state:chatState, search_counties:chatSearchCounties, get_county:chatCounty,
+const CHAT_RUN={get_practice_changes:chatPracticeChanges, search_states:chatSearchStates, get_state:chatState, search_counties:chatSearchCounties, get_county:chatCounty,
   search_doctors:chatSearchDoctors, get_doctor:chatDoctor, list_insurers:chatInsurers, get_insurer:chatInsurer, get_dataset_overview:chatOverview,
   make_doctors_file:a=>chatMakeFile("make_doctors_file",a), make_counties_file:a=>chatMakeFile("make_counties_file",a),
   make_insurer_exposure_file:a=>chatMakeFile("make_insurer_exposure_file",a),
   get_market_patterns:chatPatterns, calculate:chatCalc, model_clinic_in_county:chatClinicModel};
 const CHAT_BIG_RESULT={get_market_patterns:70000};   // the whole-dataset digest is the one deliberately large result
-const CHAT_STEP_LABEL={search_states:"Comparing states", get_state:"Opening a state", search_counties:"Searching counties", get_county:"Opening a county",
+const CHAT_STEP_LABEL={get_practice_changes:"Checking practice changes", search_states:"Comparing states", get_state:"Opening a state", search_counties:"Searching counties", get_county:"Opening a county",
   search_doctors:"Searching solo doctors", get_doctor:"Opening a doctor's record", list_insurers:"Reading insurer enrollment", get_insurer:"Opening an insurer",
   get_dataset_overview:"Checking how the data is built", make_doctors_file:"Building a doctor list", make_counties_file:"Building a county list",
   make_insurer_exposure_file:"Building an insurer exposure list", get_market_patterns:"Scanning the whole dataset for patterns",
@@ -1919,8 +2099,20 @@ const CHAT_INSTANT={
   ranking:{q:()=>D.name+": full ranking by "+view().title.toLowerCase(), step:"From the list on the left", md:chatMdRanking, files:chatRankingFiles},
   about:{q:()=>"What is this tool?", step:"From the site", md:chatMdAbout},
   howto:{q:()=>"How do I use it?", step:"From the site", md:chatMdHowTo},
-  sources:{q:()=>"Where does the data come from?", step:"From the source list", md:chatMdSources}
+  sources:{q:()=>"Where does the data come from?", step:"From the source list", md:chatMdSources},
+  practice_changes:{q:r=>r.name+", "+r._st+": practice changes", step:"From the doctor directory", md:chatMdPracticeChanges}
 };
+function chatMdPracticeChanges(c){
+  const L=chatPracticeChangeLists(c,40), out=[];
+  if(L.practices_absorbed.length) out.push("**Practices absorbed by a larger group ("+L.practices_absorbed.length+")**\n\n"+chatMdTable(["Practice","Now listed under","Clinicians moved","Hospital or health-system name"],
+    L.practices_absorbed.map(x=>[x.practice,x.now_listed_under,x.clinicians_now_under_that_organisation+" of "+x.clinicians_before,x.buyer_has_hospital_or_health_system_name?"Yes":"No"])));
+  if(L.solo_doctors_now_in_large_groups.length) out.push("**Primary-care doctors from a 1–2 clinician practice now in a group of 25+ ("+c.groupList.length+")**\n\n"+chatMdTable(["Group","Doctors","Group size"],
+    L.solo_doctors_now_in_large_groups.map(x=>[x.group,x.doctors,fmt(x.group_size)])));
+  if(L.primary_care_sites_no_longer_listed.length) out.push("**Primary-care sites no longer listed ("+L.primary_care_sites_no_longer_listed.length+")**\n\n"+chatMdTable(["Site","Place","Primary-care clinicians","Medicare patients, 2024"],
+    L.primary_care_sites_no_longer_listed.map(x=>[x.site,x.city+" "+x.zip,x.primary_care_clinicians,fmt(x.medicare_patients_of_its_primary_care_clinicians_2024)])));
+  const S=SUMMARY.signal_dates||{};
+  return (out.length?out.join("\n\n"):"I hold no practice changes for "+c.name+".")+"\n\nFrom CMS directory snapshots ("+(S.old||"Dec 2024 and Nov 2025")+" against "+(S.now||"the current file")+"). A practice can drop out because it re-registered; the hospital or health-system column is read from the name only.";
+}
 function chatInstant(kind, r){
   const K=CHAT_INSTANT[kind]; if(!K) return;
   chatOpen(true); chatFront(true);

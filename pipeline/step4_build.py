@@ -386,6 +386,13 @@ def main() -> None:
         p["winddown"] = 0
         counties_by_state.setdefault(p["st"], []).append(f)
 
+    sig = json.load(open(os.path.join(C.PROC_DIR, "signals.json")))
+    sig_c = sig["counties"]
+    for st_feats in counties_by_state.values():
+        for f in st_feats:
+            f["properties"].update(sig_c.get(f["properties"].get("GEOID"), {}))
+    sig_doc = sig["doctors"]
+
     vint = C.read_vintage()
     states_out = {}
     present_states = sorted(set(pins["state"].to_list()))
@@ -410,11 +417,35 @@ def main() -> None:
         la = sp["lat"].to_list(); lo = sp["lon"].to_list()
         bbox = [min(lo), min(la), max(lo), max(la)]
         payers = build_state_payers(st, cty, cp_all, county_ma_tot)
+        fips2 = FIPS2.get(st, "")
+        ds = sig["dsnp_by_county_payer"]
+        for p in payers:
+            tot, top = 0, []
+            for cf, m in ds.items():
+                if cf.startswith(fips2) and m.get(p["name"]):
+                    tot += m[p["name"]]; top.append((m[p["name"]], cf))
+            top.sort(reverse=True)
+            p["dsnp_members"] = tot
+            p["dsnp_counties"] = [{"fips": cf, "members": n} for n, cf in top[:5]]
+        st_fips = {f["properties"].get("GEOID") for f in counties_by_state.get(st, [])}
+        absorbed = sorted([{k: x[k] for k in ("name", "buyer", "buyer_size", "clinicians", "moved",
+                                              "pc_moved", "sites", "hospital_name", "from")}
+                           | {"fips": x["county"]} for x in sig["absorptions"] if x["county"] in st_fips],
+                          key=lambda x: -x["moved"])
+        closed = sorted([{k: x[k] for k in ("name", "city", "zip", "clinicians", "pc", "unlisted", "patients")}
+                         | {"fips": x["county"]} for x in sig["closures"] if x["county"] in st_fips],
+                        key=lambda x: -x["patients"])
+        to_group = [{"fips": x["county"], "group": x["group"], "size": x["size"],
+                     "hospital_name": x["hospital_name"]} for x in sig["to_group"] if x["county"] in st_fips]
+        pin_feats = [pin_feature(r) for r in sp.iter_rows(named=True)]
+        for f in pin_feats:
+            f["properties"].update(sig_doc.get(str(f["properties"]["npi"]), {}))
         state_file = {
             "state": st, "name": C.STATE_NAMES[st],
-            "pins": _round_features([pin_feature(r) for r in sp.iter_rows(named=True)], 5),
+            "pins": _round_features(pin_feats, 5),
             "counties": _round_features(counties_by_state.get(st, []), 3),
             "talking_points": tps, "payers": payers, "counties_need": need, "bbox": bbox,
+            "absorbed": absorbed, "closed": closed, "to_group": to_group,
         }
         json.dump(state_file, open(os.path.join(C.WEB_STATES, f"{st}.json"), "w"))
 
@@ -456,6 +487,15 @@ def main() -> None:
             "medicare_at_risk": int(sp.filter(pl.col("is_winddown"))["benes_latest"].fill_null(0).sum()),
             "compliance_zips": int(sp.filter(pl.col("is_winddown"))
                                    .group_by("zip5").len().filter(pl.col("len") >= 2).height),
+            "signals": {
+                "absorbed": len(absorbed), "absorbed_hosp": sum(1 for x in absorbed if x["hospital_name"]),
+                "absorbed_clin": sum(x["moved"] for x in absorbed),
+                "to_group": len(to_group), "closed": len(closed),
+                "closed_pat": sum(x["patients"] for x in closed),
+                "dsnp": sum(sig_c.get(cf, {}).get("dsnp", 0) for cf in st_fips),
+                "uc": sum(sig_c.get(cf, {}).get("uc", 0) for cf in st_fips),
+                "fac_switch": sum(sig_c.get(cf, {}).get("fac_switch", 0) for cf in st_fips),
+            },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
         }
@@ -482,7 +522,8 @@ def main() -> None:
         "medicare_at_risk_total": int(pins.filter(pl.col("is_winddown"))["benes_latest"].fill_null(0).sum()),
         "fpa_vulnerable": int(sum(s["vulnerable"] for s in states_out.values() if s["fpa"])),
     }
-    sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment")
+    sources = [vint.get(k) for k in ("care_compare", "partb_latest", "partb_base", "ma_enrollment",
+                                     "dac_archive", "partb_service", "geo_variation", "nppes")
                if vint.get(k)]
     sources += [
         {"name": f"U.S. Census ACS 5-year {C.ACS_YEAR} — population (table B01003)",
@@ -507,8 +548,28 @@ def main() -> None:
                                  "so a ZIP code crossing a county line is split by where its residents live "
                                  "(2010 Census split; Connecticut ZIP codes go to the planning region of their centre)",
             "targets": "FPA states ranked by winding-down solo PCPs",
+            "absorbed": "a practice (3+ clinicians, 2+ in primary care) listed in the Dec 2024 or Nov 2025 doctor "
+                        "directory and not listed now, with at least half its clinicians now listed under one "
+                        "other organisation; 'hospital or health-system name' is matched on the new "
+                        "organisation's name only",
+            "to_group": "primary-care MD/DOs in a practice of 1-2 clinicians in Dec 2024 now listed in a group of 25+",
+            "facility_billing": "share of primary-care office visits (99202-99215) billed with the facility "
+                                "place of service, by where the clinician practises; 2022 vs 2024; a switch = a "
+                                "clinician with 100+ visits each year who went from under half to half or more",
+            "closed": "a primary-care site (organisation + ZIP; 2-50 clinicians, at least half primary care) in "
+                      "the Nov 2025 directory and not listed now, not absorbed, not re-registered at the same "
+                      "ZIP, and whose clinicians did not move together to one organisation; patients = Medicare "
+                      "patients its primary-care clinicians saw in 2024",
+            "dsnp": "members of dual-eligible special-needs plans (Medicare + Medicaid), CMS CPSC enrollment",
+            "awv": "annual wellness visits (G0402, G0438, G0439) billed by clinicians practising in the county, "
+                   "per 100 traditional-Medicare patients living there",
+            "er": "emergency-department visits per 1,000 traditional-Medicare patients (all, not only avoidable), "
+                  "CMS Geographic Variation 2024",
+            "urgent_care": "organisations registered with the urgent-care taxonomy (261QU0200X) in NPPES, "
+                           "per 100,000 residents",
         },
         "sources": sources,
+        "signal_dates": {"old": "3 Dec 2024 and 19 Nov 2025", "now": vint.get("care_compare", {}).get("modified")},
         "data_years": {
             "partb_base": vint.get("partb_base", {}).get("year"),
             "partb_latest": vint.get("partb_latest", {}).get("year"),

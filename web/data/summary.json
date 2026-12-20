@@ -6,7 +6,15 @@
   "thin_supply": "<20 active PCPs within 4.0 mi",
   "shortage_county": "<2.9 PCPs/10k (HRSA-style)",
   "county_assignment": "each solo doctor is placed in the county the Census geocoder returns for the street address (ZIP code's main county when the address is not matched); county residents are the ACS county figure; active PCPs are known by ZIP code, so a ZIP code crossing a county line is split by where its residents live (2010 Census split; Connecticut ZIP codes go to the planning region of their centre)",
-  "targets": "FPA states ranked by winding-down solo PCPs"
+  "targets": "FPA states ranked by winding-down solo PCPs",
+  "absorbed": "a practice (3+ clinicians, 2+ in primary care) listed in the Dec 2024 or Nov 2025 doctor directory and not listed now, with at least half its clinicians now listed under one other organisation; 'hospital or health-system name' is matched on the new organisation's name only",
+  "to_group": "primary-care MD/DOs in a practice of 1-2 clinicians in Dec 2024 now listed in a group of 25+",
+  "facility_billing": "share of primary-care office visits (99202-99215) billed with the facility place of service, by where the clinician practises; 2022 vs 2024; a switch = a clinician with 100+ visits each year who went from under half to half or more",
+  "closed": "a primary-care site (organisation + ZIP; 2-50 clinicians, at least half primary care) in the Nov 2025 directory and not listed now, not absorbed, not re-registered at the same ZIP, and whose clinicians did not move together to one organisation; patients = Medicare patients its primary-care clinicians saw in 2024",
+  "dsnp": "members of dual-eligible special-needs plans (Medicare + Medicaid), CMS CPSC enrollment",
+  "awv": "annual wellness visits (G0402, G0438, G0439) billed by clinicians practising in the county, per 100 traditional-Medicare patients living there",
+  "er": "emergency-department visits per 1,000 traditional-Medicare patients (all, not only avoidable), CMS Geographic Variation 2024",
+  "urgent_care": "organisations registered with the urgent-care taxonomy (261QU0200X) in NPPES, per 100,000 residents"
  },
  "sources": [
   {
@@ -36,6 +44,30 @@
    "landing": "https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/monthly-enrollment-contract/plan/state/county"
   },
   {
+   "name": "CMS Doctors and Clinicians national file \u2014 archived releases (2024-12-03, 2025-11-19)",
+   "modified": "2025-11-19",
+   "url": "https://data.cms.gov/provider-data/archived-data/doctors-clinicians",
+   "landing": "https://data.cms.gov/provider-data/archived-data/doctors-clinicians"
+  },
+  {
+   "name": "CMS Medicare Physician & Other Practitioners \u2014 by Provider and Service (2022 and 2024)",
+   "modified": "2024",
+   "url": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service",
+   "landing": "https://data.cms.gov/provider-summary-by-type-of-service/medicare-physician-other-practitioners/medicare-physician-other-practitioners-by-provider-and-service"
+  },
+  {
+   "name": "CMS Medicare Geographic Variation \u2014 by National, State & County (2024)",
+   "modified": "2024",
+   "url": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-geographic-comparisons/medicare-geographic-variation-by-national-state-county",
+   "landing": "https://data.cms.gov/summary-statistics-on-use-and-payments/medicare-geographic-comparisons/medicare-geographic-variation-by-national-state-county"
+  },
+  {
+   "name": "CMS NPPES national provider registry (December 2026) \u2014 urgent-care organisations",
+   "modified": "2026-12",
+   "url": "https://download.cms.gov/nppes/NPI_Files.html",
+   "landing": "https://download.cms.gov/nppes/NPI_Files.html"
+  },
+  {
    "name": "U.S. Census ACS 5-year 2022 \u2014 population (table B01003)",
    "modified": "2022",
    "url": "https://www2.census.gov/programs-surveys/acs/summary_file/2022/table-based-SF/data/5YRData/acsdt5y2022-b01003.dat",
@@ -54,6 +86,10 @@
    "landing": "https://www.census.gov/programs-surveys/acs/data/summary-file.html"
   }
  ],
+ "signal_dates": {
+  "old": "3 Dec 2024 and 19 Nov 2025",
+  "now": "2026-12-04"
+ },
  "data_years": {
   "partb_base": 2022,
   "partb_latest": 2024,
@@ -89,6 +125,17 @@
    "pcp_per_10k": 8.05,
    "medicare_at_risk": 0,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 3,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 17,
+    "to_group": 11,
+    "closed": 3,
+    "closed_pat": 570,
+    "dsnp": 0,
+    "uc": 49,
+    "fac_switch": 9
+   },
    "shortage_counties": 0
   },
   "AL": {
@@ -110,6 +157,17 @@
    "pcp_per_10k": 5.14,
    "medicare_at_risk": 8423,
    "compliance_zips": 6,
+   "signals": {
+    "absorbed": 17,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 123,
+    "to_group": 17,
+    "closed": 18,
+    "closed_pat": 15086,
+    "dsnp": 146581,
+    "uc": 245,
+    "fac_switch": 25
+   },
    "shortage_counties": 3
   },
   "AR": {
@@ -131,6 +189,17 @@
    "pcp_per_10k": 6.13,
    "medicare_at_risk": 3127,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 8,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 62,
+    "to_group": 18,
+    "closed": 9,
+    "closed_pat": 6365,
+    "dsnp": 77579,
+    "uc": 80,
+    "fac_switch": 39
+   },
    "shortage_counties": 2
   },
   "AZ": {
@@ -152,6 +221,17 @@
    "pcp_per_10k": 5.59,
    "medicare_at_risk": 2866,
    "compliance_zips": 3,
+   "signals": {
+    "absorbed": 22,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 213,
+    "to_group": 30,
+    "closed": 37,
+    "closed_pat": 30719,
+    "dsnp": 127756,
+    "uc": 586,
+    "fac_switch": 15
+   },
    "shortage_counties": 0
   },
   "CA": {
@@ -173,6 +253,17 @@
    "pcp_per_10k": 6.92,
    "medicare_at_risk": 34314,
    "compliance_zips": 56,
+   "signals": {
+    "absorbed": 50,
+    "absorbed_hosp": 7,
+    "absorbed_clin": 613,
+    "to_group": 144,
+    "closed": 58,
+    "closed_pat": 47324,
+    "dsnp": 514526,
+    "uc": 1632,
+    "fac_switch": 35
+   },
    "shortage_counties": 2
   },
   "CO": {
@@ -194,6 +285,17 @@
    "pcp_per_10k": 6.09,
    "medicare_at_risk": 2274,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 18,
+    "absorbed_hosp": 5,
+    "absorbed_clin": 481,
+    "to_group": 17,
+    "closed": 14,
+    "closed_pat": 8297,
+    "dsnp": 65267,
+    "uc": 421,
+    "fac_switch": 13
+   },
    "shortage_counties": 1
   },
   "CT": {
@@ -215,6 +317,17 @@
    "pcp_per_10k": 6.31,
    "medicare_at_risk": 3198,
    "compliance_zips": 3,
+   "signals": {
+    "absorbed": 3,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 14,
+    "to_group": 27,
+    "closed": 4,
+    "closed_pat": 1527,
+    "dsnp": 0,
+    "uc": 142,
+    "fac_switch": 10
+   },
    "shortage_counties": 0
   },
   "DC": {
@@ -236,6 +349,17 @@
    "pcp_per_10k": 9.36,
    "medicare_at_risk": 480,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 4,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 1094,
+    "to_group": 1,
+    "closed": 3,
+    "closed_pat": 2200,
+    "dsnp": 17108,
+    "uc": 32,
+    "fac_switch": 2
+   },
    "shortage_counties": 0
   },
   "DE": {
@@ -257,6 +381,17 @@
    "pcp_per_10k": 7.62,
    "medicare_at_risk": 646,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 5,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 54,
+    "to_group": 3,
+    "closed": 3,
+    "closed_pat": 4775,
+    "dsnp": 8486,
+    "uc": 93,
+    "fac_switch": 8
+   },
    "shortage_counties": 0
   },
   "FL": {
@@ -278,6 +413,17 @@
    "pcp_per_10k": 6.56,
    "medicare_at_risk": 31045,
    "compliance_zips": 46,
+   "signals": {
+    "absorbed": 66,
+    "absorbed_hosp": 20,
+    "absorbed_clin": 2349,
+    "to_group": 398,
+    "closed": 84,
+    "closed_pat": 110691,
+    "dsnp": 677142,
+    "uc": 1564,
+    "fac_switch": 54
+   },
    "shortage_counties": 3
   },
   "GA": {
@@ -299,6 +445,17 @@
    "pcp_per_10k": 4.99,
    "medicare_at_risk": 6921,
    "compliance_zips": 12,
+   "signals": {
+    "absorbed": 21,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 666,
+    "to_group": 72,
+    "closed": 20,
+    "closed_pat": 8933,
+    "dsnp": 244741,
+    "uc": 482,
+    "fac_switch": 17
+   },
    "shortage_counties": 4
   },
   "HI": {
@@ -320,6 +477,17 @@
    "pcp_per_10k": 7.08,
    "medicare_at_risk": 1049,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 3,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 29,
+    "to_group": 7,
+    "closed": 2,
+    "closed_pat": 41,
+    "dsnp": 32014,
+    "uc": 65,
+    "fac_switch": 7
+   },
    "shortage_counties": 0
   },
   "IA": {
@@ -341,6 +509,17 @@
    "pcp_per_10k": 5.45,
    "medicare_at_risk": 542,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 6,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 115,
+    "to_group": 26,
+    "closed": 7,
+    "closed_pat": 12462,
+    "dsnp": 39850,
+    "uc": 35,
+    "fac_switch": 43
+   },
    "shortage_counties": 0
   },
   "ID": {
@@ -362,6 +541,17 @@
    "pcp_per_10k": 5.77,
    "medicare_at_risk": 354,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 3,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 35,
+    "to_group": 5,
+    "closed": 4,
+    "closed_pat": 3671,
+    "dsnp": 22552,
+    "uc": 74,
+    "fac_switch": 15
+   },
    "shortage_counties": 0
   },
   "IL": {
@@ -383,6 +573,17 @@
    "pcp_per_10k": 5.89,
    "medicare_at_risk": 10509,
    "compliance_zips": 20,
+   "signals": {
+    "absorbed": 25,
+    "absorbed_hosp": 6,
+    "absorbed_clin": 316,
+    "to_group": 103,
+    "closed": 15,
+    "closed_pat": 20068,
+    "dsnp": 85369,
+    "uc": 438,
+    "fac_switch": 78
+   },
    "shortage_counties": 2
   },
   "IN": {
@@ -404,6 +605,17 @@
    "pcp_per_10k": 5.56,
    "medicare_at_risk": 4491,
    "compliance_zips": 3,
+   "signals": {
+    "absorbed": 22,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 1814,
+    "to_group": 19,
+    "closed": 19,
+    "closed_pat": 25119,
+    "dsnp": 133629,
+    "uc": 216,
+    "fac_switch": 56
+   },
    "shortage_counties": 2
   },
   "KS": {
@@ -425,6 +637,17 @@
    "pcp_per_10k": 5.69,
    "medicare_at_risk": 1263,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 5,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 144,
+    "to_group": 6,
+    "closed": 6,
+    "closed_pat": 4564,
+    "dsnp": 23302,
+    "uc": 93,
+    "fac_switch": 28
+   },
    "shortage_counties": 0
   },
   "KY": {
@@ -446,6 +669,17 @@
    "pcp_per_10k": 5.25,
    "medicare_at_risk": 2927,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 13,
+    "absorbed_hosp": 4,
+    "absorbed_clin": 131,
+    "to_group": 44,
+    "closed": 12,
+    "closed_pat": 11932,
+    "dsnp": 100406,
+    "uc": 146,
+    "fac_switch": 35
+   },
    "shortage_counties": 2
   },
   "LA": {
@@ -467,6 +701,17 @@
    "pcp_per_10k": 5.91,
    "medicare_at_risk": 6445,
    "compliance_zips": 8,
+   "signals": {
+    "absorbed": 18,
+    "absorbed_hosp": 4,
+    "absorbed_clin": 169,
+    "to_group": 21,
+    "closed": 9,
+    "closed_pat": 4593,
+    "dsnp": 159627,
+    "uc": 274,
+    "fac_switch": 28
+   },
    "shortage_counties": 3
   },
   "MA": {
@@ -488,6 +733,17 @@
    "pcp_per_10k": 7.53,
    "medicare_at_risk": 5431,
    "compliance_zips": 3,
+   "signals": {
+    "absorbed": 13,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 193,
+    "to_group": 22,
+    "closed": 11,
+    "closed_pat": 10752,
+    "dsnp": 117428,
+    "uc": 316,
+    "fac_switch": 60
+   },
    "shortage_counties": 0
   },
   "MD": {
@@ -509,6 +765,17 @@
    "pcp_per_10k": 6.82,
    "medicare_at_risk": 7382,
    "compliance_zips": 12,
+   "signals": {
+    "absorbed": 8,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 61,
+    "to_group": 107,
+    "closed": 18,
+    "closed_pat": 19012,
+    "dsnp": 40351,
+    "uc": 461,
+    "fac_switch": 11
+   },
    "shortage_counties": 0
   },
   "ME": {
@@ -530,6 +797,17 @@
    "pcp_per_10k": 7.89,
    "medicare_at_risk": 456,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 0,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 0,
+    "to_group": 5,
+    "closed": 8,
+    "closed_pat": 6469,
+    "dsnp": 50912,
+    "uc": 82,
+    "fac_switch": 38
+   },
    "shortage_counties": 0
   },
   "MI": {
@@ -551,6 +829,17 @@
    "pcp_per_10k": 6.82,
    "medicare_at_risk": 13559,
    "compliance_zips": 19,
+   "signals": {
+    "absorbed": 20,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 255,
+    "to_group": 110,
+    "closed": 25,
+    "closed_pat": 151864,
+    "dsnp": 161513,
+    "uc": 783,
+    "fac_switch": 53
+   },
    "shortage_counties": 1
   },
   "MN": {
@@ -572,6 +861,17 @@
    "pcp_per_10k": 7.34,
    "medicare_at_risk": 594,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 5,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 276,
+    "to_group": 7,
+    "closed": 4,
+    "closed_pat": 1395,
+    "dsnp": 44463,
+    "uc": 156,
+    "fac_switch": 14
+   },
    "shortage_counties": 0
   },
   "MO": {
@@ -593,6 +893,17 @@
    "pcp_per_10k": 5.44,
    "medicare_at_risk": 1767,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 14,
+    "absorbed_hosp": 7,
+    "absorbed_clin": 190,
+    "to_group": 47,
+    "closed": 11,
+    "closed_pat": 7990,
+    "dsnp": 105262,
+    "uc": 233,
+    "fac_switch": 58
+   },
    "shortage_counties": 0
   },
   "MS": {
@@ -614,6 +925,17 @@
    "pcp_per_10k": 4.76,
    "medicare_at_risk": 3357,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 11,
+    "absorbed_hosp": 4,
+    "absorbed_clin": 96,
+    "to_group": 15,
+    "closed": 2,
+    "closed_pat": 1035,
+    "dsnp": 103581,
+    "uc": 128,
+    "fac_switch": 28
+   },
    "shortage_counties": 3
   },
   "MT": {
@@ -635,6 +957,17 @@
    "pcp_per_10k": 7.09,
    "medicare_at_risk": 723,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 4,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 56,
+    "to_group": 7,
+    "closed": 1,
+    "closed_pat": 1286,
+    "dsnp": 5494,
+    "uc": 21,
+    "fac_switch": 11
+   },
    "shortage_counties": 0
   },
   "NC": {
@@ -656,6 +989,17 @@
    "pcp_per_10k": 5.54,
    "medicare_at_risk": 7582,
    "compliance_zips": 6,
+   "signals": {
+    "absorbed": 46,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 524,
+    "to_group": 55,
+    "closed": 10,
+    "closed_pat": 6258,
+    "dsnp": 230739,
+    "uc": 408,
+    "fac_switch": 30
+   },
    "shortage_counties": 5
   },
   "ND": {
@@ -677,6 +1021,17 @@
    "pcp_per_10k": 5.09,
    "medicare_at_risk": 0,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 0,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 0,
+    "to_group": 2,
+    "closed": 0,
+    "closed_pat": 0,
+    "dsnp": 2162,
+    "uc": 15,
+    "fac_switch": 8
+   },
    "shortage_counties": 0
   },
   "NE": {
@@ -698,6 +1053,17 @@
    "pcp_per_10k": 5.69,
    "medicare_at_risk": 178,
    "compliance_zips": 1,
+   "signals": {
+    "absorbed": 5,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 45,
+    "to_group": 3,
+    "closed": 7,
+    "closed_pat": 9118,
+    "dsnp": 22399,
+    "uc": 61,
+    "fac_switch": 6
+   },
    "shortage_counties": 0
   },
   "NH": {
@@ -719,6 +1085,17 @@
    "pcp_per_10k": 7.16,
    "medicare_at_risk": 109,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 4,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 89,
+    "to_group": 1,
+    "closed": 6,
+    "closed_pat": 2513,
+    "dsnp": 42,
+    "uc": 78,
+    "fac_switch": 15
+   },
    "shortage_counties": 0
   },
   "NJ": {
@@ -740,6 +1117,17 @@
    "pcp_per_10k": 6.48,
    "medicare_at_risk": 11533,
    "compliance_zips": 17,
+   "signals": {
+    "absorbed": 23,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 191,
+    "to_group": 66,
+    "closed": 12,
+    "closed_pat": 12083,
+    "dsnp": 100075,
+    "uc": 412,
+    "fac_switch": 10
+   },
    "shortage_counties": 0
   },
   "NM": {
@@ -761,6 +1149,17 @@
    "pcp_per_10k": 6.5,
    "medicare_at_risk": 1156,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 4,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 70,
+    "to_group": 4,
+    "closed": 12,
+    "closed_pat": 6811,
+    "dsnp": 44547,
+    "uc": 90,
+    "fac_switch": 6
+   },
    "shortage_counties": 1
   },
   "NV": {
@@ -782,6 +1181,17 @@
    "pcp_per_10k": 5.03,
    "medicare_at_risk": 3782,
    "compliance_zips": 6,
+   "signals": {
+    "absorbed": 6,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 93,
+    "to_group": 29,
+    "closed": 16,
+    "closed_pat": 10202,
+    "dsnp": 32350,
+    "uc": 163,
+    "fac_switch": 17
+   },
    "shortage_counties": 1
   },
   "NY": {
@@ -803,6 +1213,17 @@
    "pcp_per_10k": 5.96,
    "medicare_at_risk": 21638,
    "compliance_zips": 40,
+   "signals": {
+    "absorbed": 37,
+    "absorbed_hosp": 9,
+    "absorbed_clin": 1162,
+    "to_group": 105,
+    "closed": 28,
+    "closed_pat": 34828,
+    "dsnp": 763210,
+    "uc": 649,
+    "fac_switch": 62
+   },
    "shortage_counties": 0
   },
   "OH": {
@@ -824,6 +1245,17 @@
    "pcp_per_10k": 5.68,
    "medicare_at_risk": 4554,
    "compliance_zips": 7,
+   "signals": {
+    "absorbed": 21,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 347,
+    "to_group": 48,
+    "closed": 22,
+    "closed_pat": 17218,
+    "dsnp": 254185,
+    "uc": 388,
+    "fac_switch": 119
+   },
    "shortage_counties": 3
   },
   "OK": {
@@ -845,6 +1277,17 @@
    "pcp_per_10k": 5.65,
    "medicare_at_risk": 4241,
    "compliance_zips": 3,
+   "signals": {
+    "absorbed": 8,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 139,
+    "to_group": 25,
+    "closed": 15,
+    "closed_pat": 16847,
+    "dsnp": 61089,
+    "uc": 190,
+    "fac_switch": 28
+   },
    "shortage_counties": 3
   },
   "OR": {
@@ -866,6 +1309,17 @@
    "pcp_per_10k": 7.28,
    "medicare_at_risk": 1877,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 5,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 44,
+    "to_group": 8,
+    "closed": 5,
+    "closed_pat": 1492,
+    "dsnp": 31296,
+    "uc": 92,
+    "fac_switch": 26
+   },
    "shortage_counties": 0
   },
   "PA": {
@@ -887,6 +1341,17 @@
    "pcp_per_10k": 6.92,
    "medicare_at_risk": 10453,
    "compliance_zips": 12,
+   "signals": {
+    "absorbed": 27,
+    "absorbed_hosp": 7,
+    "absorbed_clin": 651,
+    "to_group": 143,
+    "closed": 14,
+    "closed_pat": 15290,
+    "dsnp": 255588,
+    "uc": 503,
+    "fac_switch": 61
+   },
    "shortage_counties": 1
   },
   "PR": {
@@ -908,6 +1373,17 @@
    "pcp_per_10k": 6.53,
    "medicare_at_risk": 1813,
    "compliance_zips": 23,
+   "signals": {
+    "absorbed": 0,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 0,
+    "to_group": 19,
+    "closed": 3,
+    "closed_pat": 71,
+    "dsnp": 306737,
+    "uc": 59,
+    "fac_switch": 0
+   },
    "shortage_counties": 2
   },
   "RI": {
@@ -929,6 +1405,17 @@
    "pcp_per_10k": 7.37,
    "medicare_at_risk": 115,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 2,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 10,
+    "to_group": 4,
+    "closed": 0,
+    "closed_pat": 0,
+    "dsnp": 30224,
+    "uc": 52,
+    "fac_switch": 5
+   },
    "shortage_counties": 0
   },
   "SC": {
@@ -950,6 +1437,17 @@
    "pcp_per_10k": 5.52,
    "medicare_at_risk": 3745,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 14,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 242,
+    "to_group": 16,
+    "closed": 5,
+    "closed_pat": 1893,
+    "dsnp": 103778,
+    "uc": 144,
+    "fac_switch": 17
+   },
    "shortage_counties": 2
   },
   "SD": {
@@ -971,6 +1469,17 @@
    "pcp_per_10k": 7.1,
    "medicare_at_risk": 0,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 2,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 11,
+    "to_group": 1,
+    "closed": 0,
+    "closed_pat": 0,
+    "dsnp": 4423,
+    "uc": 32,
+    "fac_switch": 12
+   },
    "shortage_counties": 0
   },
   "TN": {
@@ -992,6 +1501,17 @@
    "pcp_per_10k": 5.27,
    "medicare_at_risk": 7508,
    "compliance_zips": 5,
+   "signals": {
+    "absorbed": 17,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 180,
+    "to_group": 29,
+    "closed": 24,
+    "closed_pat": 18489,
+    "dsnp": 131661,
+    "uc": 398,
+    "fac_switch": 44
+   },
    "shortage_counties": 7
   },
   "TX": {
@@ -1013,6 +1533,17 @@
    "pcp_per_10k": 5.16,
    "medicare_at_risk": 19646,
    "compliance_zips": 32,
+   "signals": {
+    "absorbed": 63,
+    "absorbed_hosp": 12,
+    "absorbed_clin": 533,
+    "to_group": 210,
+    "closed": 61,
+    "closed_pat": 51555,
+    "dsnp": 417084,
+    "uc": 1640,
+    "fac_switch": 70
+   },
    "shortage_counties": 8
   },
   "UT": {
@@ -1034,6 +1565,17 @@
    "pcp_per_10k": 4.38,
    "medicare_at_risk": 983,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 0,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 0,
+    "to_group": 15,
+    "closed": 1,
+    "closed_pat": 1027,
+    "dsnp": 21257,
+    "uc": 69,
+    "fac_switch": 3
+   },
    "shortage_counties": 0
   },
   "VA": {
@@ -1055,6 +1597,17 @@
    "pcp_per_10k": 5.37,
    "medicare_at_risk": 5543,
    "compliance_zips": 5,
+   "signals": {
+    "absorbed": 17,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 188,
+    "to_group": 34,
+    "closed": 13,
+    "closed_pat": 7459,
+    "dsnp": 113373,
+    "uc": 340,
+    "fac_switch": 42
+   },
    "shortage_counties": 2
   },
   "VT": {
@@ -1076,6 +1629,17 @@
    "pcp_per_10k": 7.83,
    "medicare_at_risk": 0,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 1,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 6,
+    "to_group": 2,
+    "closed": 0,
+    "closed_pat": 0,
+    "dsnp": 0,
+    "uc": 16,
+    "fac_switch": 2
+   },
    "shortage_counties": 0
   },
   "WA": {
@@ -1097,6 +1661,17 @@
    "pcp_per_10k": 6.73,
    "medicare_at_risk": 3375,
    "compliance_zips": 4,
+   "signals": {
+    "absorbed": 7,
+    "absorbed_hosp": 3,
+    "absorbed_clin": 32,
+    "to_group": 12,
+    "closed": 16,
+    "closed_pat": 10736,
+    "dsnp": 137691,
+    "uc": 148,
+    "fac_switch": 30
+   },
    "shortage_counties": 1
   },
   "WI": {
@@ -1118,6 +1693,17 @@
    "pcp_per_10k": 6.16,
    "medicare_at_risk": 988,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 4,
+    "absorbed_hosp": 1,
+    "absorbed_clin": 107,
+    "to_group": 17,
+    "closed": 7,
+    "closed_pat": 2038,
+    "dsnp": 96693,
+    "uc": 81,
+    "fac_switch": 55
+   },
    "shortage_counties": 0
   },
   "WV": {
@@ -1139,6 +1725,17 @@
    "pcp_per_10k": 7.07,
    "medicare_at_risk": 2713,
    "compliance_zips": 2,
+   "signals": {
+    "absorbed": 6,
+    "absorbed_hosp": 2,
+    "absorbed_clin": 57,
+    "to_group": 11,
+    "closed": 5,
+    "closed_pat": 4207,
+    "dsnp": 41748,
+    "uc": 104,
+    "fac_switch": 26
+   },
    "shortage_counties": 1
   },
   "WY": {
@@ -1160,6 +1757,17 @@
    "pcp_per_10k": 6.3,
    "medicare_at_risk": 430,
    "compliance_zips": 0,
+   "signals": {
+    "absorbed": 0,
+    "absorbed_hosp": 0,
+    "absorbed_clin": 0,
+    "to_group": 2,
+    "closed": 2,
+    "closed_pat": 774,
+    "dsnp": 1299,
+    "uc": 65,
+    "fac_switch": 5
+   },
    "shortage_counties": 0
   }
  },
