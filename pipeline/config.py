@@ -78,6 +78,16 @@ NP_RULE_NOTES = {
           "(Florida Statutes 464.0123).",
     "VA": "Since 2018 an NP with five years of full-time practice under a collaborative agreement can apply "
           "for autonomous practice (Code of Virginia 54.1-2957).",
+    "NY": "An NP with more than 3,600 hours of practice can practise without a written collaborative agreement "
+          "(Nurse Practitioner Modernization Act); a newer NP needs one with a physician.",
+    "MN": "A new NP practises 2,080 hours under a collaborative agreement before practising independently.",
+    "CT": "A new NP practises three years and 2,000 hours in collaboration with a physician before practising independently.",
+    "NE": "A new NP completes 2,000 hours under a transition-to-practice agreement before practising independently.",
+    "SD": "A new NP completes 1,040 hours in collaboration before practising independently.",
+    "VT": "A new NP completes 24 months and 2,400 hours of practice with a collaborating clinician before practising independently.",
+    "ME": "A new NP practises 24 months under a supervising clinician before practising independently.",
+    "DE": "A new NP completes two years and 4,000 hours under a collaborative agreement before practising independently.",
+    "MD": "A new NP completes 18 months under a mentoring physician or NP before practising independently.",
     "IL": "An NP with 4,000 hours of clinical experience and 250 hours of continuing education can apply for "
           "full practice authority (Illinois Nurse Practice Act, 2018).",
 }
