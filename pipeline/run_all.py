@@ -31,6 +31,7 @@ import step7_employers
 import step8_medicaid
 import step4_build
 import build_map
+import step9_national
 
 
 def main() -> None:
@@ -46,6 +47,7 @@ def main() -> None:
         ("step7 employers and under-65 cover", step7_employers),
         ("step8 Medicaid plans", step8_medicaid),
         ("step4 build", step4_build),
+        ("step9 whole-USA file", step9_national),
         ("build map", build_map),
     ]:
         print(f"\n{'='*60}\n[run] {name}\n{'='*60}")
