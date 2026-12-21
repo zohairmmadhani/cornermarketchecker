@@ -35,6 +35,7 @@ import step4_build
 import build_map
 import step9_national
 import step12_insights
+import step13_health_centres
 
 
 def main() -> None:
@@ -51,6 +52,7 @@ def main() -> None:
         ("step8 Medicaid plans", step8_medicaid),
         ("step10 closures, shortage areas, growth, 2027 plans", step10_access),
         ("step11 network rules, payment rates, star ratings", step11_incentives),
+        ("step13 health centre sites by ZIP", step13_health_centres),
         ("step4 build", step4_build),
         ("step12 rankings, gaps and briefs worked out once", step12_insights),
         ("step9 whole-USA file", step9_national),
