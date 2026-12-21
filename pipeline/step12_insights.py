@@ -362,6 +362,9 @@ def main() -> None:
         if mm:
             B.append("Counties with 5,000+ Medicare Advantage members that are short of doctors and also below the state on wellness visits or above it on emergency visits, fewest doctors per 10,000 first: "
                      + "; ".join(f"{nm(q)} ({q.get('supply_per_10k')} per 10,000, {fmt(q.get('ma_members'))} members, emergency visits {fmt(q.get('er') or 0)} per 1,000)" for q in mm[:6]) + ".")
+        if len(mm) > 1:
+            B.append("The same counties, most Medicare Advantage members first: " + "; ".join(
+                f"{nm(q)} ({fmt(q.get('ma_members'))} members, {q.get('supply_per_10k')} doctors per 10,000)" for q in sorted(mm, key=lambda q: -(q.get('ma_members') or 0))[:8]) + ".")
         ml = sorted((q for q in C if len(q["calc"].get("_lists", [])) >= 3 and (q.get("population") or 0) >= 10000),
                     key=lambda q: (-len(q["calc"]["_lists"]), -(q.get("population") or 0)))[:5]
         if ml:
