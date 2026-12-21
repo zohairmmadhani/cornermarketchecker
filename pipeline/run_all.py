@@ -29,6 +29,7 @@ import fetch_signals
 import step6_signals
 import step7_employers
 import step8_medicaid
+import step10_access
 import step4_build
 import build_map
 import step9_national
@@ -46,6 +47,7 @@ def main() -> None:
         ("step6 market signals", step6_signals),
         ("step7 employers and under-65 cover", step7_employers),
         ("step8 Medicaid plans", step8_medicaid),
+        ("step10 closures, shortage areas, growth, 2027 plans", step10_access),
         ("step4 build", step4_build),
         ("step9 whole-USA file", step9_national),
         ("build map", build_map),

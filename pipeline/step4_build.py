@@ -419,6 +419,12 @@ def main() -> None:
     # Medicaid managed-care plans (step 8): per state, and which plans serve each county.
     mcd_path = os.path.join(C.PROC_DIR, "medicaid.json")
     mcd = json.load(open(mcd_path)) if os.path.exists(mcd_path) else {"states": {}, "county_plans": {}}
+    # Access (step 10): closures, shortage areas, residents 65+, housing permits, 2027 Medicare Advantage plans.
+    acc_path = os.path.join(C.PROC_DIR, "access.json")
+    acc = json.load(open(acc_path)) if os.path.exists(acc_path) else {"counties": {}, "states": {}, "meta": {}}
+    for st_feats in counties_by_state.values():
+        for f in st_feats:
+            f["properties"].update(acc["counties"].get(f["properties"].get("GEOID"), {}))
     EMP_RAW = {"u65_emp", "u65_mcd", "u65_none", "top", "workers", "jobs19", "est", "clin"}
     for st_feats in counties_by_state.values():
         for f in st_feats:
@@ -507,6 +513,8 @@ def main() -> None:
             "talking_points": tps, "payers": payers, "counties_need": need, "bbox": bbox,
             "absorbed": absorbed, "closed": closed, "to_group": to_group,
             "medicaid": mcd["states"].get(st),
+            # Shared Savings Program ACOs serving the state, with the public contact CMS lists.
+            "acos": (acc["states"].get(st) or {}).get("acos", []),
             # ZIP code: [residents under 65, % covered through work, % Medicaid, % uninsured,
             #            median household income, % households with limited English, county FIPS, town, lat, lon]
             "zipcov": {z: v + list(zip_ll.get(z, (None, None))) for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
@@ -562,7 +570,9 @@ def main() -> None:
                 "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
                 "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
                                    / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
-                "rates": state_rates(st_fips) | emp_rates(st_fips),
+                "rates": state_rates(st_fips) | emp_rates(st_fips) | ((acc["states"].get(st) or {}).get("rates") or {}),
+                **{k: v for k, v in (acc["states"].get(st) or {}).items() if k not in ("rates", "acos")},
+                "aco_n": len((acc["states"].get(st) or {}).get("acos", [])),
             },
             "shortage_counties": int(cty.filter((pl.col("pcp_per_10k") < C.SHORTAGE_PCP_PER_10K)
                                                 & (pl.col("winddown") > 0)).height),
@@ -650,6 +660,7 @@ def main() -> None:
                            "per 100,000 residents",
         },
         "sources": sources,
+        "access": acc.get("meta", {}),
         "signal_dates": {"old": "3 Dec 2024 and 19 Nov 2025", "now": vint.get("care_compare", {}).get("modified")},
         "data_years": {
             "partb_base": vint.get("partb_base", {}).get("year"),
