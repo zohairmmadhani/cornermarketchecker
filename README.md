@@ -193,11 +193,20 @@ the pipeline uses the keyless Summary File and relationship files instead).
   Clicking a row opens its record beside the list; the list folds to a ribbon.
 - **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
+  A county record also lists each measure against its state on one aligned row:
+  the county's value, how many times the state figure it is, then what it
+  measures. Red means more unmet need or higher cost than the state, green less,
+  grey within 10% of the state or a measure with no good-or-bad direction.
 - **Ask the data** (right-hand panel) — plain-English questions answered from
   the data loaded in the page. The model never sees the whole dataset: it calls
   small lookups that run in the browser (`search_counties`, `get_doctor`,
   `make_doctors_file`, …) and writes the answer from what they return.
   Conversations are saved in the browser only.
+  Each question picks its model in the page (`chatPickModel`): quick lookups
+  ("how many", "list", "who") go to Claude Haiku 5.5; questions asking why, what
+  to do, comparisons, plans or the bigger picture go to Claude Sonnet 5.5. Both
+  must be on the relay's `ALLOWED_MODELS` list. If the relay refuses the deeper
+  model, or it declines a question, the page asks the quick model instead.
   It also reasons from the data: pros and cons, "should we open here", what-ifs.
   Three lookups support that: `get_market_patterns` (the whole dataset in one
   result, for broad questions), `calculate` (exact arithmetic; numbers and

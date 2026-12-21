@@ -199,6 +199,17 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 .opp>i{font-style:normal;font-weight:700;color:var(--accent-ink);font-size:13px}
 .opp b{color:var(--fg)}
 .opp .hi{color:var(--warn);font-weight:700}
+/* County-vs-state rows: value, ratio to the state, then what it measures. */
+.cmp{margin-top:6px}
+.cmp-row{display:grid;grid-template-columns:66px 74px 1fr;gap:0 10px;align-items:baseline;padding:7px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.cmp-row:last-child{border-bottom:0}
+.cmp-v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:var(--fg)}
+.cmp-r{font-size:11.5px;font-weight:700;text-align:center;border-radius:6px;padding:2px 0;font-variant-numeric:tabular-nums;background:var(--fill);color:var(--muted)}
+.cmp-r.bad{background:var(--crit-wash);color:var(--crit)} .cmp-r.good{background:var(--ok-wash);color:var(--ok)}
+.cmp-row .cmp-v.bad{color:var(--crit)} .cmp-row .cmp-v.good{color:var(--ok)}
+.cmp-l{color:var(--muted);line-height:1.35} .cmp-l small{color:var(--faint);font-size:11.5px}
+.cmp-key{display:flex;gap:12px;font-size:11.5px;color:var(--faint);margin-top:6px}
+.cmp-key i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .go{color:var(--accent-ink);font-weight:700;white-space:nowrap;cursor:pointer;background:none;border:0;padding:0}
 .go:hover{text-decoration:underline}
 .lk{color:var(--fg);font-weight:700;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px;background:none;border:0;padding:0}
@@ -915,6 +926,7 @@ function countyHtml(c){
     <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors age 66+')}${tile(fmt(c.patients),'Medicare patients with doctors winding down')}</div>
     <div class="d-note">Winding down = 20% or more fewer Medicare patients ${dy.partb_base||''} to ${dy.partb_latest||''}, or billing stopped. Fee-for-service Medicare only.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
+    ${cmpHtml(c)}
     <div class="sec"><h4>What the data shows</h4>${opps([
       wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
         :(c.at_risk?`No solo doctor here shows a 20% drop. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ in the county. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
@@ -923,6 +935,38 @@ function countyHtml(c){
         (wd.length?` ${c.wd_thin} of the ${wd.length} winding down ${c.wd_thin===1?'has':'have'} fewer than 20 PCPs within 4 miles.`:''),
       c.insurers.length?`<b>Insurers with members here:</b> ${c.insurers.slice(0,3).map(i=>`${i._id?lk(i._id,i.name):esc(i.name)} (${fmt(i.members)} members, ${i.share}% of county Medicare Advantage)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
     ])}</div>${signalsHtml(c)}`;
+}
+// One line per measure, all laid out the same way: the county's value, how many times the
+// state's figure it is, then what it measures. Red points to more unmet need or higher cost
+// than the state, green to less, grey is within 10% of the state or has no good direction.
+function cmpHtml(c){
+  const S=SUMMARY.states[c._st]||{}, R=(S.signals||{}).rates||{}, st=c._st, rows=[];
+  const n1=v=>v==null?'—':(Math.abs(v)>=100?fmt(Math.round(v)):(Math.round(v*10)/10).toLocaleString());
+  const add=(v,s,label,dir,unit,note,pre)=>{ pre=pre||'';
+    if(v==null) return;
+    let cls='', r='';
+    if(s!=null&&s!==0){
+      const x=v/s; r=(x>=10?Math.round(x):Math.round(x*10)/10)+'&times; '+st;
+      if(dir&&Math.abs(x-1)>0.1) cls=(dir==='low'?x<1:x>1)?'bad':'good';
+      if(Math.abs(x-1)<=0.1) r='&asymp; '+st;
+    }
+    rows.push(`<div class="cmp-row"><span class="cmp-v ${cls}">${pre}${n1(v)}${unit||''}</span><span class="cmp-r ${cls}">${r||'&mdash;'}</span><span class="cmp-l">${label}${s!=null?` <small>(${st} ${pre}${n1(s)}${unit||''}${note?'; '+note:''})</small>`:(note?` <small>(${note})</small>`:'')}</span></div>`);
+  };
+  const ucS=S.population&&(S.signals||{}).uc!=null?S.signals.uc/S.population*1e5:null;
+  add(c.per10k,S.pcp_per_10k,'primary-care doctors per 10k residents','low');
+  add(sg(c,'awv24'),R.awv24,'wellness visits per 100 Medicare patients','low','',sg(c,'awv22')!=null?'2022 here: '+sg(c,'awv22'):'');
+  add(sg(c,'er'),R.er,'emergency visits per 1,000 Medicare patients','high');
+  add(sg(c,'fac24'),R.fac24,'of office visits billed at hospital (facility) rates','high','%',sg(c,'fac22')!=null?'2022 here: '+sg(c,'fac22')+'%':'');
+  add(sg(c,'cov_mcd'),R.cov_mcd,'of under-65s on Medicaid','high','%');
+  add(sg(c,'cov_none'),R.cov_none,'of under-65s uninsured','high','%');
+  add(sg(c,'income'),R.income,'median household income','low','',null,'$');
+  add(sg(c,'np24'),R.np24,'of primary-care visits by nurse practitioners','', '%');
+  add(sg(c,'ma_rate'),R.ma_rate,'of Medicare patients in Medicare Advantage','','%');
+  add(sg(c,'uc_per100k'),ucS,'urgent-care centres per 100k residents','');
+  add(sg(c,'lep'),R.lep,'of households with limited English','','%');
+  if(!rows.length) return '';
+  return `<div class="sec"><h4>Compared with ${esc((S.name)||st)}</h4><div class="cmp">${rows.join('')}</div>
+    <div class="cmp-key"><span><i style="background:var(--crit)"></i>more need or cost than the state</span><span><i style="background:var(--ok)"></i>less</span><span><i style="background:var(--faint)"></i>about the same, or no direction</span></div></div>`;
 }
 // Medicaid managed-care plans whose service area includes the county (general plans first).
 function mcdPlans(c){
@@ -947,7 +991,6 @@ function signalsHtml(c){
   const pp=[
     s.np24!=null?`<b>Nurse practitioners:</b> ${s.np24}% of Medicare primary-care office visits were billed by NPs in 2024${s.np22!=null?` (2022: ${s.np22}%)`:''}; ${plu(nz(s.np_n),'NP')} and ${plu(nz(s.pa_n),'physician assistant')} billed 50+ such visits.`:'',
     s.dsnp?`<b>Dual-eligible plans (D-SNP):</b> ${fmt(s.dsnp)} members on Medicare and Medicaid plans.`:'',
-    s.awv24!=null?`<b>Wellness visits:</b> ${s.awv24} per 100 traditional-Medicare patients in 2024${s.awv22!=null?` (2022: ${s.awv22})`:''}.`:'',
     s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 traditional-Medicare patients in 2024${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
     s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}${s.uc_per100k!=null?`, ${s.uc_per100k} per 100k residents`:''}.`:'',
     s.cov_mcd!=null?`<b>Medicaid:</b> ${s.cov_mcd}% of residents under 65 (${fmt(nz(s.mcd_n))} people)${mcdPlanNames(c).length?`; managed-care plans serving the county: ${mcdPlanNames(c).slice(0,4).map(esc).join(', ')}${mcdPlanNames(c).length>4?` and ${mcdPlanNames(c).length-4} more`:''}`:''}.`:''
@@ -1095,7 +1138,19 @@ function wire(){
 // Address of the shared relay (one Cloudflare Worker for every tool). It holds the API
 // key, so visitors need no setup and no key is ever in this page or this repository.
 const CHAT_RELAY_URL="https://br-demand-mapper-chat.zohairmmadhani.workers.dev";
-const CHAT_MODEL="claude-haiku-5-5";   // the only model the relay allows
+const CHAT_MODEL="claude-haiku-5-5";        // quick lookups: fast and cheap
+const CHAT_MODEL_DEEP="claude-sonnet-5-5";  // open-ended, comparing or planning questions
+// Picks the model for one question. Lookups ("how many", "list", "who") go to the quick
+// model; questions that ask for judgement, comparison, planning or the bigger picture go to
+// the deeper one. Both must be on the relay's ALLOWED_MODELS list.
+function chatPickModel(text){
+  const t=(text||"").toLowerCase();
+  const deep=/\b(why|should|strategy|strategic|think(ing)? (through|about)|bigger (picture|problem)|big picture|overall|trade-?offs?|pros and cons|compare|comparison|versus|vs\.?|better|best|worst|prioriti[sz]e|plan|approach|recommend|opportunit|risk|explain|what does (this|it) mean|make sense|how (do|would|should|can) (we|i|corner)|where should|which (state|county|market|insurer|plan|employer)s? (should|would|to)|across|nationally|whole country|first year|negotiat|leverage|case for)\b/;
+  const quick=/^(how many|list|show|what is the (number|count)|who (is|are)|name the|give me (the )?(list|number)|what('s| is) the (population|address|phone))/;
+  if(quick.test(t) && t.length<120) return CHAT_MODEL;
+  if(deep.test(t) || t.length>180 || (t.match(/\?/g)||[]).length>1) return CHAT_MODEL_DEEP;
+  return CHAT_MODEL;
+}
 const CHAT_MAX_STEPS=10;               // lookups-then-answer rounds per question
 const CHAT_RESULT_CAP=26000;           // characters of data sent back per lookup
 const CHAT_HIST_MAX=40;                // conversations kept in this browser
@@ -2875,7 +2930,9 @@ async function chatAsk(text){
   // and only answers pages served from an address on its list.
   const client=new Anthropic({apiKey:"none", baseURL:CHAT_RELAY_URL, dangerouslyAllowBrowser:true,
     defaultHeaders:{"x-chat-tool":CHAT_TOOL_NAME, "x-chat-conversation":conv.id}});
-  const params={model:CHAT_MODEL, max_tokens:16000, output_config:{effort:CHAT_EFFORT}, system:chatSystemFor(conv), tools:CHAT_TOOLS,
+  const model=chatPickModel(text);
+  if(model===CHAT_MODEL_DEEP) step.textContent="Thinking it through";
+  const params={model, max_tokens:16000, output_config:{effort:CHAT_EFFORT}, system:chatSystemFor(conv), tools:CHAT_TOOLS,
     cache_control:{type:"ephemeral"}, messages:chatMessages};
   let bubble=null, done="", shown="", retries=0, ok=false, dropped=false;
   const full=()=>(done&&shown?done+"\n\n":done)+shown;
@@ -2896,12 +2953,16 @@ async function chatAsk(text){
         // API errors and a pressed Stop button end the question; a dropped
         // connection or an unreadable tool input is tried again, twice.
         if(raf){ cancelAnimationFrame(raf); raf=0; }
+        // If the relay does not allow the deeper model yet, fall back to the quick one.
+        if(err instanceof Anthropic.BadRequestError && params.model!==CHAT_MODEL && /allow that model/i.test(String(err.message))){ params.model=CHAT_MODEL; shown=""; paint(); round--; continue; }
         if(err instanceof Anthropic.APIError || retries++>=2) throw err;
         shown=""; paint(); round--; continue;
       }
       if(raf){ cancelAnimationFrame(raf); raf=0; }
       paint();
       const uses=message.content.filter(b=>b.type==="tool_use");
+      // If the deeper model declines, ask the quick one the same thing once before giving up.
+      if(message.stop_reason==="refusal" && params.model!==CHAT_MODEL){ params.model=CHAT_MODEL; shown=""; paint(); round--; continue; }
       if(message.stop_reason==="refusal"){ fail("I can't answer that one. Try asking it a different way."); dropped=true; break; }
       if(message.stop_reason==="max_tokens"){ fail("The answer was cut off because it got too long. Ask for a shorter list, or ask for it as a file."); dropped=true; break; }
       chatMessages.push({role:"assistant", content:message.content});
