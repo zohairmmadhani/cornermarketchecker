@@ -30,9 +30,11 @@ import step6_signals
 import step7_employers
 import step8_medicaid
 import step10_access
+import step11_incentives
 import step4_build
 import build_map
 import step9_national
+import step12_insights
 
 
 def main() -> None:
@@ -48,7 +50,9 @@ def main() -> None:
         ("step7 employers and under-65 cover", step7_employers),
         ("step8 Medicaid plans", step8_medicaid),
         ("step10 closures, shortage areas, growth, 2027 plans", step10_access),
+        ("step11 network rules, payment rates, star ratings", step11_incentives),
         ("step4 build", step4_build),
+        ("step12 rankings, gaps and briefs worked out once", step12_insights),
         ("step9 whole-USA file", step9_national),
         ("build map", build_map),
     ]:

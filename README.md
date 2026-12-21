@@ -204,6 +204,22 @@ the pipeline uses the keyless Summary File and relationship files instead).
   public contact CMS lists. One-bed pandemic-era "hospital" enrolments that ended
   in May 2023 are left out. Connecticut is not matched for 2027 plans (CMS still
   lists its old counties).
+- **What moves insurers** (`pipeline/step11_incentives.py`) — per county: Medicare's network rule from the CMS
+  HSD Reference File 2027 (county type, the minimum primary-care providers each plan must contract, the travel time
+  and distance limit, and whether Medicare lengthened that limit); the 2027 Medicare Advantage payment rate per member
+  and its rise at 4 stars; members in plans rated under 4 stars by insurer, with the primary-care quality measures they
+  score lowest on and a ceiling on the bonus money; large insurers that sell in most neighbouring counties but not
+  there; practices that belong to Shared Savings doctor groups; children, women 15 to 44, residents 85+ and nursing
+  homes. The minimum follows the county's Medicare population, not a plan's own membership. Nurse practitioners count
+  toward it only as a member's main source of primary care in a designated shortage area. Which providers a plan has
+  contracted is not public, so nothing here says a plan fails the rule. The bonus figure is a ceiling.
+- **Worked out once** (`pipeline/step12_insights.py`) — runs after step 4. For every county: its rank in the state and
+  against all US counties on each measure, gaps against the state's own rate (doctors short, wellness visits below,
+  emergency visits above, residents by who pays) and a pre-written brief in three groups (patients, insurers, opening a
+  clinic). For the country: resident-weighted comparisons of counties grouped by doctor supply, nurse-practitioner
+  share, uninsured share, shortage-area status and practice authority, plus the national insurer table on star
+  ratings. The page shows these at once ("Full brief", "What the data shows") and the chat recalls them instead of
+  recomputing. They are associations, not causes.
 - **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
   A county record also lists each measure against its state on one aligned row:

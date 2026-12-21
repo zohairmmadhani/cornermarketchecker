@@ -11,7 +11,7 @@ import json
 from pathlib import Path
 
 WEB = Path(__file__).resolve().parent.parent / "web" / "data"
-DROP = {"emps", "clin", "shut", "ma27"}          # long name lists; shown once a state is open
+DROP = {"emps", "clin", "shut", "ma27", "stars", "aco", "gap", "brief"}          # long name lists; shown once a state is open
 
 
 def main() -> None:
