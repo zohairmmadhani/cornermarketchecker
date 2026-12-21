@@ -425,6 +425,12 @@ def main() -> None:
     for st_feats in counties_by_state.values():
         for f in st_feats:
             f["properties"].update(acc["counties"].get(f["properties"].get("GEOID"), {}))
+    # Incentives (step 11): network rules, payment rates, star ratings by insurer, neighbour gaps, ACO practices.
+    inc_path = os.path.join(C.PROC_DIR, "incentives.json")
+    inc = json.load(open(inc_path)) if os.path.exists(inc_path) else {"counties": {}, "states": {}}
+    for st_feats in counties_by_state.values():
+        for f in st_feats:
+            f["properties"].update(inc["counties"].get(f["properties"].get("GEOID"), {}))
     EMP_RAW = {"u65_emp", "u65_mcd", "u65_none", "top", "workers", "jobs19", "est", "clin"}
     for st_feats in counties_by_state.values():
         for f in st_feats:
@@ -570,7 +576,9 @@ def main() -> None:
                 "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
                 "np_share": (round(100 * sum(sig_c.get(cf, {}).get("npv24", 0) for cf in st_fips)
                                    / max(1, sum(sig_c.get(cf, {}).get("pcv24", 0) for cf in st_fips)), 1)),
-                "rates": state_rates(st_fips) | emp_rates(st_fips) | ((acc["states"].get(st) or {}).get("rates") or {}),
+                "rates": state_rates(st_fips) | emp_rates(st_fips) | ((acc["states"].get(st) or {}).get("rates") or {})
+                         | ((inc["states"].get(st) or {}).get("rates") or {}),
+                **{k: v for k, v in (inc["states"].get(st) or {}).items() if k != "rates"},
                 **{k: v for k, v in (acc["states"].get(st) or {}).items() if k not in ("rates", "acos")},
                 "aco_n": len((acc["states"].get(st) or {}).get("acos", [])),
             },
@@ -661,6 +669,7 @@ def main() -> None:
         },
         "sources": sources,
         "access": acc.get("meta", {}),
+        "incentives": {k: inc.get(k) for k in ("evidence", "measures", "meta", "insurers", "measures_national")},
         "signal_dates": {"old": "3 Dec 2024 and 19 Nov 2025", "now": vint.get("care_compare", {}).get("modified")},
         "data_years": {
             "partb_base": vint.get("partb_base", {}).get("year"),
