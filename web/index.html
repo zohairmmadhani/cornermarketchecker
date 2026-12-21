@@ -189,6 +189,11 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 .tile.crit b{color:var(--crit)} .tile.plain b{color:var(--fg)} .tile.ok b{color:var(--accent-ink)}
 .tile span{display:block;font-size:11.5px;color:var(--faint);line-height:1.3;margin-top:4px}
 details.more{margin-top:8px;font-size:12.5px}details.more summary{cursor:pointer;color:var(--accent,inherit);font-weight:600}.hc{padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.2));line-height:1.4}
+.leaflet-tooltip.st-tt{background:var(--panel,#0f1f33);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:normal}
+.leaflet-tooltip.st-tt:before{display:none}
+.st-tip{min-width:250px;font-size:12px}.st-h{font-weight:700;font-size:14px;margin-bottom:6px}
+.st-r{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:var(--muted)}.st-r span{flex:1}.st-r b{color:var(--fg);white-space:nowrap}
+.st-f{margin-top:7px;color:var(--accent);font-weight:600}
 .d-note{font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.45}
 .dw-ask{margin-top:11px;width:100%;border:1px solid var(--accent);background:none;color:var(--accent-ink);border-radius:10px;padding:9px 10px;
   font-size:13.5px;font-weight:700;cursor:pointer}
@@ -705,6 +710,7 @@ const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:3,maxZ
 L.control.zoom({position:'bottomright'}).addTo(map);
 map.createPane('cty').style.zIndex=350;
 map.createPane('pins').style.zIndex=450;
+map.createPane('st').style.zIndex=400;
 let ctyLayer,pinLayer; const pinById=new Map();
 
 async function j(f){
@@ -819,7 +825,7 @@ const CATMETA={
   active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner already operates here'},
   expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned expansion market for Corner'},
   fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP full practice authority',sub:'NPs can practise and open a clinic without a physician agreement (2025 list; verify)'},
-  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county, solo doctor and insurer in the country. Click a county to open its state, with ZIP codes and employers.'},
+  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county in the country, coloured by the "Rank by" choice. Hover a state for its numbers; click it to open its counties, doctors, ZIP codes and employers.'},
   non_fpa:{c:'◐',col:'var(--unknown)',cls:'non',label:'Physician agreement required',sub:'NPs need a collaborating or supervising physician arrangement here; rules vary by state (verify)'}
 };
 
@@ -852,9 +858,45 @@ function focusLL(ll,zoom){
 }
 
 /* ---------- map layers ---------- */
+// Whole-USA view: counties keep their colour but are not hoverable; each state lights up
+// as one shape with its own numbers, and a click opens that state.
+let stLayer=null, ST_GEO=null;
+function stateTip(st){
+  const S=SUMMARY.states[st]; if(!S) return '';
+  const R=(S.signals||{}).rates||{}, g=S.signals||{}, row=(a,b)=>b==null||b===''?'':`<div class="st-r"><span>${a}</span><b>${b}</b></div>`;
+  return `<div class="st-tip"><div class="st-h">${esc(S.name)}</div>`+
+    row('Residents',fmt(S.population))+
+    row('Primary-care doctors per 10,000',S.pcp_per_10k)+
+    row('Wellness visits per 100 (traditional Medicare)',R.awv24)+
+    row('Emergency visits per 1,000',R.er!=null?fmt(R.er):null)+
+    row('Under 65 on Medicaid',R.cov_mcd!=null?R.cov_mcd+'%':null)+
+    row('Under 65 uninsured',R.cov_none!=null?R.cov_none+'%':null)+
+    row('Medicare patients in Medicare Advantage',R.ma_rate!=null?R.ma_rate+'%':null)+
+    row('Of those, in plans under 4 stars',R.pct_low!=null?R.pct_low+'%':null)+
+    row('Visits billed by nurse practitioners',R.np24!=null?R.np24+'%':null)+
+    row('Solo doctors winding down',fmt(S.winddown))+
+    row('Their Medicare patients',fmt(S.medicare_at_risk))+
+    row('Nurse practitioners practise without a doctor agreement',S.fpa?'Yes':'No')+
+    `<div class="st-f">Click to open ${esc(S.name)}</div></div>`;
+}
+function drawStates(){
+  if(stLayer){ map.removeLayer(stLayer); stLayer=null; }
+  if(!isUS()) return;
+  (ST_GEO||(ST_GEO=j('us_states.geojson'))).then(g=>{
+    if(!isUS()||stLayer) return;
+    const base={pane:'st',color:gv('--fg'),weight:.9,opacity:.55,fillColor:gv('--fg'),fillOpacity:0};
+    stLayer=L.geoJSON(g,{pane:'st',style:()=>base,filter:f=>!!SUMMARY.states[f.properties.st],
+      onEachFeature:(f,l)=>{ const st=f.properties.st;
+        l.bindTooltip(()=>stateTip(st),{sticky:true,className:'st-tt',opacity:1});
+        l.on('mouseover',()=>{l.setStyle({color:gv('--accent'),weight:2.6,opacity:1,fillOpacity:.1});l.bringToFront();});
+        l.on('mouseout',()=>l.setStyle(base));
+        l.on('click',()=>selectState(st)); }}).addTo(map);
+  }).catch(()=>{ ST_GEO=null; });
+}
 function drawLayers(){
   [ctyLayer,pinLayer].forEach(l=>{if(l)map.removeLayer(l);});
-  ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:true,style:countyStyle,
+  drawStates();
+  ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:!isUS(),style:countyStyle,
     onEachFeature:(f,l)=>{
       const q=f.properties;
       l.bindTooltip(()=>{const c=D.byFips.get(q.GEOID)||{};return `<b>${esc(q.NAME)}</b><br>${plu(c.winding_down||0,'solo doctor')} winding down · ${fmt(c.patients||0)} Medicare patients with them<br>${q.supply_per_10k??'—'} PCPs per 10k residents`;},{sticky:true});
@@ -867,7 +909,7 @@ function applyFilter(){
   const v=view(), d=v.dots, shown=D.doctors.filter(d.show);
   SHADE=v.shade?scaleOf(D.counties,v.shade.val,v.shade.low,v.shade.zero):null;
   const dotCol=d.val?scaleOf(shown,d.val,d.low):null;
-  if(SHOWDOTS) for(const p of shown){
+  if(SHOWDOTS&&!isUS()) for(const p of shown){
     const m=L.circleMarker(p._ll,{pane:'pins',radius:d.size?pinRadius(p.benes_base):d.val?6.5:4.5,
       fillColor:dotCol?(dotCol(p)||gv('--unknown')):gv('--dot'),fillOpacity:.92,color:'rgba(255,255,255,.85)',weight:1.1});
     m.on('click',e=>{L.DomEvent.stopPropagation(e);openRec(p._id);});
@@ -883,9 +925,9 @@ function renderLegend(){
   el('legend').innerHTML=`<div class="lt">${esc(k.what)}</div><div class="bar" style="background:${bar}"></div>`+
     `<div class="ends"><span>${esc(k.lo)}</span><span>${esc(k.hi)}</span></div>`+
     `<div class="ln">${onDots?'Dot colour':'County colour'} follows the &ldquo;Rank by&rdquo; choice; redder is nearer the top of the list.${onDots&&v.dots.size?` Dot size = Medicare patients in ${dy.partb_base||''}; grey = no Medicare count on file.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':''}</div>`+
-    `<div class="cap">Show on map</div><label class="lchk"><input type="checkbox" id="dotsChk"${SHOWDOTS?' checked':''}>`+
-    `<span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Solo doctors winding down':'Solo doctors age 66+'}</label>`;
-  el('dotsChk').onchange=e=>{SHOWDOTS=e.target.checked;LS.set('dots',SHOWDOTS);applyFilter();};
+    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers. Click it to open its counties, doctors and ZIP codes.</div>`:`<div class="cap">Show on map</div><label class="lchk"><input type="checkbox" id="dotsChk"${SHOWDOTS?' checked':''}>`+
+    `<span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Solo doctors winding down':'Solo doctors age 66+'}</label>`);
+  if(el('dotsChk')) el('dotsChk').onchange=e=>{SHOWDOTS=e.target.checked;LS.set('dots',SHOWDOTS);applyFilter();};
 }
 function setView(k){
   VIEW=VIEWS[k]?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
@@ -1664,7 +1706,7 @@ function chatInView(){
 // whole conversation, which the service requires).
 function chatScreenNote(){
   if(!D) return "";
-  const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (doctor dots and national insurer totals shown; ZIP codes and employers appear once a state is picked or a county clicked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
+  const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (counties coloured by the Rank-by choice, state-by-state numbers on hover, national insurer totals; doctor dots, ZIP codes and employers appear once a state is picked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
   if(!isUS()){ const s=D.sum||{};
     parts.push("State facts: "+(s.corner_status==="active"?"Corner already operates in "+D.name:s.corner_status==="expansion"?"a planned Corner expansion state":"not a Corner market yet")+
       "; "+(s.fpa?"NPs have full practice authority"+(s.np_note?" ("+s.np_note+")":""):s.np_note?"NP rule here, state it in these terms in any answer about practising here: "+s.np_note:"NPs need a physician agreement (collaborative, supervisory or delegation) here; say so in any answer about practising here")); }
