@@ -54,8 +54,12 @@ SHORT = {
     "traditional_medicare_patients": "tm", "wellness_visits_a_year_below_state_rate": "awv_gap",
     "emergency_visits_a_year_above_state_rate": "er_x", "residents_by_who_pays": "mix",
     "doctors_per_required_network_minimum": "per_min", "nurse_practitioners_can_count_toward_network_minimum": "np_net",
-    "network_minimum_at_recent_growth": "net_next", "in_the_tenth_of_us_counties_with_most_need_or_cost_on": "out",
+    "network_minimum_at_recent_growth": "net_next", "in_worst_quarter_of_its_state_on": "lists",
+    "in_the_tenth_of_us_counties_with_most_need_or_cost_on": "out",
 }
+
+
+NEED = ["supply_per_10k", "awv24", "er", "cov_mcd", "cov_none", "pct_low", "per_min", "p65_growth", "fac24", "income"]
 
 
 def n0(v):
@@ -251,8 +255,99 @@ def main() -> None:
             if (d == "hi" and p >= 90) or (d == "lo" and p <= 10):
                 out.append(k)
         calc["_out"] = out
+        # need measures on which the county sits in the worst quarter of its own state
+        lists = []
+        for k in NEED:
+            r = rk.get(k)
+            if not r or r[1] < 8:
+                continue
+            cut = math.ceil(r[1] / 4)
+            if (MEASURES[k][2] == "hi" and r[0] <= cut) or (MEASURES[k][2] == "lo" and r[0] > r[1] - cut):
+                lists.append(k)
+        calc["_lists"] = lists
         q["calc"] = calc
         q["brief"] = {"patients": P, "insurers": I, "opening_a_clinic": O}
+
+    # --- every state, and every insurer in it, written up once ---
+    S = summ["states"]
+    srank = {}
+    for k in ("pcps_per_10k", "awv24", "er", "fac24", "cov_mcd", "cov_none", "np24", "pct_low", "p65_growth", "rate"):
+        a = sorted(((st, (s.get("signals") or {}).get("rates", {}).get(k)) for st, s in S.items()), key=lambda x: -(x[1] if n0(x[1]) is not None else -1e9))
+        a = [x for x in a if n0(x[1]) is not None]
+        for i, (st, v) in enumerate(a):
+            srank.setdefault(st, {})[k] = (i + 1, len(a))
+    NR = (summ.get("national") or {}).get("rates") or {}
+    for f, s in data.items():
+        st, sn = s["state"], (S.get(s["state"]) or {}).get("name") or s["state"]
+        sig = (S.get(st) or {}).get("signals") or {}
+        R = sig.get("rates") or {}
+        C = [c["properties"] for c in s["counties"]]
+        nm = lambda q: q.get("NAME") or "?"
+        top = lambda key, n=3: [q for q in sorted(C, key=lambda q: -(key(q) or 0)) if (key(q) or 0) > 0][:n]
+        rk_s = lambda k: (f"; rank {srank[st][k][0]} of {srank[st][k][1]} states, 1 = highest" if k in srank.get(st, {}) else "")
+        B = []
+        if R.get("pcps_per_10k") is not None:
+            B.append(f"{sn} has {R['pcps_per_10k']} primary-care doctors per 10,000 residents (all states {NR.get('pcps_per_10k')}{rk_s('pcps_per_10k')}), "
+                     f"{R.get('awv24')} annual wellness visits per 100 traditional-Medicare patients (all states {NR.get('awv24')}{rk_s('awv24')}) and "
+                     f"{fmt(R.get('er') or 0)} emergency visits per 1,000 (all states {fmt(NR.get('er') or 0)}{rk_s('er')}).")
+        if R.get("cov_mcd") is not None:
+            B.append(f"Under 65: {R.get('cov_emp')}% have employer cover, {R['cov_mcd']}% are on Medicaid (all states {NR.get('cov_mcd')}%) and {R.get('cov_none')}% are uninsured "
+                     f"(all states {NR.get('cov_none')}%{rk_s('cov_none')}). {R.get('ma_rate')}% of Medicare patients are in Medicare Advantage.")
+        for lab, key, unit in (("Most primary-care doctors short of the state rate", lambda q: q["calc"].get("doctors_short_of_state_rate"), "doctors"),
+                               ("Most wellness visits a year below the state rate", lambda q: q["calc"].get("wellness_visits_a_year_below_state_rate"), "visits"),
+                               ("Most emergency visits a year above the state rate", lambda q: q["calc"].get("emergency_visits_a_year_above_state_rate"), "visits"),
+                               ("Most uninsured residents under 65", lambda q: (q["calc"].get("residents_by_who_pays") or {}).get("uninsured_under_65"), "people"),
+                               ("Most residents under 65 on Medicaid", lambda q: (q["calc"].get("residents_by_who_pays") or {}).get("medicaid_under_65"), "people")):
+            t = top(key, 4)
+            if t:
+                B.append(f"{lab}: " + "; ".join(f"{nm(q)} ({fmt(key(q))} {unit})" for q in t) + ".")
+        ml = sorted((q for q in C if len(q["calc"].get("_lists", [])) >= 3 and (q.get("population") or 0) >= 10000),
+                    key=lambda q: (-len(q["calc"]["_lists"]), -(q.get("population") or 0)))[:5]
+        if ml:
+            B.append("Counties of 10,000+ residents in the worst quarter of the state on the most need measures: " + "; ".join(
+                f"{nm(q)} ({len(q['calc']['_lists'])} of {len(NEED)}: {', '.join(MEASURES[k][0] for k in q['calc']['_lists'][:4])}{' and more' if len(q['calc']['_lists']) > 4 else ''})" for q in ml) + ".")
+        # insurers in the state on stars and thin pools
+        ins = {}
+        for q in C:
+            thin = q.get("net_min") and (q.get("active_pcps") or 0) < 2 * q["net_min"]
+            for r in q.get("stars") or []:
+                a = ins.setdefault(r[0], {"rated": 0, "low": 0, "half": 0, "usd": 0, "cty": [], "weak": {}, "thin": []})
+                a["rated"] += r[1]; a["low"] += r[3]; a["half"] += r[4]; a["usd"] += r[6]
+                if r[3]:
+                    a["cty"].append([nm(q), r[3], r[6]])
+                for k in r[5]:
+                    a["weak"][k] = a["weak"].get(k, 0) + r[1]
+                if thin:
+                    a["thin"].append([nm(q), r[1], q.get("active_pcps") or 0, q["net_min"], bool(q.get("hpsa"))])
+        M = summ["incentives"]["measures"]
+        pre_ins = {}
+        for name, a in ins.items():
+            pre_ins[name] = {
+                "rated_members": a["rated"], "members_in_plans_under_4_stars": a["low"], "of_which_at_3_5_stars": a["half"],
+                "ceiling_on_extra_payment_at_4_stars_dollars_a_year": a["usd"],
+                "counties_with_most_members_under_4_stars": [f"{c}: {fmt(n)} members (ceiling {money(u)})" for c, n, u in sorted(a["cty"], key=lambda x: -x[1])[:6]],
+                "primary_care_measures_at_2_stars_or_fewer_by_members_affected": [f"{M[k]['name']} (weight {M[k]['weight']}): {fmt(n)} members" for k, n in sorted(a["weak"].items(), key=lambda kv: -kv[1])[:5]],
+                "counties_where_it_has_members_and_doctors_are_under_twice_medicares_minimum": [
+                    f"{c}: {fmt(n)} members; {d} doctor{'' if d == 1 else 's'} against a minimum of {m}{'; shortage area, so nurse practitioners can count' if hp else ''}" for c, n, d, m, hp in sorted(a["thin"], key=lambda x: -x[1])[:6]],
+                "note": "Counted over the counties where it is among the eight largest insurers. The dollar figure is a ceiling; ratings belong to whole contracts. Which providers it has contracted is not public.",
+            }
+        if sig.get("m_rated"):
+            lows = sorted(ins.items(), key=lambda kv: -kv[1]["low"])[:4]
+            B.append(f"{fmt(sig.get('m_low') or 0)} of {fmt(sig['m_rated'])} rated Medicare Advantage members ({R.get('pct_low')}%{rk_s('pct_low')}) are in plans under 4 stars for 2027; "
+                     f"ceiling on the extra payment at 4 stars {money(sig.get('bonus_gap') or 0)} a year. Most such members: "
+                     + "; ".join(f"{n} {fmt(a['low'])}" for n, a in lows if a["low"]) + ".")
+        below = [q for q in C if q.get("net_min") and (q.get("active_pcps") or 0) < q["net_min"]]
+        thin = sorted((q for q in C if q.get("net_min") and (q.get("active_pcps") or 0) < 2 * q["net_min"]), key=lambda q: -(q.get("ma_members") or 0))
+        if thin:
+            B.append(f"{len(below)} counties have fewer primary-care doctors than the minimum Medicare requires each plan to contract and {len(thin)} have under twice it; "
+                     "largest by Medicare Advantage members: " + "; ".join(f"{nm(q)} ({q.get('active_pcps') or 0} doctor{'' if q.get('active_pcps') == 1 else 's'}, minimum {q['net_min']}, {fmt(q.get('ma_members') or 0)} members)" for q in thin[:4]) + ".")
+        fpa = (S.get(st) or {}).get("fpa")
+        B.append(f"Nurse practitioners billed {R.get('np24')}% of Medicare primary-care visits (all states {NR.get('np24')}%). "
+                 + (f"{sn} lets nurse practitioners practise without a doctor agreement." if fpa else f"{sn} is not on the full-practice-authority list: {((S.get(st) or {}).get('np_note') or 'check the state rule before planning an independent clinic').rstrip('.')}."))
+        if R.get("p65_growth") is not None:
+            g = top(lambda q: q.get("p65_added"), 3)
+            B.append(f"Residents 65+ grew {R['p65_growth']}% from 2020 to 2025{rk_s('p65_growth')}; most added: " + "; ".join(f"{nm(q)} (+{fmt(q['p65_added'])})" for q in g) + ".")
+        s["pre"] = {"brief": B, "ins": pre_ins}
 
     # --- patterns across all counties ---
     QL = ["lowest quarter", "second quarter", "third quarter", "highest quarter"]
@@ -329,6 +424,7 @@ def main() -> None:
             if "residents_by_who_pays" in cc:
                 cc["residents_by_who_pays"] = list(cc["residents_by_who_pays"].values())
             cc["in_the_tenth_of_us_counties_with_most_need_or_cost_on"] = [order.index(k) for k in cc.pop("_out", [])]
+            cc["in_worst_quarter_of_its_state_on"] = [order.index(k) for k in cc.pop("_lists", [])]
             q["calc"] = {SHORT[k]: v for k, v in cc.items()}
         f.write_text(json.dumps(s, separators=(",", ":")))
     ins = summ["insights"]
