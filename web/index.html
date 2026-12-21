@@ -662,7 +662,7 @@ function derive(S){
   return {state:st,name,raw:S,doctors,counties,insurers,byFips:new Map(counties.map(c=>[c.fips,c])),sum:SUMMARY.states[st]};
 }
 // The whole country: every county's facts, with doctor detail reduced to county counts.
-// Doctor dots, insurers and ZIP codes load with a state when one is picked or clicked.
+// Doctor dots and national insurer totals come with it; ZIP codes and employers load with a state.
 const isUS=()=>!!D&&D.state==='US';
 function usSummary(){
   const n=SUMMARY.national||{}, S=Object.values(SUMMARY.states), sum=k=>S.reduce((a,s)=>a+(+s[k]||0),0), sig={};
@@ -672,15 +672,23 @@ function usSummary(){
     est_patients_at_risk:sum('est_patients_at_risk'),steep_stopped:sum('steep_stopped'),thin:sum('thin'),active_pcps:n.active_pcps_total,
     population:sum('population'),pcp_per_10k:(n.rates||{}).pcps_per_10k,signals:sig};
 }
-function deriveUS(S){
-  const counties=S.counties.map(f=>{const q=f.properties, st=q.st;
+function deriveUS(S,P){
+  const doctors=(P||[]).map(([g,q])=>{q._ll=[g[1],g[0]];q._st=q.st;q._id='d|'+q.st+'|'+q.npi;q._type='doctor';return q;});
+  const byC=new Map(); doctors.forEach(p=>{const k=p.st+'|'+p.county; if(!byC.has(k))byC.set(k,[]); byC.get(k).push(p);});
+  const insurers=(S.payers||[]).map((p,i)=>({_id:'p|US|'+i,_st:'US',_type:'insurer',name:p.name,members:p.state_members,
+    exposed:p.exposed_members,counties:p.exposed_counties||[],tps:[],dsnp:p.dsnp_members||0,dsnpCounties:p.dsnp_counties||[],states:p.states}));
+  const insId=new Map(insurers.map(i=>[i.name,i._id]));
+  const counties=S.counties.map(f=>{const q=f.properties, st=q.st, ds=byC.get(st+'|'+q.NAME)||[], wd=ds.filter(p=>p.is_winddown), zc=new Map();
+    wd.forEach(p=>{const k=p.zip;if(!zc.has(k))zc.set(k,{zip:k,city:p.city,n:0});zc.get(k).n++;});
     return {_id:'c|'+st+'|'+q.GEOID,_st:st,_type:'county',fips:q.GEOID,name:q.NAME+', '+st,residents:q.population,active_pcps:q.active_pcps,
-      per10k:q.supply_per_10k,doctors:[],at_risk:q._risk,winding_down:q._wd,wd_thin:q._thin,steep:q._steep,patients:q._pat,zips:[],
-      sig:SIG_KEYS.reduce((o,k)=>(o[k]=q[k]??null,o),{}),absorbedList:[],closedList:[],groupList:[],ma_members:q.ma_members||0,insurers:[]};});
-  return {state:'US',name:'the United States',raw:S,doctors:[],counties,insurers:[],byFips:new Map(counties.map(c=>[c.fips,c])),sum:usSummary()};
+      per10k:q.supply_per_10k,doctors:ds,at_risk:q._risk,winding_down:q._wd,wd_thin:q._thin,steep:q._steep,patients:q._pat,
+      zips:[...zc.values()].filter(z=>z.n>=2).sort((a,b)=>b.n-a.n),
+      sig:SIG_KEYS.reduce((o,k)=>(o[k]=q[k]??null,o),{}),absorbedList:[],closedList:[],groupList:[],ma_members:q.ma_members||0,
+      insurers:(q.ins||[]).map(([n,m,s])=>({name:n,_id:insId.get(n)||null,members:m,share:s})).sort((a,b)=>b.members-a.members)};});
+  return {state:'US',name:'the United States',raw:S,doctors,counties,insurers,byFips:new Map(counties.map(c=>[c.fips,c])),sum:usSummary()};
 }
 function loadState(st){
-  if(st==='US'){ if(!STATES.has('US')) STATES.set('US',j('us.json').then(deriveUS)); STATES.get('US').catch(()=>STATES.delete('US')); return STATES.get('US'); }
+  if(st==='US'){ if(!STATES.has('US')) STATES.set('US',Promise.all([j('us.json'),j('us_pins.json')]).then(([S,P])=>deriveUS(S,P))); STATES.get('US').catch(()=>STATES.delete('US')); return STATES.get('US'); }
   if(!STATES.has(st)) STATES.set(st,j('states/'+st+'.json').then(derive).then(d=>{STATES_DONE.set(st,d);return d;}));
   STATES.get(st).catch(()=>STATES.delete(st));
   return STATES.get(st);
@@ -718,7 +726,7 @@ const CATMETA={
   active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner already operates here'},
   expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned expansion market for Corner'},
   fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP full practice authority',sub:'NPs can practise and open a clinic without a physician agreement (2025 list; verify)'},
-  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county in the country. Click a county to open its state, with doctors, insurers and ZIP codes.'},
+  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county, solo doctor and insurer in the country. Click a county to open its state, with ZIP codes and employers.'},
   non_fpa:{c:'◐',col:'var(--unknown)',cls:'non',label:'Physician agreement required',sub:'NPs need a collaborating or supervising physician arrangement here; rules vary by state (verify)'}
 };
 
@@ -846,13 +854,14 @@ function renderRail(){
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
       (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')+
       (window.__EMBED__?'':'<button type="button" class="more ask" id="fullRank">See the full ranking in the chat &rarr;</button>')
-    :`<div class="empty">${isUS()&&v.kind!=='counties'?'Doctor and insurer lists are by state. Pick a state at the top, or click a county on the map.':v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
+    :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
 }
 
 /* ---------- open record ---------- */
 async function findRec(id){
   const [t,st,key]=(id||'').split('|');
-  if(!SUMMARY.states[st])return null;
+  if(!SUMMARY.states[st]&&st!=='US')return null;
+  if(t!=='c'&&isUS()){ const r=(t==='d'?D.doctors:D.insurers).find(x=>x._id===id); if(r) return r; }
   const d=await loadState(st);
   return (t==='c'?d.counties:t==='d'?d.doctors:d.insurers).find(r=>r._id===id)||null;
 }
@@ -870,7 +879,7 @@ async function openRec(id){
   }
   let r; try{ r=await findRec(id); }catch(e){ r=null; }
   if(!r){toast('That record is not in the data any more.');return;}
-  if(!D||D.state!==st) await selectState(st,true);
+  if(!D||(D.state!==st&&!(isUS()&&r._type!=='county'))) await selectState(st,true);
   OPEN=r; railKeep=false;
   el('detailInner').innerHTML=r._type==='county'?countyHtml(r):r._type==='doctor'?doctorHtml(r):insurerHtml(r);
   el('detailInner').scrollTop=0;
@@ -957,7 +966,7 @@ function signalsHtml(c){
 function doctorHtml(p){
   const dy=SUMMARY.data_years||{}, by=dy.partb_base||'base', ly=dy.partb_latest||'latest';
   const cls=BAND_CLS[p.decline_band]||'plain', lm=p.local_market_trend;
-  const c=D.counties.find(x=>x.name===p.county), others=c?c.doctors.filter(x=>x.is_winddown&&x!==p).length:0;
+  const c=D.counties.find(x=>x._st===p._st&&(x.name===p.county||x.name===p.county+', '+p._st)), others=c?c.doctors.filter(x=>x.is_winddown&&x!==p).length:0;
   const ptype=p.practice_type==='sole_proprietor'?'sole owner':'practice of two or fewer doctors';
   return `<div class="d-eye">Solo doctor &middot; ${esc(p.specialty)} &middot; ${esc(p.city)}, ${esc(p._st)}</div><h2 class="d-name">${esc(p.name||'Unknown')}</h2>
     <div class="d-sub">${esc(p.credential||'')}${p.est_age!=null?` &middot; estimated age ${p.est_age} (graduated ${p.grad_year})`:''} &middot; ${ptype}</div>
@@ -989,7 +998,7 @@ function insurerHtml(i){
     <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
     ${i.dsnp?`<div class="d-line"><b>${fmt(i.dsnp)}</b> members in its dual-eligible special-needs plans (D-SNP) in ${esc(D.name)}${i.dsnpCounties.length?`; most in ${i.dsnpCounties.slice(0,3).map(x=>{const c=D.byFips.get(x.fips);return c?`${lk(c._id,c.name)} (${fmt(x.members)})`:''}).filter(Boolean).join(', ')}`:''}.</div>`:''}
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
-    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+i._st+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
+    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+(c.st||i._st)+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
 }
 
 // The state card: a state's totals beside the national figure, and every record in it
@@ -1173,7 +1182,7 @@ const CHAT_TOOLS=[
    description:"Medicare Advantage insurers ranked by members living in counties where solo doctors are winding down. With a state: that state's insurers (up to ten). Without one: the same insurers added up across every state.",
    input_schema:{type:"object",properties:{state:CHAT_DOCTOR_FILTERS.state,limit:{type:"integer",description:"Rows to return, 1 to 30. Default 10."}}}},
   {name:"get_insurer",
-   description:"One Medicare Advantage insurer in one state: members in the state, its counties with most members and its share of each, its counties with most dual-eligible (D-SNP) members, and any Medicaid plans the same company runs in the state.",
+   description:"One Medicare Advantage insurer in one state (or state \"United States\" for its national totals while the map shows the whole country): members in the state, its counties with most members and its share of each, its counties with most dual-eligible (D-SNP) members, and any Medicaid plans the same company runs in the state.",
    input_schema:{type:"object",properties:{state:CHAT_STATE_PROP,insurer:{type:"string",description:"Insurer name or part of it, e.g. Humana."}},required:["state","insurer"]}},
   {name:"get_practice_changes",
    description:"Practice changes from the CMS doctor directory and Medicare billing, for a state or one county: practices absorbed by a larger group (old practice, the organisation its clinicians are now listed under, counts, whether that name looks like a hospital or health system), primary-care sites no longer listed (with the Medicare patients their primary-care clinicians saw), and solo primary-care doctors now in a group of 25+ (by group). Use it for roll-ups, acquisitions, consolidation, closures, hospital or health-system buying, and facility-fee questions.",
@@ -1437,7 +1446,7 @@ function chatInView(){
 // whole conversation, which the service requires).
 function chatScreenNote(){
   if(!D) return "";
-  const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (no single state picked; doctor dots, insurer lists and ZIP codes appear once a state is picked or a county clicked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
+  const v=view(), parts=[isUS()?"Map shows: the whole United States, all states (doctor dots and national insurer totals shown; ZIP codes and employers appear once a state is picked or a county clicked)":"State on the map: "+D.name+" ("+D.state+")", "Left list ranked by: "+v.title+" ("+KIND[v.kind][1]+")"];
   if(!isUS()){ const s=D.sum||{};
     parts.push("State facts: "+(s.corner_status==="active"?"Corner already operates in "+D.name:s.corner_status==="expansion"?"a planned Corner expansion state":"not a Corner market yet")+
       "; "+(s.fpa?"NPs have full practice authority"+(s.np_note?" ("+s.np_note+")":""):s.np_note?"NP rule here, state it in these terms in any answer about practising here: "+s.np_note:"NPs need a physician agreement (collaborative, supervisory or delegation) here; say so in any answer about practising here")); }
@@ -1997,6 +2006,15 @@ function chatFindInsurer(d, name){
   const q=chatLc(name); return d.insurers.filter(i=>chatLc(i.name)===q).concat(d.insurers.filter(i=>chatLc(i.name)!==q&&chatLc(i.name).includes(q)));
 }
 async function chatInsurer(a){
+  if(isUS()&&/^(us|usa|united states|the united states|national|nationwide|all states)$/i.test((""+(a.state||"")).trim())){
+    const i=D.insurers.find(x=>chatLc(x.name).includes(chatLc(a.insurer||"")))||null;
+    if(!i) return {found:false, insurers_i_hold_nationally:D.insurers.slice(0,25).map(x=>x.name)};
+    return {insurer:i.name, scope:"all states", medicare_advantage_members_nationally:i.members, states_with_members:i.states,
+      members_in_counties_with_doctors_winding_down:i.exposed, dual_eligible_special_needs_plan_members:i.dsnp||null,
+      its_largest_counties:i.counties.slice(0,15).map(c=>c.county+": "+fmt(c.members)+" ("+c.share+"%), "+c.winddown+" doctors winding down"),
+      counties_with_most_dsnp_members:i.dsnpCounties.map(x=>((D.byFips.get(x.fips)||{}).name||x.fips)+": "+fmt(x.members)),
+      note:"National totals. For a state's counties, shortage counts and Medicaid plans, call get_insurer with that state."};
+  }
   const d=(await chatStates({state:a.state}))[0], hits=chatFindInsurer(d,a.insurer);
   if(!hits.length) return {found:false, message:"I hold no insurer matching \""+a.insurer+"\" in "+d.name+".", insurers_i_hold_in_this_state:d.insurers.map(i=>i.name)};
   const i=hits[0];
