@@ -110,6 +110,14 @@ def main() -> None:
     files = sorted((WEB / "states").glob("*.json"))
     data = {f: json.loads(f.read_text()) for f in files}
     allc = []
+    ZC, HCC = {}, {}          # county -> its ZIP rows; county -> health-centre sites
+    for f, s in data.items():
+        z2c = {}
+        for z, v in (s.get("zipcov") or {}).items():
+            ZC.setdefault(v[6], []).append((z, v)); z2c[z] = v[6]
+        for z, rows in (s.get("chc") or {}).items():
+            if z in z2c:
+                HCC.setdefault(z2c[z], []).extend([r + [z] for r in rows])
     for f, s in data.items():
         st = s["state"]
         R = ((summ["states"].get(st) or {}).get("signals") or {}).get("rates") or {}
@@ -246,6 +254,42 @@ def main() -> None:
         if who:
             O.append("Residents: " + ", ".join(who) + (f"; {q['nh_n']} nursing home{'s' if q['nh_n'] != 1 else ''}" if q.get("nh_n") else "") + ".")
 
+        # who already serves the county, where need concentrates, and who covers the workers
+        fips = q.get("GEOID")
+        hc = HCC.get(fips) or []
+        bits = [f"{fmt(q.get('active_pcps') or 0)} primary-care doctors", f"{fmt(q.get('np_n') or 0)} nurse practitioners and {fmt(q.get('pa_n') or 0)} physician assistants billing primary care"]
+        for k, lab in (("uc", "urgent-care sites"), ("chc_n", "community health centre sites"), ("rhc_n", "rural health clinics"), ("hosp_n", "hospitals")):
+            if q.get(k) is not None:
+                bits.append(f"{fmt(q[k])} {lab}")
+        s = "Already serving the county: " + ", ".join(bits)
+        if calc.get("residents_per_doctor"):
+            s += f"; {fmt(calc['residents_per_doctor'])} residents per doctor"
+        O.insert(0, s + ".")
+        if hc:
+            orgs = {}
+            for r in hc:
+                orgs[r[1]] = orgs.get(r[1], 0) + 1
+            O.append(f"Community health centre sites with an address on file ({len(hc)}; they see Medicaid and uninsured patients on a sliding fee): "
+                     + "; ".join(f"{o} ({n} site{'s' if n != 1 else ''})" for o, n in sorted(orgs.items(), key=lambda kv: -kv[1])[:4]) + ".")
+        zr = [(z, v, round(v[0] * ((v[2] or 0) + (v[3] or 0)) / 100)) for z, v in ZC.get(fips, []) if v[0]]
+        zr.sort(key=lambda x: -x[2])
+        if zr and zr[0][2] > 0:
+            calc["_zips"] = [[z, n] for z, v, n in zr[:3]]
+            hz = {}
+            for r in hc:
+                hz[r[6]] = hz.get(r[6], 0) + 1
+            P.append("ZIP codes with the most residents under 65 on Medicaid or uninsured (head-count): " + "; ".join(
+                f"{z} {v[7] or ''} {fmt(n)} people ({v[2]}% Medicaid, {v[3]}% uninsured; {hz.get(z, 0)} health centre site{'' if hz.get(z, 0) == 1 else 's'})".replace("  ", " ")
+                for z, v, n in zr[:3]) + ".")
+        if n0(q.get("lep")) is not None and R.get("lep") is not None:
+            P.append(f"{q['lep']}% of households have limited English ({sn} {R['lep']}%).")
+        em = sorted((e for e in (q.get("emps") or []) if len(e) > 5 and e[5] == "employer"), key=lambda e: -(e[2] or 0))[:4]
+        if em:
+            ws = [x for x in (q.get("clin") or []) if x[3] == "ws"]
+            O.append("Largest employer health plans filed from an address here (people covered across the whole plan, wherever they work): " + "; ".join(
+                f"{e[0].title()}, {e[1]}, {fmt(e[2])} covered{', ' + e[4] if e[4] else ''}" for e in em)
+                + f". Workplace clinics named in the county: {q.get('ws') if q.get('ws') is not None else len(ws)}.")
+
         # what stands out against all US counties
         out = []
         for k, (lab, _, d) in MEASURES.items():
@@ -301,6 +345,20 @@ def main() -> None:
             t = top(key, 4)
             if t:
                 B.append(f"{lab}: " + "; ".join(f"{nm(q)} ({fmt(key(q))} {unit})" for q in t) + ".")
+        need_n = lambda q: (lambda m: (m.get("medicaid_under_65", 0) + m.get("uninsured_under_65", 0)) if m else 0)(q["calc"].get("residents_by_who_pays"))
+        t = top(need_n, 4)
+        if t:
+            B.append("Most residents under 65 on Medicaid or uninsured, by head-count: " + "; ".join(f"{nm(q)} ({fmt(need_n(q))})" for q in t) + ".")
+        t = [q for q in sorted(C, key=lambda q: -((q.get("cov_mcd") or 0) + (q.get("cov_none") or 0))) if (q.get("population") or 0) >= 10000][:4]
+        if t:
+            B.append("Highest share of under-65s on Medicaid or uninsured (counties of 10,000+): " + "; ".join(
+                f"{nm(q)} ({round((q.get('cov_mcd') or 0) + (q.get('cov_none') or 0), 1)}%, {fmt(need_n(q))} people)" for q in t) + ".")
+        mm = [q for q in C if (q.get("ma_members") or 0) >= 5000 and q["calc"].get("doctors_short_of_state_rate", 0) > 0
+              and (q["calc"].get("wellness_visits_a_year_below_state_rate", 0) > 0 or q["calc"].get("emergency_visits_a_year_above_state_rate", 0) > 0)]
+        mm.sort(key=lambda q: (q.get("supply_per_10k") or 99))
+        if mm:
+            B.append("Counties with 5,000+ Medicare Advantage members that are short of doctors and also below the state on wellness visits or above it on emergency visits, fewest doctors per 10,000 first: "
+                     + "; ".join(f"{nm(q)} ({q.get('supply_per_10k')} per 10,000, {fmt(q.get('ma_members'))} members, emergency visits {fmt(q.get('er') or 0)} per 1,000)" for q in mm[:6]) + ".")
         ml = sorted((q for q in C if len(q["calc"].get("_lists", [])) >= 3 and (q.get("population") or 0) >= 10000),
                     key=lambda q: (-len(q["calc"]["_lists"]), -(q.get("population") or 0)))[:5]
         if ml:
@@ -311,8 +369,14 @@ def main() -> None:
         for q in C:
             thin = q.get("net_min") and (q.get("active_pcps") or 0) < 2 * q["net_min"]
             for r in q.get("stars") or []:
-                a = ins.setdefault(r[0], {"rated": 0, "low": 0, "half": 0, "usd": 0, "cty": [], "weak": {}, "thin": []})
+                a = ins.setdefault(r[0], {"rated": 0, "low": 0, "half": 0, "usd": 0, "cty": [], "weak": {}, "thin": [], "lo_sup": 0, "lo_awv": 0, "hi_er": 0, "erx": [], "sh": []})
                 a["rated"] += r[1]; a["low"] += r[3]; a["half"] += r[4]; a["usd"] += r[6]
+                if q["calc"].get("doctors_short_of_state_rate", 0) > 0:
+                    a["lo_sup"] += r[1]; a["sh"].append([nm(q), r[1], q["calc"]["doctors_short_of_state_rate"]])
+                if q["calc"].get("wellness_visits_a_year_below_state_rate", 0) > 0:
+                    a["lo_awv"] += r[1]
+                if q["calc"].get("emergency_visits_a_year_above_state_rate", 0) > 0:
+                    a["hi_er"] += r[1]; a["erx"].append([nm(q), r[1], q["calc"]["emergency_visits_a_year_above_state_rate"]])
                 if r[3]:
                     a["cty"].append([nm(q), r[3], r[6]])
                 for k in r[5]:
@@ -329,6 +393,11 @@ def main() -> None:
                 "primary_care_measures_at_2_stars_or_fewer_by_members_affected": [f"{M[k]['name']} (weight {M[k]['weight']}): {fmt(n)} members" for k, n in sorted(a["weak"].items(), key=lambda kv: -kv[1])[:5]],
                 "counties_where_it_has_members_and_doctors_are_under_twice_medicares_minimum": [
                     f"{c}: {fmt(n)} members; {d} doctor{'' if d == 1 else 's'} against a minimum of {m}{'; shortage area, so nurse practitioners can count' if hp else ''}" for c, n, d, m, hp in sorted(a["thin"], key=lambda x: -x[1])[:6]],
+                "share_of_its_members_living_in_counties_below_the_state_doctor_rate_percent": round(100 * a["lo_sup"] / a["rated"]) if a["rated"] else None,
+                "share_in_counties_below_the_state_wellness_visit_rate_percent": round(100 * a["lo_awv"] / a["rated"]) if a["rated"] else None,
+                "share_in_counties_above_the_state_emergency_visit_rate_percent": round(100 * a["hi_er"] / a["rated"]) if a["rated"] else None,
+                "its_largest_counties_that_are_short_of_doctors": [f"{c}: {fmt(n)} members; county {fmt(x)} doctors short of the state rate" for c, n, x in sorted(a["sh"], key=lambda x: -x[1])[:4]],
+                "its_largest_counties_with_emergency_visits_above_the_state_rate": [f"{c}: {fmt(n)} members; county about {fmt(x)} emergency visits a year above the state rate (all traditional-Medicare patients, not this insurer's)" for c, n, x in sorted(a["erx"], key=lambda x: -x[1])[:4]],
                 "note": "Counted over the counties where it is among the eight largest insurers. The dollar figure is a ceiling; ratings belong to whole contracts. Which providers it has contracted is not public.",
             }
         if sig.get("m_rated"):
@@ -425,7 +494,7 @@ def main() -> None:
                 cc["residents_by_who_pays"] = list(cc["residents_by_who_pays"].values())
             cc["in_the_tenth_of_us_counties_with_most_need_or_cost_on"] = [order.index(k) for k in cc.pop("_out", [])]
             cc["in_worst_quarter_of_its_state_on"] = [order.index(k) for k in cc.pop("_lists", [])]
-            q["calc"] = {SHORT[k]: v for k, v in cc.items()}
+            q["calc"] = {SHORT.get(k, k.lstrip("_")): v for k, v in cc.items()}
         f.write_text(json.dumps(s, separators=(",", ":")))
     ins = summ["insights"]
     print(f"[step12] {len(allc):,} counties ranked and briefed; {ins['network_rule']['counties_with_fewer_doctors_than_the_minimum']} below Medicare's minimum, "

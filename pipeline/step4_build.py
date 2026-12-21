@@ -350,6 +350,12 @@ def build_state_payers(st, cty, cp_all, county_ma_tot) -> list[dict]:
 # --------------------------------------------------------------------------
 # main
 # --------------------------------------------------------------------------
+try:
+    HC = json.load(open(os.path.join(C.PROC_DIR, "health_centres.json")))
+except (OSError, ValueError):
+    HC = {}
+
+
 def main() -> None:
     pins = saturation(load_pins(), *supply_and_pop())
     cpt = county_pcp_trend()
@@ -523,6 +529,7 @@ def main() -> None:
             "acos": (acc["states"].get(st) or {}).get("acos", []),
             # ZIP code: [residents under 65, % covered through work, % Medicaid, % uninsured,
             #            median household income, % households with limited English, county FIPS, town, lat, lon]
+            "chc": HC.get(st, {}),
             "zipcov": {z: v + list(zip_ll.get(z, (None, None))) for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
         }
         json.dump(state_file, open(os.path.join(C.WEB_STATES, f"{st}.json"), "w"))

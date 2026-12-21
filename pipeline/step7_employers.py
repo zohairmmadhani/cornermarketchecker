@@ -173,8 +173,8 @@ def worksite(main_cty: dict) -> dict:
             k = out.setdefault(c, {"ws": 0, "occ": 0, "clin": []})
             k[kind] += 1
             nm = r["dba"] if r["dba"] and r["dba"] != "<UNAVAIL>" else r["name"]
-            # Up to 8 named of each kind, so workplace clinics are never crowded out by occupational sites.
-            if sum(1 for x in k["clin"] if x[3] == kind) < 8:
+            # Up to 40 workplace clinics and 8 occupational sites named, so workplace clinics are never crowded out by occupational sites.
+            if sum(1 for x in k["clin"] if x[3] == kind) < (40 if kind == "ws" else 8):
                 k["clin"].append([nm, (r["city"] or "").title(), r["zip5"], kind])
     for k in out.values():
         k["clin"].sort(key=lambda x: x[3] != "ws")

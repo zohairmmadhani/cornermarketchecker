@@ -220,6 +220,9 @@ the pipeline uses the keyless Summary File and relationship files instead).
   share, uninsured share, shortage-area status and practice authority, plus the national insurer table on star
   ratings. The page shows these at once ("Full brief", "What the data shows") and the chat recalls them instead of
   recomputing. They are associations, not causes.
+  It also writes a brief for every state, each insurer's statewide position on star ratings and thin doctor pools,
+  and how many of ten need measures put a county in the worst quarter of its state. Chat lookups are kept under
+  40,000 characters each: county lists carry the block they are sorted by, and the largest counties shorten long lists.
 - **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
   A county record also lists each measure against its state on one aligned row:
@@ -345,3 +348,5 @@ web/data/     summary.json, us_states.geojson, states/<ST>.json, export CSV
 Texas Medicaid plans named for a service delivery area (for example "Hidalgo SDA") are tied to every county in that area (`TX_SDA` in `step8_medicaid.py`); the rural service areas (MRSA West, Central and Northeast) are the counties outside them, each assigned to a region by its position on the map (an approximation of the state's map). `NP_RULE_NOTES` in `config.py` also records the supervised hours a new NP needs before independent practice in NY, MN, CT, NE, SD, VT, ME, DE and MD, and the physician arrangement Ohio and Texas require.
 
 The chat is handed rankings worked out in code (a county's or ZIP code's rank in its state, and the state's top counties, ZIP codes and employer health plans), so it quotes ranks rather than judging them from a partial list.
+
+**Step 13 (`step13_health_centres.py`)** lists community health centre sites by ZIP code with address and phone (HRSA site list: active, permanent, not school-based, open 20+ hours a week). The county record shows them under "Sites and shortage areas", and the chat names them for a county or ZIP. Step 12 also writes, for each county, who already provides care there, the three ZIP codes with the most residents on Medicaid or uninsured, and the largest employer plans with phone numbers; and for each insurer in a state, the share of its members living in counties below the state's doctor and wellness-visit rates.
