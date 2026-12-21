@@ -236,6 +236,9 @@ def main() -> None:
         if q.get("ma_in") or q.get("ma_out"):
             I.append(("Entering for 2027: " + ", ".join(q["ma_in"]) + ". " if q.get("ma_in") else "")
                      + ("Leaving for 2027: " + ", ".join(q["ma_out"]) + "." if q.get("ma_out") else ""))
+        if q.get("mcdc"):
+            I.append(f"Medicaid plan members living in this county ({q.get('mcdc_asof')}, state enrolment report): "
+                     + "; ".join(f"{p} {fmt(n)}" for p, n in q["mcdc"]) + f". All Medicaid managed care here: {fmt(q.get('mcdc_all') or 0)}.")
         if q.get("dsnp"):
             I.append(f"{fmt(q['dsnp'])} residents are in Medicare-plus-Medicaid special-needs plans.")
 
