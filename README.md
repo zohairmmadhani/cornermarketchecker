@@ -191,6 +191,19 @@ the pipeline uses the keyless Summary File and relationship files instead).
   members where doctors are winding down, D-SNP members). The list, the map
   colours and the legend all follow that choice.
   Clicking a row opens its record beside the list; the list folds to a ribbon.
+- **Growth, closures and next year's plans** (`pipeline/step10_access.py`) — per county:
+  hospitals, community health centre sites and rural health clinics open now and
+  those that left Medicare since 2023 with CMS's reason code (Provider of Services
+  file; "closed or merged" is one code, and the file has no patient counts);
+  federal primary-care shortage areas (HRSA); residents 65+ and their growth
+  2020–2025 (Census estimates); new homes permitted in 2025 (Census Building
+  Permits Survey); the insurers selling Medicare Advantage plans for 2027, who is
+  entering or leaving against 2026, plan star ratings, the "getting appointments
+  quickly" star and plans with an enrolment cap (CMS Landscape files and 2027
+  Star Ratings). Per state: Shared Savings Program doctor groups (ACOs) with the
+  public contact CMS lists. One-bed pandemic-era "hospital" enrolments that ended
+  in May 2023 are left out. Connecticut is not matched for 2027 plans (CMS still
+  lists its old counties).
 - **Record** — headline numbers, numbered fact cards, and an
   "Ask about this …" button that points the chat at that record.
   A county record also lists each measure against its state on one aligned row:

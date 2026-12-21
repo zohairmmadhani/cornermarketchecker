@@ -93,6 +93,21 @@
    "landing": "https://www.census.gov/programs-surveys/acs/data/summary-file.html"
   }
  ],
+ "access": {
+  "pos": "Q3 2026",
+  "since": "2023-01-01",
+  "permits_year": "2025",
+  "age_years": [
+   "2020",
+   "2025"
+  ],
+  "ma_years": [
+   "2026",
+   "2027"
+  ],
+  "stars_year": "2027",
+  "aco_year": "2026"
+ },
  "signal_dates": {
   "old": "3 Dec 2024 and 19 Nov 2025",
   "now": "2026-12-04"
@@ -189,8 +204,18 @@
      "ws": 5,
      "occ": 13,
      "lep": 2.2,
-     "income": 89693
-    }
+     "income": 89693,
+     "p65_share": 15.8,
+     "p65_growth": 21.0,
+     "pop_growth": 0.6,
+     "permits_per1k": 1.2
+    },
+    "shut_n": 2,
+    "shut_hosp": 0,
+    "hpsa_whole": 10,
+    "ma_in_counties": 0,
+    "ma_out_counties": 0,
+    "aco_n": 6
    },
    "shortage_counties": 0
   },
@@ -246,8 +271,18 @@
      "ws": 48,
      "occ": 29,
      "lep": 1.3,
-     "income": 63588
-    }
+     "income": 63588,
+     "p65_share": 19.4,
+     "p65_growth": 13.6,
+     "pop_growth": 3.2,
+     "permits_per1k": 3.7
+    },
+    "shut_n": 12,
+    "shut_hosp": 3,
+    "hpsa_whole": 32,
+    "ma_in_counties": 4,
+    "ma_out_counties": 3,
+    "aco_n": 34
    },
    "shortage_counties": 3
   },
@@ -303,8 +338,18 @@
      "ws": 21,
      "occ": 6,
      "lep": 1.6,
-     "income": 60397
-    }
+     "income": 60397,
+     "p65_share": 19.0,
+     "p65_growth": 11.5,
+     "pop_growth": 3.3,
+     "permits_per1k": 5.0
+    },
+    "shut_n": 29,
+    "shut_hosp": 1,
+    "hpsa_whole": 11,
+    "ma_in_counties": 43,
+    "ma_out_counties": 7,
+    "aco_n": 29
    },
    "shortage_counties": 2
   },
@@ -360,8 +405,18 @@
      "ws": 32,
      "occ": 86,
      "lep": 3.5,
-     "income": 78491
-    }
+     "income": 78491,
+     "p65_share": 20.6,
+     "p65_growth": 16.9,
+     "pop_growth": 6.1,
+     "permits_per1k": 6.8
+    },
+    "shut_n": 25,
+    "shut_hosp": 1,
+    "hpsa_whole": 0,
+    "ma_in_counties": 10,
+    "ma_out_counties": 15,
+    "aco_n": 37
    },
    "shortage_counties": 0
   },
@@ -417,8 +472,18 @@
      "ws": 92,
      "occ": 403,
      "lep": 8.4,
-     "income": 99161
-    }
+     "income": 99161,
+     "p65_share": 17.5,
+     "p65_growth": 14.6,
+     "pop_growth": -0.4,
+     "permits_per1k": 2.6
+    },
+    "shut_n": 76,
+    "shut_hosp": 10,
+    "hpsa_whole": 5,
+    "ma_in_counties": 7,
+    "ma_out_counties": 23,
+    "aco_n": 66
    },
    "shortage_counties": 2
   },
@@ -474,8 +539,18 @@
      "ws": 62,
      "occ": 88,
      "lep": 2.4,
-     "income": 94975
-    }
+     "income": 94975,
+     "p65_share": 17.1,
+     "p65_growth": 17.8,
+     "pop_growth": 3.9,
+     "permits_per1k": 5.6
+    },
+    "shut_n": 11,
+    "shut_hosp": 1,
+    "hpsa_whole": 17,
+    "ma_in_counties": 5,
+    "ma_out_counties": 32,
+    "aco_n": 21
    },
    "shortage_counties": 1
   },
@@ -531,8 +606,18 @@
      "ws": 8,
      "occ": 31,
      "lep": 5.2,
-     "income": 95230
-    }
+     "income": 95230,
+     "p65_share": 20.4,
+     "p65_growth": 16.6,
+     "pop_growth": 3.0,
+     "permits_per1k": 2.0
+    },
+    "shut_n": 15,
+    "shut_hosp": 3,
+    "hpsa_whole": 2,
+    "ma_in_counties": 0,
+    "ma_out_counties": 0,
+    "aco_n": 22
    },
    "shortage_counties": 0
   },
@@ -588,8 +673,18 @@
      "ws": 0,
      "occ": 1,
      "lep": 3.0,
-     "income": 106287
-    }
+     "income": 106287,
+     "p65_share": 13.6,
+     "p65_growth": 10.6,
+     "pop_growth": 3.4,
+     "permits_per1k": 2.3
+    },
+    "shut_n": 7,
+    "shut_hosp": 1,
+    "hpsa_whole": 0,
+    "ma_in_counties": 0,
+    "ma_out_counties": 1,
+    "aco_n": 9
    },
    "shortage_counties": 0
   },
@@ -645,8 +740,18 @@
      "ws": 6,
      "occ": 13,
      "lep": 2.6,
-     "income": 84150
-    }
+     "income": 84150,
+     "p65_share": 22.8,
+     "p65_growth": 23.4,
+     "pop_growth": 6.9,
+     "permits_per1k": 6.1
+    },
+    "shut_n": 2,
+    "shut_hosp": 0,
+    "hpsa_whole": 0,
+    "ma_in_counties": 0,
+    "ma_out_counties": 1,
+    "aco_n": 16
    },
    "shortage_counties": 0
   },
@@ -702,8 +807,18 @@
      "ws": 101,
      "occ": 157,
      "lep": 7.4,
-     "income": 72411
-    }
+     "income": 72411,
+     "p65_share": 22.8,
+     "p65_growth": 16.7,
+     "pop_growth": 8.7,
+     "permits_per1k": 7.6
+    },
+    "shut_n": 85,
+    "shut_hosp": 5,
+    "hpsa_whole": 18,
+    "ma_in_counties": 18,
+    "ma_out_counties": 53,
+    "aco_n": 81
    },
    "shortage_counties": 3
   },
@@ -759,8 +874,18 @@
      "ws": 99,
      "occ": 89,
      "lep": 2.9,
-     "income": 77445
-    }
+     "income": 77445,
+     "p65_share": 16.7,
+     "p65_growth": 18.8,
+     "pop_growth": 5.3,
+     "permits_per1k": 5.4
+    },
+    "shut_n": 34,
+    "shut_hosp": 0,
+    "hpsa_whole": 30,
+    "ma_in_counties": 44,
+    "ma_out_counties": 126,
+    "aco_n": 37
    },
    "shortage_counties": 4
   },
@@ -816,8 +941,18 @@
      "ws": 0,
      "occ": 8,
      "lep": 5.3,
-     "income": 98811
-    }
+     "income": 98811,
+     "p65_share": 22.6,
+     "p65_growth": 14.5,
+     "pop_growth": -1.3,
+     "permits_per1k": 2.6
+    },
+    "shut_n": 6,
+    "shut_hosp": 1,
+    "hpsa_whole": 3,
+    "ma_in_counties": 0,
+    "ma_out_counties": 4,
+    "aco_n": 7
    },
    "shortage_counties": 0
   },
@@ -873,8 +1008,18 @@
      "ws": 9,
      "occ": 15,
      "lep": 2.0,
-     "income": 74329
-    }
+     "income": 74329,
+     "p65_share": 20.1,
+     "p65_growth": 12.5,
+     "pop_growth": 1.5,
+     "permits_per1k": 4.2
+    },
+    "shut_n": 13,
+    "shut_hosp": 2,
+    "hpsa_whole": 25,
+    "ma_in_counties": 67,
+    "ma_out_counties": 98,
+    "aco_n": 29
    },
    "shortage_counties": 0
   },
@@ -930,8 +1075,18 @@
      "ws": 3,
      "occ": 4,
      "lep": 1.8,
-     "income": 75088
-    }
+     "income": 75088,
+     "p65_share": 18.7,
+     "p65_growth": 21.0,
+     "pop_growth": 9.8,
+     "permits_per1k": 8.8
+    },
+    "shut_n": 11,
+    "shut_hosp": 1,
+    "hpsa_whole": 9,
+    "ma_in_counties": 10,
+    "ma_out_counties": 20,
+    "aco_n": 15
    },
    "shortage_counties": 0
   },
@@ -987,8 +1142,18 @@
      "ws": 64,
      "occ": 92,
      "lep": 4.4,
-     "income": 84168
-    }
+     "income": 84168,
+     "p65_share": 18.7,
+     "p65_growth": 13.4,
+     "pop_growth": -0.6,
+     "permits_per1k": 1.5
+    },
+    "shut_n": 49,
+    "shut_hosp": 3,
+    "hpsa_whole": 29,
+    "ma_in_counties": 25,
+    "ma_out_counties": 99,
+    "aco_n": 54
    },
    "shortage_counties": 2
   },
@@ -1044,8 +1209,18 @@
      "ws": 133,
      "occ": 84,
      "lep": 1.9,
-     "income": 71721
-    }
+     "income": 71721,
+     "p65_share": 18.4,
+     "p65_growth": 14.3,
+     "pop_growth": 2.7,
+     "permits_per1k": 4.2
+    },
+    "shut_n": 47,
+    "shut_hosp": 6,
+    "hpsa_whole": 31,
+    "ma_in_counties": 34,
+    "ma_out_counties": 0,
+    "aco_n": 38
    },
    "shortage_counties": 2
   },
@@ -1101,8 +1276,18 @@
      "ws": 17,
      "occ": 21,
      "lep": 2.6,
-     "income": 75234
-    }
+     "income": 75234,
+     "p65_share": 18.9,
+     "p65_growth": 13.8,
+     "pop_growth": 1.3,
+     "permits_per1k": 3.5
+    },
+    "shut_n": 22,
+    "shut_hosp": 2,
+    "hpsa_whole": 11,
+    "ma_in_counties": 38,
+    "ma_out_counties": 49,
+    "aco_n": 26
    },
    "shortage_counties": 0
   },
@@ -1158,8 +1343,18 @@
      "ws": 46,
      "occ": 43,
      "lep": 1.6,
-     "income": 63911
-    }
+     "income": 63911,
+     "p65_share": 18.8,
+     "p65_growth": 12.6,
+     "pop_growth": 2.2,
+     "permits_per1k": 3.2
+    },
+    "shut_n": 37,
+    "shut_hosp": 0,
+    "hpsa_whole": 35,
+    "ma_in_counties": 35,
+    "ma_out_counties": 12,
+    "aco_n": 35
    },
    "shortage_counties": 2
   },
@@ -1215,8 +1410,18 @@
      "ws": 13,
      "occ": 30,
      "lep": 1.9,
-     "income": 61350
-    }
+     "income": 61350,
+     "p65_share": 18.8,
+     "p65_growth": 13.7,
+     "pop_growth": -0.7,
+     "permits_per1k": 3.1
+    },
+    "shut_n": 29,
+    "shut_hosp": 4,
+    "hpsa_whole": 23,
+    "ma_in_counties": 59,
+    "ma_out_counties": 8,
+    "aco_n": 27
    },
    "shortage_counties": 3
   },
@@ -1272,8 +1477,18 @@
      "ws": 12,
      "occ": 19,
      "lep": 6.1,
-     "income": 103718
-    }
+     "income": 103718,
+     "p65_share": 19.9,
+     "p65_growth": 15.6,
+     "pop_growth": 2.4,
+     "permits_per1k": 1.7
+    },
+    "shut_n": 7,
+    "shut_hosp": 4,
+    "hpsa_whole": 2,
+    "ma_in_counties": 0,
+    "ma_out_counties": 1,
+    "aco_n": 38
    },
    "shortage_counties": 0
   },
@@ -1329,8 +1544,18 @@
      "ws": 26,
      "occ": 45,
      "lep": 3.6,
-     "income": 105199
-    }
+     "income": 105199,
+     "p65_share": 18.4,
+     "p65_growth": 16.3,
+     "pop_growth": 1.4,
+     "permits_per1k": 2.1
+    },
+    "shut_n": 7,
+    "shut_hosp": 2,
+    "hpsa_whole": 1,
+    "ma_in_counties": 6,
+    "ma_out_counties": 20,
+    "aco_n": 27
    },
    "shortage_counties": 0
   },
@@ -1386,8 +1611,18 @@
      "ws": 5,
      "occ": 23,
      "lep": 0.9,
-     "income": 73601
-    }
+     "income": 73601,
+     "p65_share": 24.6,
+     "p65_growth": 16.3,
+     "pop_growth": 3.7,
+     "permits_per1k": 4.9
+    },
+    "shut_n": 12,
+    "shut_hosp": 2,
+    "hpsa_whole": 0,
+    "ma_in_counties": 0,
+    "ma_out_counties": 1,
+    "aco_n": 6
    },
    "shortage_counties": 0
   },
@@ -1443,8 +1678,18 @@
      "ws": 36,
      "occ": 71,
      "lep": 1.8,
-     "income": 72466
-    }
+     "income": 72466,
+     "p65_share": 20.5,
+     "p65_growth": 14.6,
+     "pop_growth": 0.6,
+     "permits_per1k": 2.3
+    },
+    "shut_n": 38,
+    "shut_hosp": 3,
+    "hpsa_whole": 4,
+    "ma_in_counties": 32,
+    "ma_out_counties": 19,
+    "aco_n": 39
    },
    "shortage_counties": 1
   },
@@ -1500,8 +1745,18 @@
      "ws": 15,
      "occ": 21,
      "lep": 2.2,
-     "income": 90011
-    }
+     "income": 90011,
+     "p65_share": 19.1,
+     "p65_growth": 16.7,
+     "pop_growth": 2.1,
+     "permits_per1k": 3.6
+    },
+    "shut_n": 5,
+    "shut_hosp": 1,
+    "hpsa_whole": 35,
+    "ma_in_counties": 0,
+    "ma_out_counties": 60,
+    "aco_n": 17
    },
    "shortage_counties": 0
   },
@@ -1557,8 +1812,18 @@
      "ws": 41,
      "occ": 67,
      "lep": 1.1,
-     "income": 70745
-    }
+     "income": 70745,
+     "p65_share": 19.6,
+     "p65_growth": 13.7,
+     "pop_growth": 1.9,
+     "permits_per1k": 2.8
+    },
+    "shut_n": 33,
+    "shut_hosp": 3,
+    "hpsa_whole": 21,
+    "ma_in_counties": 37,
+    "ma_out_counties": 22,
+    "aco_n": 33
    },
    "shortage_counties": 0
   },
@@ -1614,8 +1879,18 @@
      "ws": 17,
      "occ": 1,
      "lep": 0.8,
-     "income": 56335
-    }
+     "income": 56335,
+     "p65_share": 19.3,
+     "p65_growth": 12.0,
+     "pop_growth": -0.1,
+     "permits_per1k": 2.8
+    },
+    "shut_n": 33,
+    "shut_hosp": 3,
+    "hpsa_whole": 24,
+    "ma_in_counties": 24,
+    "ma_out_counties": 36,
+    "aco_n": 24
    },
    "shortage_counties": 2
   },
@@ -1671,8 +1946,18 @@
      "ws": 6,
      "occ": 3,
      "lep": 0.4,
-     "income": 69878
-    }
+     "income": 69878,
+     "p65_share": 22.2,
+     "p65_growth": 16.8,
+     "pop_growth": 5.3,
+     "permits_per1k": 4.6
+    },
+    "shut_n": 7,
+    "shut_hosp": 2,
+    "hpsa_whole": 22,
+    "ma_in_counties": 9,
+    "ma_out_counties": 40,
+    "aco_n": 19
    },
    "shortage_counties": 0
   },
@@ -1728,8 +2013,18 @@
      "ws": 128,
      "occ": 48,
      "lep": 2.3,
-     "income": 72485
-    }
+     "income": 72485,
+     "p65_share": 18.9,
+     "p65_growth": 17.8,
+     "pop_growth": 7.2,
+     "permits_per1k": 7.7
+    },
+    "shut_n": 91,
+    "shut_hosp": 3,
+    "hpsa_whole": 7,
+    "ma_in_counties": 17,
+    "ma_out_counties": 14,
+    "aco_n": 40
    },
    "shortage_counties": 5
   },
@@ -1785,8 +2080,18 @@
      "ws": 0,
      "occ": 1,
      "lep": 1.5,
-     "income": 76327
-    }
+     "income": 76327,
+     "p65_share": 17.9,
+     "p65_growth": 15.2,
+     "pop_growth": 2.5,
+     "permits_per1k": 3.1
+    },
+    "shut_n": 8,
+    "shut_hosp": 0,
+    "hpsa_whole": 23,
+    "ma_in_counties": 3,
+    "ma_out_counties": 53,
+    "aco_n": 9
    },
    "shortage_counties": 0
   },
@@ -1842,8 +2147,18 @@
      "ws": 7,
      "occ": 7,
      "lep": 2.6,
-     "income": 76378
-    }
+     "income": 76378,
+     "p65_share": 18.3,
+     "p65_growth": 14.0,
+     "pop_growth": 2.8,
+     "permits_per1k": 5.3
+    },
+    "shut_n": 13,
+    "shut_hosp": 0,
+    "hpsa_whole": 27,
+    "ma_in_counties": 39,
+    "ma_out_counties": 43,
+    "aco_n": 16
    },
    "shortage_counties": 0
   },
@@ -1899,8 +2214,18 @@
      "ws": 8,
      "occ": 12,
      "lep": 1.2,
-     "income": 96666
-    }
+     "income": 96666,
+     "p65_share": 23.0,
+     "p65_growth": 21.5,
+     "pop_growth": 2.7,
+     "permits_per1k": 3.6
+    },
+    "shut_n": 11,
+    "shut_hosp": 0,
+    "hpsa_whole": 0,
+    "ma_in_counties": 5,
+    "ma_out_counties": 10,
+    "aco_n": 21
    },
    "shortage_counties": 0
   },
@@ -1956,8 +2281,18 @@
      "ws": 53,
      "occ": 69,
      "lep": 7.2,
-     "income": 102130
-    }
+     "income": 102130,
+     "p65_share": 18.5,
+     "p65_growth": 15.8,
+     "pop_growth": 3.0,
+     "permits_per1k": 2.9
+    },
+    "shut_n": 9,
+    "shut_hosp": 1,
+    "hpsa_whole": 1,
+    "ma_in_counties": 14,
+    "ma_out_counties": 17,
+    "aco_n": 49
    },
    "shortage_counties": 0
   },
@@ -2013,8 +2348,18 @@
      "ws": 3,
      "occ": 18,
      "lep": 5.5,
-     "income": 63009
-    }
+     "income": 63009,
+     "p65_share": 21.1,
+     "p65_growth": 14.0,
+     "pop_growth": 0.3,
+     "permits_per1k": 3.6
+    },
+    "shut_n": 11,
+    "shut_hosp": 1,
+    "hpsa_whole": 18,
+    "ma_in_counties": 2,
+    "ma_out_counties": 9,
+    "aco_n": 20
    },
    "shortage_counties": 1
   },
@@ -2070,8 +2415,18 @@
      "ws": 50,
      "occ": 29,
      "lep": 5.3,
-     "income": 75760
-    }
+     "income": 75760,
+     "p65_share": 18.3,
+     "p65_growth": 17.1,
+     "pop_growth": 5.3,
+     "permits_per1k": 5.6
+    },
+    "shut_n": 2,
+    "shut_hosp": 2,
+    "hpsa_whole": 11,
+    "ma_in_counties": 4,
+    "ma_out_counties": 7,
+    "aco_n": 12
    },
    "shortage_counties": 1
   },
@@ -2127,8 +2482,18 @@
      "ws": 48,
      "occ": 19,
      "lep": 7.9,
-     "income": 89699
-    }
+     "income": 89699,
+     "p65_share": 19.3,
+     "p65_growth": 14.1,
+     "pop_growth": -0.6,
+     "permits_per1k": 1.9
+    },
+    "shut_n": 16,
+    "shut_hosp": 2,
+    "hpsa_whole": 1,
+    "ma_in_counties": 17,
+    "ma_out_counties": 37,
+    "aco_n": 69
    },
    "shortage_counties": 0
   },
@@ -2184,8 +2549,18 @@
      "ws": 95,
      "occ": 65,
      "lep": 1.5,
-     "income": 71235
-    }
+     "income": 71235,
+     "p65_share": 20.2,
+     "p65_growth": 12.7,
+     "pop_growth": 0.9,
+     "permits_per1k": 2.8
+    },
+    "shut_n": 48,
+    "shut_hosp": 4,
+    "hpsa_whole": 16,
+    "ma_in_counties": 17,
+    "ma_out_counties": 18,
+    "aco_n": 42
    },
    "shortage_counties": 3
   },
@@ -2241,8 +2616,18 @@
      "ws": 44,
      "occ": 28,
      "lep": 2.1,
-     "income": 64578
-    }
+     "income": 64578,
+     "p65_share": 18.0,
+     "p65_growth": 13.1,
+     "pop_growth": 4.0,
+     "permits_per1k": 3.8
+    },
+    "shut_n": 10,
+    "shut_hosp": 3,
+    "hpsa_whole": 9,
+    "ma_in_counties": 25,
+    "ma_out_counties": 62,
+    "aco_n": 25
    },
    "shortage_counties": 3
   },
@@ -2298,8 +2683,18 @@
      "ws": 17,
      "occ": 15,
      "lep": 2.4,
-     "income": 82647
-    }
+     "income": 82647,
+     "p65_share": 21.0,
+     "p65_growth": 12.4,
+     "pop_growth": 0.7,
+     "permits_per1k": 3.5
+    },
+    "shut_n": 40,
+    "shut_hosp": 1,
+    "hpsa_whole": 8,
+    "ma_in_counties": 9,
+    "ma_out_counties": 13,
+    "aco_n": 18
    },
    "shortage_counties": 0
   },
@@ -2355,8 +2750,18 @@
      "ws": 32,
      "occ": 80,
      "lep": 2.7,
-     "income": 78794
-    }
+     "income": 78794,
+     "p65_share": 21.4,
+     "p65_growth": 12.5,
+     "pop_growth": 0.5,
+     "permits_per1k": 2.0
+    },
+    "shut_n": 34,
+    "shut_hosp": 5,
+    "hpsa_whole": 0,
+    "ma_in_counties": 36,
+    "ma_out_counties": 3,
+    "aco_n": 55
    },
    "shortage_counties": 1
   },
@@ -2412,8 +2817,18 @@
      "ws": 0,
      "occ": 5,
      "lep": 67.5,
-     "income": 25916
-    }
+     "income": 25916,
+     "p65_share": null,
+     "p65_growth": null,
+     "pop_growth": null,
+     "permits_per1k": null
+    },
+    "shut_n": 6,
+    "shut_hosp": 6,
+    "hpsa_whole": 0,
+    "ma_in_counties": 0,
+    "ma_out_counties": 0,
+    "aco_n": 0
    },
    "shortage_counties": 2
   },
@@ -2469,8 +2884,18 @@
      "ws": 2,
      "occ": 17,
      "lep": 5.3,
-     "income": 86004
-    }
+     "income": 86004,
+     "p65_share": 20.9,
+     "p65_growth": 16.1,
+     "pop_growth": 1.6,
+     "permits_per1k": 1.6
+    },
+    "shut_n": 4,
+    "shut_hosp": 0,
+    "hpsa_whole": 0,
+    "ma_in_counties": 0,
+    "ma_out_counties": 0,
+    "aco_n": 12
    },
    "shortage_counties": 0
   },
@@ -2526,8 +2951,18 @@
      "ws": 70,
      "occ": 24,
      "lep": 1.5,
-     "income": 67679
-    }
+     "income": 67679,
+     "p65_share": 21.1,
+     "p65_growth": 20.0,
+     "pop_growth": 8.5,
+     "permits_per1k": 8.2
+    },
+    "shut_n": 13,
+    "shut_hosp": 4,
+    "hpsa_whole": 20,
+    "ma_in_counties": 8,
+    "ma_out_counties": 5,
+    "aco_n": 35
    },
    "shortage_counties": 2
   },
@@ -2583,8 +3018,18 @@
      "ws": 1,
      "occ": 1,
      "lep": 1.3,
-     "income": 72001
-    }
+     "income": 72001,
+     "p65_share": 19.4,
+     "p65_growth": 15.0,
+     "pop_growth": 5.3,
+     "permits_per1k": 5.7
+    },
+    "shut_n": 4,
+    "shut_hosp": 0,
+    "hpsa_whole": 30,
+    "ma_in_counties": 0,
+    "ma_out_counties": 49,
+    "aco_n": 10
    },
    "shortage_counties": 0
   },
@@ -2640,8 +3085,18 @@
      "ws": 66,
      "occ": 62,
      "lep": 1.8,
-     "income": 69403
-    }
+     "income": 69403,
+     "p65_share": 18.6,
+     "p65_growth": 14.7,
+     "pop_growth": 5.6,
+     "permits_per1k": 5.9
+    },
+    "shut_n": 24,
+    "shut_hosp": 2,
+    "hpsa_whole": 14,
+    "ma_in_counties": 41,
+    "ma_out_counties": 95,
+    "aco_n": 50
    },
    "shortage_counties": 7
   },
@@ -2697,8 +3152,18 @@
      "ws": 125,
      "occ": 345,
      "lep": 7.0,
-     "income": 78357
-    }
+     "income": 78357,
+     "p65_share": 14.9,
+     "p65_growth": 19.6,
+     "pop_growth": 8.5,
+     "permits_per1k": 6.6
+    },
+    "shut_n": 84,
+    "shut_hosp": 18,
+    "hpsa_whole": 113,
+    "ma_in_counties": 106,
+    "ma_out_counties": 217,
+    "aco_n": 76
    },
    "shortage_counties": 7
   },
@@ -2754,8 +3219,18 @@
      "ws": 30,
      "occ": 12,
      "lep": 2.0,
-     "income": 93090
-    }
+     "income": 93090,
+     "p65_share": 13.0,
+     "p65_growth": 19.5,
+     "pop_growth": 7.8,
+     "permits_per1k": 7.6
+    },
+    "shut_n": 11,
+    "shut_hosp": 1,
+    "hpsa_whole": 8,
+    "ma_in_counties": 5,
+    "ma_out_counties": 20,
+    "aco_n": 11
    },
    "shortage_counties": 0
   },
@@ -2811,8 +3286,18 @@
      "ws": 43,
      "occ": 27,
      "lep": 2.9,
-     "income": 101033
-    }
+     "income": 101033,
+     "p65_share": 18.4,
+     "p65_growth": 16.6,
+     "pop_growth": 2.8,
+     "permits_per1k": 3.7
+    },
+    "shut_n": 10,
+    "shut_hosp": 0,
+    "hpsa_whole": 53,
+    "ma_in_counties": 20,
+    "ma_out_counties": 0,
+    "aco_n": 39
    },
    "shortage_counties": 2
   },
@@ -2868,8 +3353,18 @@
      "ws": 4,
      "occ": 6,
      "lep": 0.6,
-     "income": 79501
-    }
+     "income": 79501,
+     "p65_share": 24.1,
+     "p65_growth": 16.5,
+     "pop_growth": 0.3,
+     "permits_per1k": 3.6
+    },
+    "shut_n": 1,
+    "shut_hosp": 0,
+    "hpsa_whole": 3,
+    "ma_in_counties": 0,
+    "ma_out_counties": 0,
+    "aco_n": 13
    },
    "shortage_counties": 0
   },
@@ -2925,8 +3420,18 @@
      "ws": 28,
      "occ": 68,
      "lep": 3.9,
-     "income": 98325
-    }
+     "income": 98325,
+     "p65_share": 18.3,
+     "p65_growth": 15.9,
+     "pop_growth": 3.5,
+     "permits_per1k": 4.4
+    },
+    "shut_n": 19,
+    "shut_hosp": 3,
+    "hpsa_whole": 21,
+    "ma_in_counties": 10,
+    "ma_out_counties": 29,
+    "aco_n": 35
    },
    "shortage_counties": 1
   },
@@ -2982,8 +3487,18 @@
      "ws": 37,
      "occ": 43,
      "lep": 1.5,
-     "income": 76673
-    }
+     "income": 76673,
+     "p65_share": 20.8,
+     "p65_growth": 16.3,
+     "pop_growth": 1.3,
+     "permits_per1k": 4.3
+    },
+    "shut_n": 14,
+    "shut_hosp": 3,
+    "hpsa_whole": 11,
+    "ma_in_counties": 1,
+    "ma_out_counties": 45,
+    "aco_n": 22
    },
    "shortage_counties": 0
   },
@@ -3039,8 +3554,18 @@
      "ws": 10,
      "occ": 6,
      "lep": 0.3,
-     "income": 59092
-    }
+     "income": 59092,
+     "p65_share": 22.5,
+     "p65_growth": 8.2,
+     "pop_growth": -1.4,
+     "permits_per1k": 2.2
+    },
+    "shut_n": 27,
+    "shut_hosp": 1,
+    "hpsa_whole": 7,
+    "ma_in_counties": 5,
+    "ma_out_counties": 0,
+    "aco_n": 16
    },
    "shortage_counties": 1
   },
@@ -3096,8 +3621,18 @@
      "ws": 2,
      "occ": 0,
      "lep": 0.9,
-     "income": 75929
-    }
+     "income": 75929,
+     "p65_share": 20.7,
+     "p65_growth": 18.3,
+     "pop_growth": 1.9,
+     "permits_per1k": 3.8
+    },
+    "shut_n": 4,
+    "shut_hosp": 0,
+    "hpsa_whole": 10,
+    "ma_in_counties": 1,
+    "ma_out_counties": 3,
+    "aco_n": 7
    },
    "shortage_counties": 0
   }
