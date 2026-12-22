@@ -155,6 +155,7 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
 .chip.ok{background:var(--accent-wash);color:var(--accent-ink)}
 .row .big{text-align:right;align-self:center;max-width:132px}
 .row .big b{display:block;font-size:17px;line-height:1.1}
+.row .big .sig{display:block;font-style:normal;font-size:11px;line-height:1.25;margin-top:2px;color:var(--faint)}.row .big .sig.bad{color:var(--crit)}.row .big .sig.good{color:var(--ok)}
 .row .big span{display:block;font-size:11px;color:var(--faint);line-height:1.25;margin-top:2px}
 .empty{padding:18px 10px;font-size:13px;color:var(--muted)}
 .more{display:block;width:calc(100% - 16px);margin:6px 8px 0;padding:8px;border:1px solid var(--line);border-radius:9px;background:none;
@@ -513,6 +514,14 @@ let SHADE=null, SHOWDOTS=true;
 const isWd=p=>!!p.is_winddown;
 /* Every view is one fact pattern: what the list ranks, what the county shade means and
    what the dots mean. The legend is written from the same definition. */
+const stRate=(c,k)=>(((SUMMARY.states[c._st]||{}).signals||{}).rates||{})[k];
+// A red or green marker: how far a county's number sits from its state's, and which way is worse.
+function vsSt(v,s,lowBad){
+  if(v==null||s==null||!s) return '';
+  const d=Math.round(100*(v-s)/s); if(!d) return `<i class="sig">same as the state (${fmt(s)})</i>`;
+  return `<i class="sig ${(lowBad?d<0:d>0)?'bad':'good'}">${d>0?'&#9650;':'&#9660;'} ${Math.abs(d)}% vs state ${fmt(s)}</i>`;
+}
+const rdy=c=>nz(sg(c,'p65_added'))/Math.max(1,nz(c.active_pcps));
 const VIEWS={
   // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
   // and each row shows the doctor count beside it.
@@ -520,27 +529,27 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down||b.at_risk-a.at_risk,
     big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'solo doctor')} winding down (of ${fmt(c.at_risk)} age 66+)</span>`,
     shade:{val:c=>c.patients,zero:true,what:'Medicare patients with solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
+  c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors, against the state rate',title:'Primary-care doctors per 10k residents, against the state rate',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
-    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
+    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}${calcOf(c).short>0?`<span>${fmt(calcOf(c).short)} more doctors to match the state</span>`:''}`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
   c_np:{kind:'counties',group:'Doctor supply',label:'Primary-care visits by nurse practitioners',title:'Share of Medicare primary-care office visits billed by nurse practitioners, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'np24')!=null), sort:(a,b)=>nz(sg(b,'np24'))-nz(sg(a,'np24')),
     big:c=>`<b>${sg(c,'np24')}%</b><span>of visits by NPs${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')} in primary care</span>`,
     shade:{val:c=>sg(c,'np24'),what:'Primary-care visits billed by nurse practitioners',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  c_abs:{kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
+  c_abs:{off:true,kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
     rows:D=>D.counties.filter(c=>sg(c,'absorbed')>0), sort:(a,b)=>nz(sg(b,'absorbed'))-nz(sg(a,'absorbed'))||nz(sg(b,'absorbed_clin'))-nz(sg(a,'absorbed_clin')),
     big:c=>`<b>${fmt(sg(c,'absorbed'))}</b><span>${sg(c,'absorbed')===1?'practice':'practices'}, ${fmt(sg(c,'absorbed_clin'))} clinicians now under another organisation</span>`,
     shade:{val:c=>sg(c,'absorbed'),zero:true,what:'Practices absorbed by a larger group',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_grp:{kind:'counties',group:'Practice changes',label:'Solo doctors who joined a large group',title:'Primary-care doctors who moved from a solo practice to a group of 25+',
+  c_grp:{off:true,kind:'counties',group:'Practice changes',label:'Solo doctors who joined a large group',title:'Primary-care doctors who moved from a solo practice to a group of 25+',
     rows:D=>D.counties.filter(c=>sg(c,'to_group')>0), sort:(a,b)=>nz(sg(b,'to_group'))-nz(sg(a,'to_group')),
     big:c=>`<b>${fmt(sg(c,'to_group'))}</b><span>${sg(c,'to_group')===1?'doctor':'doctors'} from a 1&ndash;2 clinician practice now in a group of 25+</span>`,
     shade:{val:c=>sg(c,'to_group'),zero:true,what:'Solo doctors who joined a large group',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_closed:{kind:'counties',group:'Practice changes',label:'Primary-care sites no longer listed',title:'Primary-care sites no longer listed',
+  c_closed:{off:true,kind:'counties',group:'Practice changes',label:'Primary-care sites no longer listed',title:'Primary-care sites no longer listed',
     rows:D=>D.counties.filter(c=>sg(c,'closed')>0), sort:(a,b)=>nz(sg(b,'closed_pat'))-nz(sg(a,'closed_pat'))||nz(sg(b,'closed'))-nz(sg(a,'closed')),
     big:c=>`<b>${fmt(sg(c,'closed'))}</b><span>${sg(c,'closed')===1?'site':'sites'}; their clinicians saw ${fmt(sg(c,'closed_pat'))} Medicare patients</span>`,
     shade:{val:c=>sg(c,'closed_pat'),zero:true,what:'Medicare patients of primary-care sites no longer listed',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_fac:{kind:'counties',group:'Practice changes',label:'Primary-care visits billed at facility rates',title:'Primary-care office visits billed in a facility setting, 2024',
+  c_fac:{kind:'counties',group:'Patients and plans',label:'Primary-care visits billed at facility rates',title:'Primary-care office visits billed in a facility setting, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'fac24')!=null), sort:(a,b)=>nz(sg(b,'fac24'))-nz(sg(a,'fac24')),
     big:c=>`<b>${sg(c,'fac24')}%</b><span>of primary-care office visits${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>`,
     shade:{val:c=>sg(c,'fac24'),what:'Primary-care visits billed in a facility setting',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
@@ -548,15 +557,15 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'dsnp')>0), sort:(a,b)=>nz(sg(b,'dsnp'))-nz(sg(a,'dsnp')),
     big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>members on Medicare and Medicaid plans</span>`,
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits per 100 Medicare patients',title:'Annual wellness visits per 100 traditional-Medicare patients, 2024 (fewest first)',
+  c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits, against the state rate',title:'Annual wellness visits per 100 traditional-Medicare patients, 2024 (fewest first)',
     rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
-    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>`,
+    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} visits a year fewer than at the state rate</span>`:''}`,
     shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
-  c_er:{kind:'counties',group:'Patients and plans',label:'ER visits per 1,000 Medicare patients',title:'Emergency visits per 1,000 traditional-Medicare patients, 2024',
+  c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'Emergency visits per 1,000 traditional-Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
-    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>ER visits per 1,000 patients</span>`,
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>ER visits per 1,000 patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} visits a year more than at the state rate</span>`:''}`,
     shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_uc:{kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
+  c_uc:{off:true,kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
     big:c=>`<b>${sg(c,'uc_per100k')??'—'}</b><span>per 100k residents (${plu(sg(c,'uc'),'centre')})</span>`,
     shade:{val:c=>sg(c,'uc_per100k'),zero:true,what:'Urgent-care centres per 100k residents',lo:'fewer',hi:'more'}, dots:{show:isWd}},
@@ -564,7 +573,7 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'cov_mcd')!=null), sort:(a,b)=>nz(sg(b,'cov_mcd'))-nz(sg(a,'cov_mcd')),
     big:c=>`<b>${sg(c,'cov_mcd')}%</b><span>of under-65s on Medicaid (${fmt(nz(sg(c,'mcd_n')))} people); ${plu((sg(c,'mcd_plans')||[]).length,'Medicaid plan')} serve the county</span>`,
     shade:{val:c=>sg(c,'cov_mcd'),what:'Under-65s on Medicaid',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  g_p65:{kind:'counties',group:'Growth and closures',label:'Growth in residents aged 65+',title:'Growth in residents aged 65 and over, 2020 to 2025',
+  g_p65:{off:true,kind:'counties',group:'Growth and closures',label:'Growth in residents aged 65+',title:'Growth in residents aged 65 and over, 2020 to 2025',
     rows:D=>D.counties.filter(c=>sg(c,'p65_growth')!=null), sort:(a,b)=>nz(sg(b,'p65_growth'))-nz(sg(a,'p65_growth')),
     big:c=>`<b>${sg(c,'p65_growth')>0?'+':''}${sg(c,'p65_growth')}%</b><span>${fmt(nz(sg(c,'p65_added')))} more residents 65+; now ${sg(c,'p65_share')}% of the county</span>`,
     shade:{val:c=>sg(c,'p65_growth'),what:'Growth in residents aged 65+, 2020 to 2025',lo:'slower',hi:'faster'}, dots:{show:isWd}},
@@ -572,7 +581,11 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'p65_added')!=null), sort:(a,b)=>nz(sg(b,'p65_added'))-nz(sg(a,'p65_added')),
     big:c=>`<b>${fmt(sg(c,'p65_added'))}</b><span>more residents 65+ than in 2020 (${sg(c,'p65_growth')>0?'+':''}${sg(c,'p65_growth')}%)</span>`,
     shade:{val:c=>sg(c,'p65_added'),zero:true,what:'Added residents aged 65+, 2020 to 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  g_permits:{kind:'counties',group:'Growth and closures',label:'New homes permitted per 1,000 residents',title:'New housing units permitted per 1,000 residents, 2025',
+  g_ready:{kind:'counties',group:'Growth and closures',label:'Added residents 65+ per primary-care doctor',title:'Residents aged 65+ added since 2020 for each primary-care doctor now in the county',
+    rows:D=>D.counties.filter(c=>sg(c,'p65_added')>0), sort:(a,b)=>rdy(b)-rdy(a),
+    big:c=>`<b>${fmt(Math.round(rdy(c)))}</b><span>more residents 65+ per doctor: +${fmt(sg(c,'p65_added'))} residents 65+, ${c.active_pcps?plu(c.active_pcps,'doctor'):'no primary-care doctor'}</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}`,
+    shade:{val:c=>sg(c,'p65_added')>0?rdy(c):null,zero:true,what:'Residents 65+ added since 2020 per primary-care doctor',lo:'fewer per doctor',hi:'more per doctor'}, dots:{show:isWd}},
+  g_permits:{off:true,kind:'counties',group:'Growth and closures',label:'New homes permitted per 1,000 residents',title:'New housing units permitted per 1,000 residents, 2025',
     rows:D=>D.counties.filter(c=>sg(c,'permits_per1k')!=null), sort:(a,b)=>nz(sg(b,'permits_per1k'))-nz(sg(a,'permits_per1k')),
     big:c=>`<b>${sg(c,'permits_per1k')}</b><span>per 1,000 residents (${fmt(nz(sg(c,'permits')))} homes)</span>`,
     shade:{val:c=>sg(c,'permits_per1k'),zero:true,what:'New homes permitted per 1,000 residents, 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
@@ -580,31 +593,31 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'shut_n')>0), sort:(a,b)=>nz(sg(b,'shut_hosp'))-nz(sg(a,'shut_hosp'))||nz(sg(b,'shut_n'))-nz(sg(a,'shut_n')),
     big:c=>`<b>${fmt(sg(c,'shut_n'))}</b><span>${sg(c,'shut_n')===1?'site':'sites'} since 2023${sg(c,'shut_hosp')?`, ${plu(sg(c,'shut_hosp'),'hospital')} among them`:''}</span>`,
     shade:{val:c=>sg(c,'shut_n'),zero:true,what:'Hospitals and clinics that left Medicare since 2023',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  g_main:{kind:'counties',group:'Growth and closures',label:'Insurers entering or leaving for 2027',title:'Medicare Advantage insurers entering or leaving the county for 2027',
+  g_main:{kind:'counties',group:'Insurer incentives',label:'Insurers entering or leaving for 2027',title:'Medicare Advantage insurers entering or leaving the county for 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length>0), sort:(a,b)=>((sg(b,'ma_in')||[]).length+(sg(b,'ma_out')||[]).length)-((sg(a,'ma_in')||[]).length+(sg(a,'ma_out')||[]).length),
     big:c=>`<b>${(sg(c,'ma_in')||[]).length} in, ${(sg(c,'ma_out')||[]).length} out</b><span>${[(sg(c,'ma_in')||[]).length?'entering: '+(sg(c,'ma_in')).slice(0,2).map(esc).join(', '):'',(sg(c,'ma_out')||[]).length?'leaving: '+(sg(c,'ma_out')).slice(0,2).map(esc).join(', '):''].filter(Boolean).join('; ')}</span>`,
     shade:{val:c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length,zero:true,what:'Insurers entering or leaving for 2027',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_lists:{kind:'counties',group:'Gaps against the state rate',label:'On the most need lists at once',title:'Need measures (of 10) on which the county is in the worst quarter of its state (counties of 10,000+ residents)',
+  x_lists:{kind:'counties',group:'Need',label:'On the most need lists at once',title:'Need measures (of 10) on which the county is in the worst quarter of its state (counties of 10,000+ residents)',
     rows:D=>D.counties.filter(c=>(calcOf(c).lists||[]).length>0&&c.residents>=10000), sort:(a,b)=>(calcOf(b).lists||[]).length-(calcOf(a).lists||[]).length||nz(b.residents)-nz(a.residents),
     big:c=>`<b>${calcOf(c).lists.length} of 10</b><span>${needLists(c).slice(0,3).map(esc).join('; ')}${calcOf(c).lists.length>3?' and more':''}</span>`,
     shade:{val:c=>(calcOf(c).lists||[]).length,zero:true,what:'Need measures in the worst quarter of the state',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_short:{kind:'counties',group:'Gaps against the state rate',label:'Doctors short of the state rate',title:'Primary-care doctors needed to reach the state rate per resident',
+  x_short:{off:true,kind:'counties',group:'Need',label:'Doctors short of the state rate',title:'Primary-care doctors needed to reach the state rate per resident',
     rows:D=>D.counties.filter(c=>calcOf(c).short>0), sort:(a,b)=>nz(calcOf(b).short)-nz(calcOf(a).short),
     big:c=>`<b>${fmt(calcOf(c).short)}</b><span>more to reach the state rate; ${fmt(calcOf(c).rpd)} residents per doctor now</span>`,
     shade:{val:c=>calcOf(c).short,zero:true,what:'Doctors short of the state rate',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_awv:{kind:'counties',group:'Gaps against the state rate',label:'Wellness visits below the state rate',title:'Annual wellness visits a year below the state rate (traditional Medicare)',
+  x_awv:{off:true,kind:'counties',group:'Need',label:'Wellness visits below the state rate',title:'Annual wellness visits a year below the state rate (traditional Medicare)',
     rows:D=>D.counties.filter(c=>calcOf(c).awv_gap>0), sort:(a,b)=>nz(calcOf(b).awv_gap)-nz(calcOf(a).awv_gap),
     big:c=>`<b>${fmt(calcOf(c).awv_gap)}</b><span>visits a year; ${sg(c,'awv24')} per 100 patients here</span>`,
     shade:{val:c=>calcOf(c).awv_gap,zero:true,what:'Wellness visits a year below the state rate',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_er:{kind:'counties',group:'Gaps against the state rate',label:'Emergency visits above the state rate',title:'Emergency visits a year above the state rate (traditional Medicare)',
+  x_er:{off:true,kind:'counties',group:'Need',label:'Emergency visits above the state rate',title:'Emergency visits a year above the state rate (traditional Medicare)',
     rows:D=>D.counties.filter(c=>calcOf(c).er_x>0), sort:(a,b)=>nz(calcOf(b).er_x)-nz(calcOf(a).er_x),
     big:c=>`<b>${fmt(calcOf(c).er_x)}</b><span>visits a year; ${fmt(sg(c,'er'))} per 1,000 patients here</span>`,
     shade:{val:c=>calcOf(c).er_x,zero:true,what:'Emergency visits a year above the state rate',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_unins:{kind:'counties',group:'Gaps against the state rate',label:'Uninsured residents under 65',title:'Residents under 65 without health cover',
+  x_unins:{kind:'counties',group:'Need',label:'Uninsured residents under 65',title:'Residents under 65 without health cover',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[2]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[2])-nz((calcOf(a).mix||[])[2]),
     big:c=>`<b>${fmt(calcOf(c).mix[2])}</b><span>uninsured (${sg(c,'cov_none')}%); ${fmt(calcOf(c).mix[1])} on Medicaid</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[2],zero:true,what:'Uninsured residents under 65',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_mcd:{kind:'counties',group:'Gaps against the state rate',label:'Residents on Medicaid',title:'Residents under 65 on Medicaid',
+  x_mcd:{kind:'counties',group:'Need',label:'Residents on Medicaid',title:'Residents under 65 on Medicaid',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[1]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[1])-nz((calcOf(a).mix||[])[1]),
     big:c=>`<b>${fmt(calcOf(c).mix[1])}</b><span>on Medicaid (${sg(c,'cov_mcd')}%)</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[1],zero:true,what:'Residents under 65 on Medicaid',lo:'fewer',hi:'more'}, dots:{show:isWd}},
@@ -620,46 +633,46 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'net_min')>0), sort:(a,b)=>(a.active_pcps/sg(a,'net_min'))-(b.active_pcps/sg(b,'net_min'))||nz(b.residents)-nz(a.residents),
     big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>${fmt(c.active_pcps)} doctors for a minimum of ${sg(c,'net_min')}; within ${sg(c,'net_time')} min or ${sg(c,'net_dist')} miles${sg(c,'net_custom')?'; limit lengthened by Medicare':''}</span>`,
     shade:{val:c=>c.active_pcps/sg(c,'net_min'),low:true,what:'Primary-care doctors per required network minimum',lo:'more',hi:'fewer'}, dots:{show:isWd}},
-  i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers that sell next door, not here',title:'Large insurers selling Medicare Advantage in most neighbouring counties but not here, 2027',
+  i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers selling next door but not here',title:'Large insurers selling Medicare Advantage in most neighbouring counties but not here, 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'gap')||[]).length), sort:(a,b)=>nz((sg(b,'gap')[0]||[])[4])-nz((sg(a,'gap')[0]||[])[4]),
-    big:c=>`<b>${esc(sg(c,'gap')[0][0])}</b><span>in ${sg(c,'gap')[0][1]} of ${sg(c,'gap')[0][2]} neighbours; about ${fmt(sg(c,'gap')[0][4])} members at its share there${sg(c,'gap').length>1?`; +${sg(c,'gap').length-1} more`:''}</span>`,
+    big:c=>`<b>${esc(sg(c,'gap')[0][0])}</b><span>in ${sg(c,'gap')[0][1]} of ${sg(c,'gap')[0][2]} neighbours; about ${fmt(sg(c,'gap')[0][4])} members and $${short(nz(sg(c,'gap')[0][5]))} a year in Medicare payments at its share there (rough size)${sg(c,'gap').length>1?`; +${sg(c,'gap').length-1} more`:''}</span>`,
     shade:{val:c=>(sg(c,'gap')||[]).length?nz(sg(c,'gap')[0][4]):null,zero:true,what:'Members a neighbouring insurer could have here',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_aco:{kind:'counties',group:'Insurer incentives',label:'Clinicians in cost-and-quality doctor groups',title:'Primary-care clinicians in practices that belong to a Shared Savings doctor group (ACO)',
     rows:D=>D.counties.filter(c=>sg(c,'aco_pc')>0), sort:(a,b)=>nz(sg(b,'aco_pc'))-nz(sg(a,'aco_pc')),
     big:c=>`<b>${fmt(sg(c,'aco_pc'))}</b><span>primary-care clinicians; largest: ${esc(sg(c,'aco')[0][0])}</span>`,
     shade:{val:c=>sg(c,'aco_pc'),zero:true,what:'Primary-care clinicians in cost-and-quality doctor groups',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  i_rate:{kind:'counties',group:'Insurer incentives',label:'Medicare payment per member',title:'Medicare payment rate to a plan per member per year, 2027 (before bonus)',
+  i_rate:{off:true,kind:'counties',group:'Insurer incentives',label:'Medicare payment per member',title:'Medicare payment rate to a plan per member per year, 2027 (before bonus)',
     rows:D=>D.counties.filter(c=>sg(c,'rate')>0), sort:(a,b)=>nz(sg(b,'rate'))-nz(sg(a,'rate')),
     big:c=>`<b>$${fmt(sg(c,'rate'))}</b><span>per member a year; +$${fmt(nz(sg(c,'bonus')))} at 4 stars</span>`,
     shade:{val:c=>sg(c,'rate'),what:'Medicare payment per member per year',lo:'lower',hi:'higher'}, dots:{show:isWd}},
-  w_kids:{kind:'counties',group:'Who lives here',label:'Residents under 18',title:'Share of residents under 18, 2025',
+  w_kids:{off:true,kind:'counties',group:'Who lives here',label:'Residents under 18',title:'Share of residents under 18, 2025',
     rows:D=>D.counties.filter(c=>sg(c,'kids_share')!=null), sort:(a,b)=>nz(sg(b,'kids_share'))-nz(sg(a,'kids_share')),
     big:c=>`<b>${sg(c,'kids_share')}%</b><span>under 18 (${fmt(sg(c,'kids'))} children)</span>`,
     shade:{val:c=>sg(c,'kids_share'),what:'Residents under 18',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  w_women:{kind:'counties',group:'Who lives here',label:'Women aged 15 to 44',title:'Share of residents who are women aged 15 to 44, 2025',
+  w_women:{off:true,kind:'counties',group:'Who lives here',label:'Women aged 15 to 44',title:'Share of residents who are women aged 15 to 44, 2025',
     rows:D=>D.counties.filter(c=>sg(c,'women_share')!=null), sort:(a,b)=>nz(sg(b,'women_share'))-nz(sg(a,'women_share')),
     big:c=>`<b>${sg(c,'women_share')}%</b><span>women 15&ndash;44 (${fmt(sg(c,'women1544'))})</span>`,
     shade:{val:c=>sg(c,'women_share'),what:'Women aged 15 to 44',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  w_85:{kind:'counties',group:'Who lives here',label:'Residents 85 and older',title:'Share of residents aged 85 and older, 2025, and nursing homes',
+  w_85:{off:true,kind:'counties',group:'Who lives here',label:'Residents 85 and older',title:'Share of residents aged 85 and older, 2025, and nursing homes',
     rows:D=>D.counties.filter(c=>sg(c,'p85_share')!=null), sort:(a,b)=>nz(sg(b,'p85_share'))-nz(sg(a,'p85_share')),
     big:c=>`<b>${sg(c,'p85_share')}%</b><span>85 or older (${fmt(sg(c,'p85'))}); ${plu(nz(sg(c,'nh_n')),'nursing home')}</span>`,
     shade:{val:c=>sg(c,'p85_share'),what:'Residents 85 and older',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  e_jobs:{kind:'counties',group:'Employers',label:'Jobs in the county',title:'Jobs in the county, 2022',
+  e_jobs:{off:true,kind:'counties',group:'Employers',label:'Jobs in the county',title:'Jobs in the county, 2022',
     rows:D=>D.counties.filter(c=>sg(c,'jobs')>0), sort:(a,b)=>nz(sg(b,'jobs'))-nz(sg(a,'jobs')),
     big:c=>`<b>${short(sg(c,'jobs'))}</b><span>jobs; ${plu(nz(sg(c,'est100')),'workplace')} with 100+ staff</span>`,
     shade:{val:c=>sg(c,'jobs'),zero:true,what:'Jobs in the county, 2022',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  e_growth:{kind:'counties',group:'Employers',label:'Job growth since 2019',title:'Change in jobs, 2019 to 2022',
+  e_growth:{off:true,kind:'counties',group:'Employers',label:'Job growth since 2019',title:'Change in jobs, 2019 to 2022',
     rows:D=>D.counties.filter(c=>sg(c,'job_growth')!=null), sort:(a,b)=>nz(sg(b,'job_growth'))-nz(sg(a,'job_growth')),
     big:c=>`<b>${sg(c,'job_growth')>0?'+':''}${sg(c,'job_growth')}%</b><span>jobs, 2019 to 2022 (${short(sg(c,'jobs'))} now)</span>`,
     shade:{val:c=>sg(c,'job_growth'),what:'Change in jobs, 2019 to 2022',lo:'shrinking',hi:'growing'}, dots:{show:isWd}},
-  e_inflow:{kind:'counties',group:'Employers',label:'Jobs per employed resident',title:'Jobs in the county per employed resident (above 1 means workers commute in)',
+  e_inflow:{off:true,kind:'counties',group:'Employers',label:'Jobs per employed resident',title:'Jobs in the county per employed resident (above 1 means workers commute in)',
     rows:D=>D.counties.filter(c=>sg(c,'jobs_per_worker')!=null), sort:(a,b)=>nz(sg(b,'jobs_per_worker'))-nz(sg(a,'jobs_per_worker')),
     big:c=>`<b>${sg(c,'jobs_per_worker')}</b><span>jobs per employed resident</span>`,
     shade:{val:c=>sg(c,'jobs_per_worker'),what:'Jobs per employed resident',lo:'workers commute out',hi:'workers commute in'}, dots:{show:isWd}},
-  e_cov:{kind:'counties',group:'Employers',label:'Under-65s covered through work',title:'Residents under 65 with health cover through an employer',
-    rows:D=>D.counties.filter(c=>sg(c,'cov_emp')!=null), sort:(a,b)=>nz(sg(b,'cov_emp'))-nz(sg(a,'cov_emp')),
-    big:c=>`<b>${sg(c,'cov_emp')}%</b><span>through work; ${sg(c,'cov_mcd')}% Medicaid; ${sg(c,'cov_none')}% uninsured</span>`,
-    shade:{val:c=>sg(c,'cov_emp'),what:'Under-65s covered through work',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
+  e_cov:{kind:'counties',group:'Employers',label:'Residents covered through work',title:'Residents under 65 with health cover through an employer',
+    rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[0]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[0])-nz((calcOf(a).mix||[])[0]),
+    big:c=>`<b>${short(calcOf(c).mix[0])}</b><span>under 65 covered through work (${sg(c,'cov_emp')}%); ${short(nz(sg(c,'hp_lives')))} in employer plans based here</span>`,
+    shade:{val:c=>(calcOf(c).mix||[])[0],zero:true,what:'Residents under 65 covered through work',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   e_unins:{kind:'counties',group:'Employers',label:'Under-65s uninsured',title:'Residents under 65 with no health cover',
     rows:D=>D.counties.filter(c=>sg(c,'cov_none')!=null), sort:(a,b)=>nz(sg(b,'cov_none'))-nz(sg(a,'cov_none')),
     big:c=>`<b>${sg(c,'cov_none')}%</b><span>uninsured under 65 (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))} people)</span>`,
@@ -668,7 +681,7 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'hp_n')>0), sort:(a,b)=>nz(sg(b,'hp_lives'))-nz(sg(a,'hp_lives')),
     big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members in ${plu(sg(c,'hp_n'),'employer plan')} based here</span>`,
     shade:{val:c=>sg(c,'hp_lives'),zero:true,what:'Members of employer plans based in the county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  e_clinics:{kind:'counties',group:'Employers',label:'Workplace and occupational-health clinics',title:'Workplace clinics and occupational-health sites (by name in the provider registry)',
+  e_clinics:{off:true,kind:'counties',group:'Employers',label:'Workplace and occupational-health clinics',title:'Workplace clinics and occupational-health sites (by name in the provider registry)',
     rows:D=>D.counties.filter(c=>nz(sg(c,'ws'))+nz(sg(c,'occ'))>0), sort:(a,b)=>(nz(sg(b,'ws'))+nz(sg(b,'occ')))-(nz(sg(a,'ws'))+nz(sg(a,'occ'))),
     big:c=>`<b>${nz(sg(c,'ws'))+nz(sg(c,'occ'))}</b><span>${plu(nz(sg(c,'ws')),'workplace clinic')}, ${plu(nz(sg(c,'occ')),'occupational-health site')}</span>`,
     shade:{val:c=>nz(sg(c,'ws'))+nz(sg(c,'occ')),zero:true,what:'Workplace and occupational-health clinics',lo:'fewer',hi:'more'}, dots:{show:isWd}},
@@ -698,7 +711,7 @@ const VIEWS={
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members, all insurers',lo:'fewer',hi:'more'}, dots:{show:isWd}}
 };
 const KIND={counties:['county','counties','Counties'],doctors:['doctor','doctors','Doctors'],insurers:['insurer','insurers','Insurers']};
-const view=()=>VIEWS[VIEW]||VIEWS.c_wd;
+const view=()=>VIEWS[VIEW]&&!VIEWS[VIEW].off?VIEWS[VIEW]:VIEWS.c_wd;
 const countyStyle=f=>{
   const c=SHADE&&D?D.byFips.get(f.properties.GEOID):null, col=c?SHADE(c):null;
   return {color:gv('--county-line'),weight:.6,fillColor:col||NEUTRAL(),fillOpacity:col?.72:.35};
@@ -931,7 +944,7 @@ function renderLegend(){
     (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers. Click it to open its counties, doctors and ZIP codes.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors age 66+'}</div>`);
 }
 function setView(k){
-  VIEW=VIEWS[k]?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
+  VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
   applyFilter(); renderRail(); renderLegend();
   if(OPEN&&OPEN._type==='state'&&D){ el('detailInner').innerHTML=stateHtml(D); }
 }
@@ -953,7 +966,7 @@ function markOpen(){
 /* ---------- the ranked list ---------- */
 // Nationwide, rates in very small counties swing on a handful of people, so rate rankings
 // in the whole-USA view list counties of 10,000+ residents (the map still shades them all).
-const US_MIN_RES=10000, US_COUNT_VIEWS=new Set(['c_wd','c_abs','c_grp','c_closed','c_dsnp','e_jobs','e_plans','e_clinics','g_added','g_shut','g_main','i_low','i_bonus','i_aco','i_gap','x_short','x_awv','x_er','x_unins','x_mcd']);
+const US_MIN_RES=10000, US_COUNT_VIEWS=new Set(['c_wd','c_abs','c_grp','c_closed','c_dsnp','e_jobs','e_plans','e_clinics','g_added','g_shut','g_main','i_low','i_bonus','i_aco','i_gap','e_cov','x_short','x_awv','x_er','x_unins','x_mcd']);
 const usFloor=v=>isUS()&&v.kind==='counties'&&!US_COUNT_VIEWS.has(VIEW);
 function rowsFor(){
   const v=view(), q=(el('railSearch').value||'').trim().toLowerCase();
@@ -1292,9 +1305,10 @@ function railResize(){
 function wire(){
   railResize();
   const th=LS.get('theme',''); if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);
-  if(!VIEWS[VIEW])VIEW='c_wd';
+  if(!VIEWS[VIEW]||VIEWS[VIEW].off)VIEW='c_wd';
   { const vs=el('viewSelect'); let g='';
-    vs.innerHTML=Object.entries(VIEWS).map(([k,v])=>(v.group!==g?(g?'</optgroup>':'')+`<optgroup label="${(g=v.group)}">`:'')+`<option value="${k}">${v.label}</option>`).join('')+'</optgroup>';
+    const G=new Map(); Object.entries(VIEWS).filter(([k,v])=>!v.off).forEach(([k,v])=>{ if(!G.has(v.group)) G.set(v.group,[]); G.get(v.group).push(`<option value="${k}">${v.label}</option>`); });
+    vs.innerHTML=[...G].map(([n,o])=>`<optgroup label="${n}">${o.join('')}</optgroup>`).join('');
     vs.value=VIEW; vs.onchange=e=>setView(e.target.value); }
   el('stateSelect').onchange=e=>selectState(e.target.value);
   el('railSearch').oninput=()=>{shownRows=60;renderRail();};
