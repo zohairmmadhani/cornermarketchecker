@@ -1,0 +1,36 @@
+name: Check for newer source data
+
+# Once a week, compares the release each main data source is on with what the site was
+# built from. If anything has moved on, it opens one issue listing what is stale.
+# It reads catalog pages only and never rebuilds or publishes the site.
+
+on:
+  schedule:
+    - cron: "23 14 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - id: check
+        run: python pipeline/check_sources.py
+      - name: Open an issue when data is stale
+        if: steps.check.outputs.stale != '0' && steps.check.outputs.stale != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BODY: ${{ steps.check.outputs.body }}
+        run: |
+          open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Newer source data is available in:title" --json number --jq length)
+          if [ "$open" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "Newer source data is available" --body "$BODY"
+          fi

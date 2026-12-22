@@ -437,6 +437,25 @@ def main() -> None:
     for st_feats in counties_by_state.values():
         for f in st_feats:
             f["properties"].update(inc["counties"].get(f["properties"].get("GEOID"), {}))
+    # Payment (step 16) and local health and ZIP-level supply (step 17).
+    def _opt(name, empty):
+        fp = os.path.join(C.PROC_DIR, name)
+        return json.load(open(fp)) if os.path.exists(fp) else empty
+    pay = _opt("payment.json", {"counties": {}, "states": {}, "meta": {}})
+    loc = _opt("local.json", {"counties": {}, "zips": {}, "meta": {}})
+    for st_feats in counties_by_state.values():
+        for f in st_feats:
+            g = f["properties"].get("GEOID")
+            f["properties"].update(pay["counties"].get(g, {}))
+            f["properties"].update(loc["counties"].get(g, {}))
+
+    def state_ph(fips_list):
+        rows = [loc["counties"][cf]["ph"] for cf in fips_list if cf in loc["counties"]]
+        w = sum(r[0] for r in rows)
+        if not w:
+            return None
+        return [w] + [round(sum(r[0] * r[i] for r in rows if r[i] is not None) / max(1, sum(r[0] for r in rows if r[i] is not None)), 1)
+                      for i in range(1, 5)]
     EMP_RAW = {"u65_emp", "u65_mcd", "u65_none", "top", "workers", "jobs19", "est", "clin"}
     for st_feats in counties_by_state.values():
         for f in st_feats:
@@ -531,6 +550,9 @@ def main() -> None:
             #            median household income, % households with limited English, county FIPS, town, lat, lon]
             "chc": HC.get(st, {}),
             "zipcov": {z: v + list(zip_ll.get(z, (None, None))) for z, v in emp["zips"].items() if zip_main.get(z) in st_fips},
+            # ZIP code: [adults, % no checkup in the past year, % diabetes, % high blood pressure, % not screened
+            #            for colorectal cancer, doctors, nurse practitioners, physician assistants, urgent-care centres]
+            "ziploc": {z: loc["zips"][z] for z in emp["zips"] if zip_main.get(z) in st_fips and z in loc["zips"]},
         }
         json.dump(state_file, open(os.path.join(C.WEB_STATES, f"{st}.json"), "w"))
 
@@ -578,6 +600,7 @@ def main() -> None:
                 "to_group": len(to_group), "closed": len(closed),
                 "closed_pat": sum(x["patients"] for x in closed),
                 "dsnp": sum(sig_c.get(cf, {}).get("dsnp", 0) for cf in st_fips),
+                "pay": pay["states"].get(st), "ph": state_ph(st_fips),
                 "uc": sum(sig_c.get(cf, {}).get("uc", 0) for cf in st_fips),
                 "fac_switch": sum(sig_c.get(cf, {}).get("fac_switch", 0) for cf in st_fips),
                 "np_n": sum(sig_c.get(cf, {}).get("np_n", 0) for cf in st_fips),
@@ -631,9 +654,20 @@ def main() -> None:
          "modified": "current", "url": C.GEONAMES_ZIP_URL, "landing": "https://www.geonames.org/"},
         {"name": "U.S. Census ZCTA↔County Relationship File (2010) — residents in each piece of a ZIP area",
          "modified": "2010", "url": C.ZCTA_COUNTY_REL10_URL, "landing": C.ACS_LANDING},
+        {"name": f"CMS Physician Fee Schedule relative value file ({pay.get('meta', {}).get('release', '')}) — what a visit pays, by pricing area",
+         "modified": str(pay.get("meta", {}).get("fee_schedule_year", "")), "release": pay.get("meta", {}).get("release"),
+         "url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files",
+         "landing": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files"},
+        {"name": "KFF Medicaid-to-Medicare fee index — state Medicaid physician fees as a share of Medicare",
+         "modified": str(pay.get("meta", {}).get("medicaid_index_year", "")),
+         "url": "https://www.kff.org/medicaid/state-indicator/medicaid-to-medicare-fee-index/",
+         "landing": "https://www.kff.org/medicaid/state-indicator/medicaid-to-medicare-fee-index/"},
+        {"name": "CDC PLACES — local estimates of adults without a routine checkup, diabetes, high blood pressure, screening (ZIP code and county)",
+         "modified": str(loc.get("meta", {}).get("places_year", "")), "url": "https://data.cdc.gov/resource/qnzd-25i4",
+         "landing": "https://www.cdc.gov/places/"},
     ]
     summary = {
-        "generated": "2026-12-19",
+        "generated": __import__("datetime").date.today().isoformat(),
         "methodology": {
             "vulnerable": f"solo MD/DO in family/internal/general practice, grad yr ≤ {C.GRAD_YEAR_CUTOFF}",
             "winddown": f"≥{int(abs(C.DECAY_FLAG_THRESHOLD)*100)}% fewer Medicare patients "
@@ -676,6 +710,7 @@ def main() -> None:
         },
         "sources": sources,
         "access": acc.get("meta", {}),
+        "payment": pay.get("meta", {}), "local": loc.get("meta", {}),
         "incentives": {k: inc.get(k) for k in ("evidence", "measures", "meta", "insurers", "measures_national")},
         "signal_dates": {"old": "3 Dec 2024 and 19 Nov 2025", "now": vint.get("care_compare", {}).get("modified")},
         "data_years": {
