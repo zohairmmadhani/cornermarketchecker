@@ -514,14 +514,12 @@ const isWd=p=>!!p.is_winddown;
 /* Every view is one fact pattern: what the list ranks, what the county shade means and
    what the dots mean. The legend is written from the same definition. */
 const VIEWS={
-  c_wd:{kind:'counties',group:'Doctor supply',label:'Solo doctors winding down',title:'Solo doctors winding down',
-    rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.winding_down-a.winding_down||b.at_risk-a.at_risk,
-    big:c=>`<b>${fmt(c.winding_down)}</b><span>of ${fmt(c.at_risk)} solo doctors age 66+</span>`,
-    shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_pat:{kind:'counties',group:'Doctor supply',label:'Medicare patients with those doctors',title:'Medicare patients with doctors winding down',
-    rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down,
-    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'doctor')} winding down</span>`,
-    shade:{val:c=>c.patients,zero:true,what:'Medicare patients with doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
+  // and each row shows the doctor count beside it.
+  c_wd:{kind:'counties',group:'Doctor supply',label:'Doctors winding down and their patients',title:'Doctors winding down and their patients',
+    rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down||b.at_risk-a.at_risk,
+    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'solo doctor')} winding down (of ${fmt(c.at_risk)} age 66+)</span>`,
+    shade:{val:c=>c.patients,zero:true,what:'Medicare patients with solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors per 10k residents',title:'Primary-care doctors per 10k residents',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
     big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>`,
@@ -955,7 +953,7 @@ function markOpen(){
 /* ---------- the ranked list ---------- */
 // Nationwide, rates in very small counties swing on a handful of people, so rate rankings
 // in the whole-USA view list counties of 10,000+ residents (the map still shades them all).
-const US_MIN_RES=10000, US_COUNT_VIEWS=new Set(['c_wd','c_pat','c_abs','c_grp','c_closed','c_dsnp','e_jobs','e_plans','e_clinics','g_added','g_shut','g_main','i_low','i_bonus','i_aco','i_gap','x_short','x_awv','x_er','x_unins','x_mcd']);
+const US_MIN_RES=10000, US_COUNT_VIEWS=new Set(['c_wd','c_abs','c_grp','c_closed','c_dsnp','e_jobs','e_plans','e_clinics','g_added','g_shut','g_main','i_low','i_bonus','i_aco','i_gap','x_short','x_awv','x_er','x_unins','x_mcd']);
 const usFloor=v=>isUS()&&v.kind==='counties'&&!US_COUNT_VIEWS.has(VIEW);
 function rowsFor(){
   const v=view(), q=(el('railSearch').value||'').trim().toLowerCase();
