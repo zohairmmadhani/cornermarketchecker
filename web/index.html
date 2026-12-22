@@ -3105,28 +3105,18 @@ function chatFinish(turn, t){
 function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
-    ["What's the opportunity in "+s+"?","Unserved or overpaying patients, across all the data",
-     "What's the opportunity in "+s+"? Walk me through where patients are going without enough primary care or paying more for it: patients losing their doctor, places short of primary care, care going unmet, care getting more expensive, and who pays. Name the counties and numbers for each, then say what it means for working with insurers and employers, for choosing and filling a clinic location, and for a nurse practitioner working there."],
-    ["Where should we open a clinic?","A shortlist of up to three places",
-     "Where should we open a clinic in "+s+"? Give me a shortlist of up to three places where patients are going without enough primary care or paying more for it, and where a nurse-practitioner clinic could fill a panel and be paid well. For each: why patients there need a clinic, the insurer to approach, and the main risk. Then the first three steps."],
-    ["Which insurers have members where care is short?","Members by county, with access and cost facts",
-     "Which Medicare Advantage insurers in "+s+" have the most members in counties where patients are going without enough primary care, losing their doctor or paying more for it? Give the fact pattern for the largest two, county by county against the state rate. No pitch."],
-    ["What moves insurers here?","Star ratings, bonus money and network rules",
-     "What moves Medicare Advantage insurers in "+s+"? Show the counties with the most members in plans rated under 4 stars, which insurers those are and the ceiling on the bonus money, the primary-care quality scores they are weakest on, and the counties where the doctor pool is thin against Medicare's network minimum. Then say which kinds of visits a nurse practitioner there would be most valued for. Facts only, no pitch."],
-    ["Where are the biggest gaps in care?","Doctors short, missed wellness visits, extra ER visits",
-     "Where are the biggest gaps in care in "+s+"? Rank the counties by primary-care doctors short of the state rate, wellness visits a year below the state rate and emergency visits a year above it, and show how many residents there are uninsured or on Medicaid. Say which counties appear on more than one list."],
-    ["Where are the employers?","Employer cover and health plans by county",
-     "Where are the big workforces in "+s+"? Show the counties with the most jobs and the fastest job growth, workplaces with 100+ staff, how residents under 65 are covered, the largest employer health plans based there, and the workplace clinics already there, against the state rate."],
-    ["Who is consolidating practices?","Absorbed practices, closed sites, facility billing",
-     "Who is consolidating primary care in "+s+"? Show the practices absorbed by a larger group (and which carry a hospital or health-system name), the solo doctors who joined groups of 25+, the primary-care sites no longer listed with the Medicare patients involved, and the counties where the share of visits billed at facility rates rose. Then say what this means for where we open and for an insurer pitch."],
-    ["Where are patients underserved?","Dual-eligible (D-SNP) members, wellness visits, ER use and urgent care by county in "+s,
-     "Where are patients underserved in "+s+"? Rank the counties on dual-eligible (D-SNP) members, wellness visits per 100 Medicare patients, ER visits per 1,000 and urgent-care centres, and show where these overlap with solo doctors winding down or few PCPs per 10k residents. Say which counties stand out and what else could explain the figures."],
-    ["I'm a nurse practitioner: what about my area?","Zoom the map to your area first. Who needs care, the competition and the insurers there",
-     "I'm a nurse practitioner looking at the area on my map. Who here needs a primary-care home, how much competition is there, which insurers have members here, and what would it take to fill a panel? Name the counties and ZIP codes with numbers, and give me the first three things to do."],
-    ["How does "+s+" compare?",s+" set against the other states on the same facts",
-     "How does "+s+" compare with the other states? Show its rank and the median state for solo doctors winding down, the share winding down, Medicare patients with those doctors and PCPs per 10k residents, then say what separates it from the states just above and below it."],
-    ["Doctors to reach, as a spreadsheet","Solo doctors winding down with thin local supply in "+s,
-     "Make me a spreadsheet of every solo doctor in "+s+" who is winding down and has thin local supply, with the practice address, phone and the change in Medicare patients."]
+    ["ins","Which insurers should we approach?","Members where care is short, star ratings, bonus money",
+     "Which Medicare Advantage insurers in "+s+" should we approach first? Show the largest insurers by members living in counties where patients go without enough primary care, then for the top two: members in plans under 4 stars, the ceiling on the bonus money, the quality scores they are weakest on, and the counties where the doctor pool is thin against Medicare's network minimum. Facts only, no pitch."],
+    ["ins","What does care cost insurers here?","NP office visit against a hospital clinic visit",
+     "What does primary care cost insurers in "+s+"? Show what Medicare pays for a standard office visit with a nurse practitioner, with a physician and at a hospital outpatient clinic, then the counties with the highest share of visits billed at facility rates and the practices absorbed by hospital-named groups. Say what is held and not held about negotiated rates."],
+    ["ins","Who do I contact at each insurer?","Public contacts and join-the-network pages",
+     "Who do I contact at the three largest Medicare Advantage insurers in "+s+"? For each give its members in the state, the contact it lists with Medicare, and its join-the-network page. Then give the state Medicaid provider-enrolment contact."],
+    ["np","Where should the practice open?","Up to three places with the reason and the risk. Zoom the map to focus on one area",
+     "I help nurse practitioners build their practices. Where should one open in "+s+"? If the map is zoomed in, answer for that area by ZIP code; otherwise give a shortlist of up to three places where patients are going without enough primary care or paying more for it. For each: who needs care there, how many clinicians already practise there, and the main risk. Then the first three steps."],
+    ["np","Where will the patients come from?","Who needs care, by ZIP code, and who can refer them",
+     "I help nurse practitioners fill their practices. Where will the first patients come from in "+s+"? Show the ZIP codes with the most people on Medicaid or uninsured and the most adults without a recent checkup, the doctors winding down and their Medicare patients, the primary-care sites no longer listed, and the community health centres there with their phone numbers. Say which patient group to start with and why."],
+    ["np","How does the practice get paid?","Visit rates, plans to join first, where to enrol",
+     "I help nurse practitioners set up billing. How does a practice in "+s+" get paid? Show what Medicare pays an NP for an office visit, a wellness visit and chronic care management, what Medicaid pays against Medicare, which Medicare Advantage insurers and Medicaid plans to join first with their join-the-network pages, and where to enrol with Medicare and the state Medicaid agency. Say what is not held."]
   ];
 }
 // Questions about whichever record is open on the left. A chip shows only when the
@@ -3181,19 +3171,21 @@ function chatWelcome(){
   const n=SUMMARY.national||{};
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
     '<div class="chat-sub">Where patients lack primary care or overpay for it, and where a nurse-practitioner clinic could serve them and be paid well.</div>');
-  const lab1=document.createElement("div"); lab1.className="chat-lab"; lab1.textContent="New here?"; d.appendChild(lab1);
-  const pills=document.createElement("div"); pills.className="chat-pills";
-  [["What is this tool?","about"],["How do I use it?","howto"],["What does the data show?","findings"],["Which insurers gain most?","stars"],["Data sources","sources"]].forEach(([t,k])=>{
+  const S=chatStarters();
+  [["ins","Working with insurers"],["np","Working with nurse practitioners"]].forEach(([g,label])=>{
+    const lab=document.createElement("div"); lab.className="chat-lab"; lab.textContent=label; d.appendChild(lab);
+    const chips=document.createElement("div"); chips.className="chat-starters";
+    S.filter(x=>x[0]===g).forEach(([,title,sub,q])=>{
+      const b=document.createElement("button"); b.type="button";
+      b.innerHTML="<b>"+esc(title)+"</b><span>"+esc(sub)+"</span>";
+      b.onclick=()=>chatAsk(q); chips.appendChild(b);
+    });
+    d.appendChild(chips);
+  });
+  const pills=document.createElement("div"); pills.className="chat-pills"; pills.style.marginTop="12px";
+  [["What is this tool?","about"],["How do I use it?","howto"],["Data sources","sources"]].forEach(([t,k])=>{
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
-  const lab2=document.createElement("div"); lab2.className="chat-lab"; lab2.textContent="Explore the market"; d.appendChild(lab2);
-  const chips=document.createElement("div"); chips.className="chat-starters";
-  chatStarters().forEach(([title,sub,q])=>{
-    const b=document.createElement("button"); b.type="button";
-    b.innerHTML="<b>"+esc(title)+"</b><span>"+esc(sub)+"</span>";
-    b.onclick=()=>chatAsk(q); chips.appendChild(b);
-  });
-  d.appendChild(chips);
   const s=document.createElement("div"); s.className="chat-small"; s.style.marginTop="12px"; s.textContent="Chats are recorded to improve the tool."; d.appendChild(s);
   chatLogEl().scrollTop=0;
 }
