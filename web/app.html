@@ -155,6 +155,7 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
 .chip.ok{background:var(--accent-wash);color:var(--accent-ink)}
 .row .big{text-align:right;align-self:center;max-width:132px}
 .row .big b{display:block;font-size:17px;line-height:1.1}
+.leaflet-tooltip .sig{font-style:normal}.leaflet-tooltip .sig.bad{color:var(--crit)}.leaflet-tooltip .sig.good{color:var(--ok)}
 .row .big .sig{display:block;font-style:normal;font-size:11px;line-height:1.25;margin-top:2px;color:var(--faint)}.row .big .sig.bad{color:var(--crit)}.row .big .sig.good{color:var(--ok)}
 .row .big span{display:block;font-size:11px;color:var(--faint);line-height:1.25;margin-top:2px}
 .empty{padding:18px 10px;font-size:13px;color:var(--muted)}
@@ -518,24 +519,24 @@ const stRate=(c,k)=>(((SUMMARY.states[c._st]||{}).signals||{}).rates||{})[k];
 // A red or green marker: how far a county's number sits from its state's, and which way is worse.
 function vsSt(v,s,lowBad){
   if(v==null||s==null||!s) return '';
-  const d=Math.round(100*(v-s)/s); if(!d) return `<i class="sig">same as the state (${fmt(s)})</i>`;
+  const d=Math.round(100*(v-s)/s); if(!d) return `<i class="sig">= state ${fmt(s)}</i>`;
   return `<i class="sig ${(lowBad?d<0:d>0)?'bad':'good'}">${d>0?'&#9650;':'&#9660;'} ${Math.abs(d)}% vs state ${fmt(s)}</i>`;
 }
 const rdy=c=>nz(sg(c,'p65_added'))/Math.max(1,nz(c.active_pcps));
 const VIEWS={
   // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
   // and each row shows the doctor count beside it.
-  c_wd:{kind:'counties',group:'Doctor supply',label:'Doctors winding down and their patients',title:'Doctors winding down and their patients',
+  c_wd:{kind:'counties',group:'Doctor supply',label:'Doctors winding down and their patients',title:'Doctors winding down, and their patients',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down||b.at_risk-a.at_risk,
-    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients with ${plu(c.winding_down,'solo doctor')} winding down (of ${fmt(c.at_risk)} age 66+)</span>`,
+    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients; ${plu(c.winding_down,'doctor')} winding down of ${fmt(c.at_risk)} aged 66+</span>`,
     shade:{val:c=>c.patients,zero:true,what:'Medicare patients with solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors, against the state rate',title:'Primary-care doctors per 10k residents, against the state rate',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
-    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k residents</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}${calcOf(c).short>0?`<span>${fmt(calcOf(c).short)} more doctors to match the state${stRate(c,'pcps_per_10k')?`: care for about ${short(Math.round(calcOf(c).short*10000/stRate(c,'pcps_per_10k')/1000)*1000)} residents`:''}</span>`:''}`,
+    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}${calcOf(c).short>0?`<span>${fmt(calcOf(c).short)} doctors short${stRate(c,'pcps_per_10k')?`: care for ~${short(Math.round(calcOf(c).short*10000/stRate(c,'pcps_per_10k')/1000)*1000)} residents`:''}</span>`:''}`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
-  c_np:{kind:'counties',group:'Doctor supply',label:'Primary-care visits by nurse practitioners',title:'Share of Medicare primary-care office visits billed by nurse practitioners, 2024',
+  c_np:{kind:'counties',group:'Doctor supply',label:'Primary-care visits by nurse practitioners',title:'Primary-care visits billed by NPs, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'np24')!=null), sort:(a,b)=>nz(sg(b,'np24'))-nz(sg(a,'np24')),
-    big:c=>`<b>${sg(c,'np24')}%</b><span>of visits by NPs${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')} in primary care</span>`,
+    big:c=>`<b>${sg(c,'np24')}%</b><span>of visits by NPs${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')}</span>`,
     shade:{val:c=>sg(c,'np24'),what:'Primary-care visits billed by nurse practitioners',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   c_abs:{off:true,kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
     rows:D=>D.counties.filter(c=>sg(c,'absorbed')>0), sort:(a,b)=>nz(sg(b,'absorbed'))-nz(sg(a,'absorbed'))||nz(sg(b,'absorbed_clin'))-nz(sg(a,'absorbed_clin')),
@@ -549,55 +550,55 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'closed')>0), sort:(a,b)=>nz(sg(b,'closed_pat'))-nz(sg(a,'closed_pat'))||nz(sg(b,'closed'))-nz(sg(a,'closed')),
     big:c=>`<b>${fmt(sg(c,'closed'))}</b><span>${sg(c,'closed')===1?'site':'sites'}; their clinicians saw ${fmt(sg(c,'closed_pat'))} Medicare patients</span>`,
     shade:{val:c=>sg(c,'closed_pat'),zero:true,what:'Medicare patients of primary-care sites no longer listed',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_fac:{kind:'counties',group:'Patients and plans',label:'Primary-care visits billed at facility rates',title:'Primary-care office visits billed in a facility setting, 2024',
+  c_fac:{kind:'counties',group:'Patients and plans',label:'Primary-care visits billed at facility rates',title:'Visits billed at facility rates, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'fac24')!=null), sort:(a,b)=>nz(sg(b,'fac24'))-nz(sg(a,'fac24')),
-    big:c=>`<b>${sg(c,'fac24')}%</b><span>of primary-care office visits${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>`,
+    big:c=>`<b>${sg(c,'fac24')}%</b><span>of visits${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>`,
     shade:{val:c=>sg(c,'fac24'),what:'Primary-care visits billed in a facility setting',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   c_dsnp:{kind:'counties',group:'Patients and plans',label:'Dual-eligible plan (D-SNP) members',title:'Dual-eligible special-needs plan members',
     rows:D=>D.counties.filter(c=>sg(c,'dsnp')>0), sort:(a,b)=>nz(sg(b,'dsnp'))-nz(sg(a,'dsnp')),
-    big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>members on Medicare and Medicaid plans</span>`,
+    big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>Medicare + Medicaid members</span>`,
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits, against the state rate',title:'Annual wellness visits per 100 traditional-Medicare patients, 2024 (fewest first)',
+  c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits, against the state rate',title:'Wellness visits per 100 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
-    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} visits a year fewer than at the state rate</span>`:''}`,
+    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year</span>`:''}`,
     shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
-  c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'Emergency visits per 1,000 traditional-Medicare patients, 2024',
+  c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'ER visits per 1,000 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
-    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>ER visits per 1,000 patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} visits a year more than at the state rate</span>`:''}`,
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>per 1,000 patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year</span>`:''}`,
     shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_uc:{off:true,kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
     big:c=>`<b>${sg(c,'uc_per100k')??'—'}</b><span>per 100k residents (${plu(sg(c,'uc'),'centre')})</span>`,
     shade:{val:c=>sg(c,'uc_per100k'),zero:true,what:'Urgent-care centres per 100k residents',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  p_mcd:{kind:'counties',group:'Patients and plans',label:'Under-65s on Medicaid',title:'Residents under 65 on Medicaid, and the Medicaid plans serving the county',
+  p_mcd:{kind:'counties',group:'Patients and plans',label:'Under-65s on Medicaid',title:'Under-65s on Medicaid',
     rows:D=>D.counties.filter(c=>sg(c,'cov_mcd')!=null), sort:(a,b)=>nz(sg(b,'cov_mcd'))-nz(sg(a,'cov_mcd')),
-    big:c=>`<b>${sg(c,'cov_mcd')}%</b><span>of under-65s on Medicaid (${fmt(nz(sg(c,'mcd_n')))} people); ${plu((sg(c,'mcd_plans')||[]).length,'Medicaid plan')} serve the county</span>`,
+    big:c=>`<b>${sg(c,'cov_mcd')}%</b><span>of under-65s (${fmt(nz(sg(c,'mcd_n')))}); ${plu((sg(c,'mcd_plans')||[]).length,'plan')}</span>`,
     shade:{val:c=>sg(c,'cov_mcd'),what:'Under-65s on Medicaid',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   g_p65:{off:true,kind:'counties',group:'Growth and closures',label:'Growth in residents aged 65+',title:'Growth in residents aged 65 and over, 2020 to 2025',
     rows:D=>D.counties.filter(c=>sg(c,'p65_growth')!=null), sort:(a,b)=>nz(sg(b,'p65_growth'))-nz(sg(a,'p65_growth')),
     big:c=>`<b>${sg(c,'p65_growth')>0?'+':''}${sg(c,'p65_growth')}%</b><span>${fmt(nz(sg(c,'p65_added')))} more residents 65+; now ${sg(c,'p65_share')}% of the county</span>`,
     shade:{val:c=>sg(c,'p65_growth'),what:'Growth in residents aged 65+, 2020 to 2025',lo:'slower',hi:'faster'}, dots:{show:isWd}},
-  g_added:{kind:'counties',group:'Growth and closures',label:'Added residents aged 65+',title:'Added residents aged 65 and over, 2020 to 2025',
+  g_added:{kind:'counties',group:'Growth and closures',label:'Added residents aged 65+',title:'Added residents 65+, 2020 to 2025',
     rows:D=>D.counties.filter(c=>sg(c,'p65_added')!=null), sort:(a,b)=>nz(sg(b,'p65_added'))-nz(sg(a,'p65_added')),
-    big:c=>`<b>${fmt(sg(c,'p65_added'))}</b><span>more residents 65+ than in 2020 (${sg(c,'p65_growth')>0?'+':''}${sg(c,'p65_growth')}%)${sg(c,'rate')?`; Medicare pays a plan $${fmt(sg(c,'rate'))} per member a year here`:''}</span>`,
+    big:c=>`<b>${fmt(sg(c,'p65_added'))}</b><span>more residents 65+ since 2020 (${sg(c,'p65_growth')>0?'+':''}${sg(c,'p65_growth')}%)${sg(c,'rate')?`; Medicare pays $${fmt(sg(c,'rate'))} a member a year`:''}</span>`,
     shade:{val:c=>sg(c,'p65_added'),zero:true,what:'Added residents aged 65+, 2020 to 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  g_ready:{kind:'counties',group:'Growth and closures',label:'Added residents 65+ per primary-care doctor',title:'Residents aged 65+ added since 2020 for each primary-care doctor now in the county',
+  g_ready:{kind:'counties',group:'Growth and closures',label:'Added residents 65+ per primary-care doctor',title:'Residents 65+ added since 2020, per primary-care doctor',
     rows:D=>D.counties.filter(c=>sg(c,'p65_added')>0), sort:(a,b)=>rdy(b)-rdy(a),
-    big:c=>`<b>${fmt(Math.round(rdy(c)))}</b><span>more residents 65+ per doctor: +${fmt(sg(c,'p65_added'))} residents 65+, ${c.active_pcps?plu(c.active_pcps,'doctor'):'no primary-care doctor'}</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}`,
+    big:c=>`<b>${fmt(Math.round(rdy(c)))}</b><span>more over-65s per doctor (+${fmt(sg(c,'p65_added'))}, ${c.active_pcps?plu(c.active_pcps,'doctor'):'no doctor'})</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}`,
     shade:{val:c=>sg(c,'p65_added')>0?rdy(c):null,zero:true,what:'Residents 65+ added since 2020 per primary-care doctor',lo:'fewer per doctor',hi:'more per doctor'}, dots:{show:isWd}},
   g_permits:{off:true,kind:'counties',group:'Growth and closures',label:'New homes permitted per 1,000 residents',title:'New housing units permitted per 1,000 residents, 2025',
     rows:D=>D.counties.filter(c=>sg(c,'permits_per1k')!=null), sort:(a,b)=>nz(sg(b,'permits_per1k'))-nz(sg(a,'permits_per1k')),
     big:c=>`<b>${sg(c,'permits_per1k')}</b><span>per 1,000 residents (${fmt(nz(sg(c,'permits')))} homes)</span>`,
     shade:{val:c=>sg(c,'permits_per1k'),zero:true,what:'New homes permitted per 1,000 residents, 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  g_shut:{kind:'counties',group:'Growth and closures',label:'Hospitals and clinics that left Medicare',title:'Hospitals, health centre sites and rural health clinics that left Medicare since 2023',
+  g_shut:{kind:'counties',group:'Growth and closures',label:'Hospitals and clinics that left Medicare',title:'Hospitals and clinics that left Medicare since 2023',
     rows:D=>D.counties.filter(c=>sg(c,'shut_n')>0), sort:(a,b)=>nz(sg(b,'shut_hosp'))-nz(sg(a,'shut_hosp'))||nz(sg(b,'shut_n'))-nz(sg(a,'shut_n')),
-    big:c=>`<b>${fmt(sg(c,'shut_n'))}</b><span>${sg(c,'shut_n')===1?'site':'sites'} since 2023${sg(c,'shut_hosp')?`, ${plu(sg(c,'shut_hosp'),'hospital')} among them`:''}</span>`,
+    big:c=>`<b>${fmt(sg(c,'shut_n'))}</b><span>${sg(c,'shut_n')===1?'site':'sites'}${sg(c,'shut_hosp')?`, ${plu(sg(c,'shut_hosp'),'hospital')}`:''}</span>`,
     shade:{val:c=>sg(c,'shut_n'),zero:true,what:'Hospitals and clinics that left Medicare since 2023',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  g_main:{kind:'counties',group:'Insurer incentives',label:'Insurers entering or leaving for 2027',title:'Medicare Advantage insurers entering or leaving the county for 2027',
+  g_main:{kind:'counties',group:'Insurer incentives',label:'Insurers entering or leaving for 2027',title:'Insurers entering or leaving for 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length>0), sort:(a,b)=>((sg(b,'ma_in')||[]).length+(sg(b,'ma_out')||[]).length)-((sg(a,'ma_in')||[]).length+(sg(a,'ma_out')||[]).length),
     big:c=>`<b>${(sg(c,'ma_in')||[]).length} in, ${(sg(c,'ma_out')||[]).length} out</b><span>${[(sg(c,'ma_in')||[]).length?'entering: '+(sg(c,'ma_in')).slice(0,2).map(esc).join(', '):'',(sg(c,'ma_out')||[]).length?'leaving: '+(sg(c,'ma_out')).slice(0,2).map(esc).join(', '):''].filter(Boolean).join('; ')}</span>`,
     shade:{val:c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length,zero:true,what:'Insurers entering or leaving for 2027',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_lists:{kind:'counties',group:'Need',label:'On the most need lists at once',title:'Need measures (of 10) on which the county is in the worst quarter of its state (counties of 10,000+ residents)',
+  x_lists:{kind:'counties',group:'Need',label:'On the most need lists at once',title:'Need measures (of 10) in the worst quarter of the state',
     rows:D=>D.counties.filter(c=>(calcOf(c).lists||[]).length>0&&c.residents>=10000), sort:(a,b)=>(calcOf(b).lists||[]).length-(calcOf(a).lists||[]).length||nz(b.residents)-nz(a.residents),
     big:c=>`<b>${calcOf(c).lists.length} of 10</b><span>${needLists(c).slice(0,3).map(esc).join('; ')}${calcOf(c).lists.length>3?' and more':''}</span>`,
     shade:{val:c=>(calcOf(c).lists||[]).length,zero:true,what:'Need measures in the worst quarter of the state',lo:'fewer',hi:'more'}, dots:{show:isWd}},
@@ -613,33 +614,33 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>calcOf(c).er_x>0), sort:(a,b)=>nz(calcOf(b).er_x)-nz(calcOf(a).er_x),
     big:c=>`<b>${fmt(calcOf(c).er_x)}</b><span>visits a year; ${fmt(sg(c,'er'))} per 1,000 patients here</span>`,
     shade:{val:c=>calcOf(c).er_x,zero:true,what:'Emergency visits a year above the state rate',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_unins:{kind:'counties',group:'Need',label:'Uninsured residents under 65',title:'Residents under 65 without health cover',
+  x_unins:{kind:'counties',group:'Need',label:'Uninsured residents under 65',title:'Uninsured residents under 65',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[2]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[2])-nz((calcOf(a).mix||[])[2]),
-    big:c=>`<b>${fmt(calcOf(c).mix[2])}</b><span>uninsured (${sg(c,'cov_none')}%), with no plan paying for visits; ${fmt(calcOf(c).mix[1])} on Medicaid</span>`,
+    big:c=>`<b>${fmt(calcOf(c).mix[2])}</b><span>uninsured (${sg(c,'cov_none')}%), no plan paying; ${fmt(calcOf(c).mix[1])} on Medicaid</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[2],zero:true,what:'Uninsured residents under 65',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   x_mcd:{kind:'counties',group:'Need',label:'Residents on Medicaid',title:'Residents under 65 on Medicaid',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[1]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[1])-nz((calcOf(a).mix||[])[1]),
     big:c=>`<b>${fmt(calcOf(c).mix[1])}</b><span>on Medicaid (${sg(c,'cov_mcd')}%)</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[1],zero:true,what:'Residents under 65 on Medicaid',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  i_low:{kind:'counties',group:'Insurer incentives',label:'Members in plans rated under 4 stars',title:'Medicare Advantage members in plans rated under 4 stars (2027 ratings)',
+  i_low:{kind:'counties',group:'Insurer incentives',label:'Members in plans rated under 4 stars',title:'Members in plans under 4 stars (2027)',
     rows:D=>D.counties.filter(c=>sg(c,'m_low')>0), sort:(a,b)=>nz(sg(b,'m_low'))-nz(sg(a,'m_low')),
-    big:c=>`<b>${fmt(sg(c,'m_low'))}</b><span>of ${fmt(sg(c,'m_rated'))} members; ${fmt(nz(sg(c,'m_half')))} at 3.5 stars</span>`,
+    big:c=>`<b>${fmt(sg(c,'m_low'))}</b><span>of ${fmt(sg(c,'m_rated'))}; ${fmt(nz(sg(c,'m_half')))} at 3.5 stars</span>`,
     shade:{val:c=>sg(c,'m_low'),zero:true,what:'Members in plans rated under 4 stars',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  i_bonus:{kind:'counties',group:'Insurer incentives',label:'Bonus money tied to reaching 4 stars',title:'Rise in Medicare payment rate if under-4-star plans reached 4 stars, $ a year (a ceiling)',
+  i_bonus:{kind:'counties',group:'Insurer incentives',label:'Bonus money tied to reaching 4 stars',title:'Bonus money at 4 stars, $ a year (ceiling)',
     rows:D=>D.counties.filter(c=>sg(c,'bonus_gap')>0), sort:(a,b)=>nz(sg(b,'bonus_gap'))-nz(sg(a,'bonus_gap')),
-    big:c=>`<b>$${short(sg(c,'bonus_gap'))}</b><span>a year at most; $${fmt(nz(sg(c,'bonus')))} per member across ${fmt(nz(sg(c,'m_low')))} members</span>`,
+    big:c=>`<b>$${short(sg(c,'bonus_gap'))}</b><span>a year at most; $${fmt(nz(sg(c,'bonus')))} &times; ${fmt(nz(sg(c,'m_low')))} members</span>`,
     shade:{val:c=>sg(c,'bonus_gap'),zero:true,what:'Bonus money tied to reaching 4 stars, $ a year',lo:'less',hi:'more'}, dots:{show:isWd}},
-  i_net:{kind:'counties',group:'Insurer incentives',label:'Doctors per required network minimum',title:'Active primary-care doctors for each one Medicare requires a plan to contract (fewest first)',
+  i_net:{kind:'counties',group:'Insurer incentives',label:'Doctors per required network minimum',title:'Doctors per one Medicare requires a plan to contract',
     rows:D=>D.counties.filter(c=>sg(c,'net_min')>0), sort:(a,b)=>(a.active_pcps/sg(a,'net_min'))-(b.active_pcps/sg(b,'net_min'))||nz(b.residents)-nz(a.residents),
-    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>${fmt(c.active_pcps)} doctors for a minimum of ${sg(c,'net_min')}; within ${sg(c,'net_time')} min or ${sg(c,'net_dist')} miles${sg(c,'net_custom')?'; limit lengthened by Medicare':''}</span>`,
+    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>${fmt(c.active_pcps)} doctors, minimum ${sg(c,'net_min')}${sg(c,'net_custom')?'; limit lengthened':''}</span>`,
     shade:{val:c=>c.active_pcps/sg(c,'net_min'),low:true,what:'Primary-care doctors per required network minimum',lo:'more',hi:'fewer'}, dots:{show:isWd}},
-  i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers selling next door but not here',title:'Large insurers selling Medicare Advantage in most neighbouring counties but not here, 2027',
+  i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers selling next door but not here',title:'Insurers selling next door but not here, 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'gap')||[]).length), sort:(a,b)=>nz((sg(b,'gap')[0]||[])[4])-nz((sg(a,'gap')[0]||[])[4]),
-    big:c=>`<b>${esc(sg(c,'gap')[0][0])}</b><span>in ${sg(c,'gap')[0][1]} of ${sg(c,'gap')[0][2]} neighbours; about ${fmt(sg(c,'gap')[0][4])} members and $${short(nz(sg(c,'gap')[0][5]))} a year in Medicare payments at its share there (rough size)${sg(c,'gap').length>1?`; +${sg(c,'gap').length-1} more`:''}</span>`,
+    big:c=>`<b>${esc(sg(c,'gap')[0][0])}</b><span>in ${sg(c,'gap')[0][1]} of ${sg(c,'gap')[0][2]} neighbours; ~${fmt(sg(c,'gap')[0][4])} members, $${short(nz(sg(c,'gap')[0][5]))} a year at its share there${sg(c,'gap').length>1?`; +${sg(c,'gap').length-1} more`:''}</span>`,
     shade:{val:c=>(sg(c,'gap')||[]).length?nz(sg(c,'gap')[0][4]):null,zero:true,what:'Members a neighbouring insurer could have here',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  i_aco:{kind:'counties',group:'Insurer incentives',label:'Clinicians in cost-and-quality doctor groups',title:'Primary-care clinicians in practices that belong to a Shared Savings doctor group (ACO)',
+  i_aco:{kind:'counties',group:'Insurer incentives',label:'Clinicians in cost-and-quality doctor groups',title:'Clinicians in cost-and-quality doctor groups (ACOs)',
     rows:D=>D.counties.filter(c=>sg(c,'aco_pc')>0), sort:(a,b)=>nz(sg(b,'aco_pc'))-nz(sg(a,'aco_pc')),
-    big:c=>`<b>${fmt(sg(c,'aco_pc'))}</b><span>primary-care clinicians; largest: ${esc(sg(c,'aco')[0][0])}</span>`,
+    big:c=>`<b>${fmt(sg(c,'aco_pc'))}</b><span>clinicians; largest: ${esc(sg(c,'aco')[0][0])}</span>`,
     shade:{val:c=>sg(c,'aco_pc'),zero:true,what:'Primary-care clinicians in cost-and-quality doctor groups',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_rate:{off:true,kind:'counties',group:'Insurer incentives',label:'Medicare payment per member',title:'Medicare payment rate to a plan per member per year, 2027 (before bonus)',
     rows:D=>D.counties.filter(c=>sg(c,'rate')>0), sort:(a,b)=>nz(sg(b,'rate'))-nz(sg(a,'rate')),
@@ -669,17 +670,17 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>sg(c,'jobs_per_worker')!=null), sort:(a,b)=>nz(sg(b,'jobs_per_worker'))-nz(sg(a,'jobs_per_worker')),
     big:c=>`<b>${sg(c,'jobs_per_worker')}</b><span>jobs per employed resident</span>`,
     shade:{val:c=>sg(c,'jobs_per_worker'),what:'Jobs per employed resident',lo:'workers commute out',hi:'workers commute in'}, dots:{show:isWd}},
-  e_cov:{kind:'counties',group:'Employers',label:'Residents covered through work',title:'Residents under 65 with health cover through an employer',
+  e_cov:{kind:'counties',group:'Employers',label:'Residents covered through work',title:'Under-65s covered through work',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[0]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[0])-nz((calcOf(a).mix||[])[0]),
-    big:c=>`<b>${short(calcOf(c).mix[0])}</b><span>under 65 covered through work (${sg(c,'cov_emp')}%); ${short(nz(sg(c,'hp_lives')))} in ${plu(nz(sg(c,'hp_n')),'employer plan')} based here</span>`,
+    big:c=>`<b>${short(calcOf(c).mix[0])}</b><span>covered through work (${sg(c,'cov_emp')}%); ${plu(nz(sg(c,'hp_n')),'employer plan')} based here</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[0],zero:true,what:'Residents under 65 covered through work',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  e_unins:{kind:'counties',group:'Employers',label:'Under-65s uninsured',title:'Residents under 65 with no health cover',
+  e_unins:{kind:'counties',group:'Employers',label:'Under-65s uninsured',title:'Under-65s uninsured',
     rows:D=>D.counties.filter(c=>sg(c,'cov_none')!=null), sort:(a,b)=>nz(sg(b,'cov_none'))-nz(sg(a,'cov_none')),
-    big:c=>`<b>${sg(c,'cov_none')}%</b><span>uninsured under 65 (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))} people)</span>`,
+    big:c=>`<b>${sg(c,'cov_none')}%</b><span>uninsured (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))})</span>`,
     shade:{val:c=>sg(c,'cov_none'),what:'Under-65s uninsured',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
-  e_plans:{kind:'counties',group:'Employers',label:'Large employer health plans based here',title:'Members of employer health plans (100+ members) whose sponsor is based in the county',
+  e_plans:{kind:'counties',group:'Employers',label:'Large employer health plans based here',title:'Members of employer plans based here',
     rows:D=>D.counties.filter(c=>sg(c,'hp_n')>0), sort:(a,b)=>nz(sg(b,'hp_lives'))-nz(sg(a,'hp_lives')),
-    big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members in ${plu(sg(c,'hp_n'),'employer plan')} based here</span>`,
+    big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members, ${plu(sg(c,'hp_n'),'plan')}</span>`,
     shade:{val:c=>sg(c,'hp_lives'),zero:true,what:'Members of employer plans based in the county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   e_clinics:{off:true,kind:'counties',group:'Employers',label:'Workplace and occupational-health clinics',title:'Workplace clinics and occupational-health sites (by name in the provider registry)',
     rows:D=>D.counties.filter(c=>nz(sg(c,'ws'))+nz(sg(c,'occ'))>0), sort:(a,b)=>(nz(sg(b,'ws'))+nz(sg(b,'occ')))-(nz(sg(a,'ws'))+nz(sg(a,'occ'))),
@@ -687,23 +688,23 @@ const VIEWS={
     shade:{val:c=>nz(sg(c,'ws'))+nz(sg(c,'occ')),zero:true,what:'Workplace and occupational-health clinics',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
     rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
-    big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''} to ${dy.partb_latest||''}</span>`,
+    big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''}&ndash;${dy.partb_latest||''}</span>`,
     dots:{show:()=>true,size:true,val:p=>p.decline_band==='nodata'||(p.decline_band!=='stopped'&&p.benes_pct_change==null)?null:lossKey(p),low:true,what:'Change in Medicare patients',lo:'grew or held',hi:'largest fall'}},
   d_near:{kind:'doctors',group:'Doctors',label:'Other doctors within 4 miles',title:'Other doctors within 4 miles',
     rows:D=>D.doctors.filter(isWd), sort:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b),
-    big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>active PCPs within 4 miles</span>`,
+    big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>PCPs within 4 miles</span>`,
     dots:{show:isWd,val:p=>p.nearby_active_pcps,low:true,what:'Other doctors within 4 miles',lo:'more nearby',hi:'fewer nearby'}},
   d_dual:{kind:'doctors',group:'Doctors',label:'Patients also on Medicaid',title:'Share of Medicare patients also on Medicaid',
     rows:D=>D.doctors.filter(p=>p.dual_pct!=null), sort:(a,b)=>b.dual_pct-a.dual_pct,
-    big:p=>`<b>${p.dual_pct}%</b><span>of Medicare patients also on Medicaid, ${SUMMARY.data_years?.partb_latest||''}</span>`,
+    big:p=>`<b>${p.dual_pct}%</b><span>also on Medicaid</span>`,
     dots:{show:p=>p.dual_pct!=null,val:p=>p.dual_pct,what:'Patients also on Medicaid',lo:'lower share',hi:'higher share'}},
   d_awv:{kind:'doctors',group:'Doctors',label:'Wellness visits billed',title:'Annual wellness visits billed, 2024',
     rows:D=>D.doctors.filter(p=>(p.awv22||0)+(p.awv24||0)>0), sort:(a,b)=>(b.awv24||0)-(a.awv24||0),
-    big:p=>`<b>${fmt(p.awv24||0)}</b><span>wellness visits in 2024 (2022: ${fmt(p.awv22||0)})</span>`,
+    big:p=>`<b>${fmt(p.awv24||0)}</b><span>wellness visits (2022: ${fmt(p.awv22||0)})</span>`,
     dots:{show:p=>(p.awv22||0)+(p.awv24||0)>0,size:false,val:p=>p.awv24||0,what:'Wellness visits billed, 2024',lo:'fewer',hi:'more'}},
   i_exp:{kind:'insurers',group:'Insurers',label:'Members where doctors are winding down',title:'Insurer members where doctors are winding down',
     rows:D=>D.insurers, sort:(a,b)=>b.exposed-a.exposed,
-    big:i=>`<b>${short(i.exposed)}</b><span>members in counties with doctors winding down</span>`,
+    big:i=>`<b>${short(i.exposed)}</b><span>members where doctors are winding down</span>`,
     shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_dsnp:{kind:'insurers',group:'Insurers',label:'Dual-eligible plan (D-SNP) members',title:'Insurer members in dual-eligible special-needs plans',
     rows:D=>D.insurers.filter(i=>i.dsnp>0), sort:(a,b)=>b.dsnp-a.dsnp,
@@ -839,10 +840,10 @@ function buildSelect(){
 }
 const CATMETA={
   active:{c:'C',col:'var(--accent)',cls:'active',label:'Corner market',sub:'Corner already operates here'},
-  expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned expansion market for Corner'},
-  fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP full practice authority',sub:'NPs can practise and open a clinic without a physician agreement (2025 list; verify)'},
-  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Every county in the country, coloured by the "Rank by" choice. Hover a state for its numbers; click it to open its counties, doctors, ZIP codes and employers.'},
-  non_fpa:{c:'◐',col:'var(--unknown)',cls:'non',label:'Physician agreement required',sub:'NPs need a collaborating or supervising physician arrangement here; rules vary by state (verify)'}
+  expansion:{c:'P',col:'var(--warn)',cls:'expansion',label:'Planned expansion',sub:'Planned Corner market'},
+  fpa:{c:'✓',col:'var(--ok)',cls:'fpa',label:'NP full practice authority',sub:'NPs practise without a physician agreement (2025 list; verify)'},
+  us:{c:'US',col:'var(--accent)',cls:'active',label:'All states',sub:'Hover a state for its numbers; click to open it.'},
+  non_fpa:{c:'◐',col:'var(--unknown)',cls:'non',label:'Physician agreement required',sub:'NPs need a physician agreement here (verify)'}
 };
 
 async function selectState(st,keepOpen){
@@ -851,11 +852,11 @@ async function selectState(st,keepOpen){
   if(!keepOpen) closeRec(true);
   const s=D.sum, m=CATMETA[s.corner_status]||CATMETA.non_fpa;
   el('stBadge').innerHTML=`<span class="badge ${m.cls}">${m.label}</span>`;
-  el('stSub').textContent=m.sub;
+  el('stSub').textContent=st==='US'?m.sub:''; el('stBadge').title=m.sub;
   el('stCardBtn').style.display=st==='US'?'none':'';
   const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
-  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients in those practices (estimate)`+
-    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors age 66+</span>`;
+  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients (estimate)`+
+    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors 66+</span>`;
   drawLayers(); applyFilter(); renderRail(); renderLegend(); fitState();
   if(typeof chatWelcomeRefresh==='function') chatWelcomeRefresh();
 }
@@ -915,7 +916,11 @@ function drawLayers(){
   ctyLayer=L.geoJSON({type:'FeatureCollection',features:STATE.counties},{pane:'cty',interactive:!isUS(),style:countyStyle,
     onEachFeature:(f,l)=>{
       const q=f.properties;
-      l.bindTooltip(()=>{const c=D.byFips.get(q.GEOID)||{};return `<b>${esc(q.NAME)}</b><br>${plu(c.winding_down||0,'solo doctor')} winding down · ${fmt(c.patients||0)} Medicare patients with them<br>${q.supply_per_10k??'—'} PCPs per 10k residents`;},{sticky:true});
+      // The hover shows the county's number for whatever "Rank by" is set to.
+      l.bindTooltip(()=>{const c=D.byFips.get(q.GEOID), v=view(); let t='';
+        if(c&&v.kind==='counties'){ try{ t=v.rows(D).includes(c)?v.big(c).replace(/<\/b>/,'</b> ').replace(/<\/?span>/g,' ').replace(/<i class="sig/g,' &middot; <i class="sig'):(v.shade&&v.shade.zero?'None':'No data'); }catch(e){ t=''; } }
+        else if(c) t=`${plu(c.winding_down||0,'solo doctor')} winding down &middot; ${fmt(c.patients||0)} Medicare patients`;
+        return `<b>${esc(q.NAME)}</b><br>${t}`;},{sticky:true});
       l.on('click',()=>{const c=D.byFips.get(q.GEOID); if(c) openRec(c._id);});
     }}).addTo(map);
   pinLayer=L.layerGroup([],{pane:'pins'}).addTo(map);
@@ -940,8 +945,8 @@ function renderLegend(){
   const bar=`linear-gradient(90deg,${[0,.25,.5,.75,1].map(rampColor).join(',')})`;
   el('legend').innerHTML=`<div class="lt">${esc(k.what)}</div><div class="bar" style="background:${bar}"></div>`+
     `<div class="ends"><span>${esc(k.lo)}</span><span>${esc(k.hi)}</span></div>`+
-    `<div class="ln">${onDots?'Dot colour':'County colour'} follows the &ldquo;Rank by&rdquo; choice; redder is nearer the top of the list.${onDots&&v.dots.size?` Dot size = Medicare patients in ${dy.partb_base||''}; grey = no Medicare count on file.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':''}</div>`+
-    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers. Click it to open its counties, doctors and ZIP codes.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors age 66+'}</div>`);
+    `<div class="ln">${onDots?'Dots: redder = higher on the list.':''}${onDots&&v.dots.size?` Size = Medicare patients, ${dy.partb_base||''}; grey = no count.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':(v.shade&&D.counties.some(c=>v.shade.val(c)==null)?' Unshaded = no data.':'')}</div>`+
+    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers; click to open it.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors 66+'}</div>`);
 }
 function setView(k){
   VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
@@ -979,9 +984,9 @@ function rowHtml(v,r,i){
   const dy=SUMMARY.data_years||{};
   let sub,chips;
   if(v.kind==='counties'){
-    sub=`${fmt(r.residents)} residents · ${r.per10k??'—'} PCPs per 10k`;
-    chips=(r.steep?`<span class="chip crit">${r.steep} down 40%+ or stopped</span>`:'')+
-      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with under 20 PCPs within 4 mi</span>`:'');
+    sub=`${fmt(r.residents)} residents · ${r.per10k??'—'} PCPs/10k`;
+    chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit">${r.steep} down 40%+</span>`:'')+
+      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with few PCPs nearby</span>`:'');
   }else if(v.kind==='doctors'){
     sub=`${esc(r.city)} · ${esc(r.specialty)}`;
     chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(r.band_label||'No Medicare data')}</span>`+
@@ -1066,18 +1071,18 @@ function countyHtml(c){
   const dy=SUMMARY.data_years||{}, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
   const names=wd.slice(0,3).map(p=>`${lk(p._id,p.name)} (${esc(p.city)}, ${p.decline_band==='stopped'?'stopped billing':pct(p.benes_pct_change)})`).join(', ');
   return `<div class="d-eye">County &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(c.name)}</h2>
-    <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> active PCPs &middot; <b>${c.per10k??'—'}</b> PCPs per 10k residents</div>
-    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors age 66+')}${tile(fmt(c.patients),'Medicare patients with doctors winding down')}</div>
-    <div class="d-note">Winding down = 20% or more fewer Medicare patients ${dy.partb_base||''} to ${dy.partb_latest||''}, or billing stopped. Fee-for-service Medicare only.</div>
+    <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> PCPs &middot; <b>${c.per10k??'—'}</b> per 10k</div>
+    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors 66+')}${tile(fmt(c.patients),'their Medicare patients')}</div>
+    <div class="d-note">Winding down = Medicare patients down 20%+ ${dy.partb_base||''}&ndash;${dy.partb_latest||''}, or billing stopped.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button><button type="button" class="dw-ask alt" data-instant="brief">Full brief</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     ${gapsHtml(c)}${cmpHtml(c)}
     <div class="sec"><h4>What the data shows</h4>${opps([
       wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
-        :(c.at_risk?`No solo doctor here shows a 20% drop. <b>${plu(c.at_risk,'solo doctor')}</b> age 66+ in the county. ${seeChat('county_doctors')}`:'I hold no solo doctors age 66+ in this county.'),
-      c.zips.length?`<b>ZIP codes with two or more winding down at once:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
-      `<b>Local supply:</b> ${c.per10k??'—'} PCPs per 10k residents${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} federal shortage line</span>`:`, above the ${SHORTAGE} federal shortage line`):''}.`+
-        (wd.length?` ${c.wd_thin} of the ${wd.length} winding down ${c.wd_thin===1?'has':'have'} fewer than 20 PCPs within 4 miles.`:''),
-      c.insurers.length?`<b>Insurers with members here:</b> ${c.insurers.slice(0,3).map(i=>`${i._id?lk(i._id,i.name):esc(i.name)} (${fmt(i.members)} members, ${i.share}% of county Medicare Advantage)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
+        :(c.at_risk?`None winding down; <b>${plu(c.at_risk,'solo doctor')}</b> 66+. ${seeChat('county_doctors')}`:'No solo doctors 66+ here.'),
+      c.zips.length?`<b>ZIPs with 2+ winding down:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
+      `<b>Supply:</b> ${c.per10k??'—'} PCPs per 10k${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
+        (wd.length&&c.wd_thin?` ${c.wd_thin} of ${wd.length} winding down ${c.wd_thin===1?'has':'have'} under 20 PCPs within 4 miles.`:''),
+      c.insurers.length?`<b>Medicare Advantage insurers:</b> ${c.insurers.slice(0,3).map(i=>`${i._id?lk(i._id,i.name):esc(i.name)} (${fmt(i.members)}, ${i.share}%)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
     ])}</div>${signalsHtml(c)}`;
 }
 // One line per measure, all laid out the same way: the county's value, how many times the
@@ -1086,14 +1091,14 @@ function countyHtml(c){
 function gapsHtml(c){
   const k=calcOf(c), sn=esc(D&&!isUS()?D.name:(SUMMARY.states[c._st]||{}).name||'the state'), so=standsOut(c), m=k.mix;
   const L=[
-    k.short>0?`<b>${fmt(k.short)} more primary-care doctors</b> would bring the county to ${sn}'s rate per resident (now ${fmt(k.rpd)} residents for each doctor).`:'',
-    k.awv_gap>0?`<b>About ${fmt(k.awv_gap)} annual wellness visits a year</b> fewer than at ${sn}'s rate, among roughly ${fmt(k.tm)} traditional-Medicare patients.`:'',
-    k.er_x>0?`<b>About ${fmt(k.er_x)} emergency visits a year</b> more than at ${sn}'s rate (traditional Medicare).`:'',
-    m?`<b>Who pays:</b> about ${fmt(m[0])} residents with employer cover, ${fmt(m[1])} on Medicaid, ${fmt(m[2])} uninsured (all under 65), ${fmt(m[3])} in Medicare Advantage${m[4]?` and ${fmt(m[4])} in traditional Medicare`:''}.`:'',
-    needLists(c).length?`<b>In the worst quarter of ${sn}'s counties on ${needLists(c).length} of 10 need measures:</b> ${needLists(c).map(esc).join('; ')}.`:'',
-    so.length?`<b>In the tenth of US counties with the most need or cost on:</b> ${so.map(esc).join('; ')}.`:''
+    k.short>0?`<b>${fmt(k.short)} more primary-care doctors</b> to match ${sn}'s rate (${fmt(k.rpd)} residents per doctor now).`:'',
+    k.awv_gap>0?`<b>About ${fmt(k.awv_gap)} fewer wellness visits a year</b> than at ${sn}'s rate.`:'',
+    k.er_x>0?`<b>About ${fmt(k.er_x)} more emergency visits a year</b> than at ${sn}'s rate.`:'',
+    m?`<b>Who pays:</b> employer ${fmt(m[0])}, Medicaid ${fmt(m[1])}, uninsured ${fmt(m[2])} (under 65); Medicare Advantage ${fmt(m[3])}${m[4]?`, traditional Medicare ${fmt(m[4])}`:''}.`:'',
+    needLists(c).length?`<b>Worst quarter of ${sn} on ${needLists(c).length} of 10 need measures:</b> ${needLists(c).map(esc).join('; ')}.`:'',
+    so.length?`<b>Top tenth of US counties on:</b> ${so.map(esc).join('; ')}.`:''
   ].filter(Boolean);
-  return L.length?`<div class="sec"><h4>Worked out for this county</h4>${opps(L)}<div class="d-note">Sums against the state's own rate, not forecasts. Wellness visits are counted where the clinician practises, so residents seen in a neighbouring county are missed.</div></div>`:'';
+  return L.length?`<div class="sec"><h4>Worked out for this county</h4>${opps(L)}<details class="more"><summary>About these numbers</summary><div class="d-note">Sums against the state's rate, not forecasts. Wellness visits count where the clinician practises, so residents seen in a neighbouring county are missed. Visit counts are traditional Medicare only.</div></details></div>`:'';
 }
 function cmpHtml(c){
   const S=SUMMARY.states[c._st]||{}, R=(S.signals||{}).rates||{}, st=c._st, rows=[];
@@ -1109,28 +1114,23 @@ function cmpHtml(c){
     rows.push(`<div class="cmp-row"><span class="cmp-v ${cls}">${pre}${n1(v)}${unit||''}</span><span class="cmp-r ${cls}">${r||'&mdash;'}</span><span class="cmp-l">${label}${s!=null?` <small>(${st} ${pre}${n1(s)}${unit||''}${note?'; '+note:''})</small>`:(note?` <small>(${note})</small>`:'')}</span></div>`);
   };
   const ucS=S.population&&(S.signals||{}).uc!=null?S.signals.uc/S.population*1e5:null;
-  add(c.per10k,S.pcp_per_10k,'primary-care doctors per 10k residents','low');
-  add(sg(c,'awv24'),R.awv24,'wellness visits per 100 Medicare patients','low','',sg(c,'awv22')!=null?'2022 here: '+sg(c,'awv22'):'');
-  add(sg(c,'er'),R.er,'emergency visits per 1,000 Medicare patients','high');
-  add(sg(c,'fac24'),R.fac24,'of office visits billed at hospital (facility) rates','high','%',sg(c,'fac22')!=null?'2022 here: '+sg(c,'fac22')+'%':'');
-  add(sg(c,'cov_mcd'),R.cov_mcd,'of under-65s on Medicaid','high','%');
-  add(sg(c,'cov_none'),R.cov_none,'of under-65s uninsured','high','%');
+  add(c.per10k,S.pcp_per_10k,'primary-care doctors per 10k','low');
+  add(sg(c,'awv24'),R.awv24,'wellness visits per 100 Medicare patients','low','',sg(c,'awv22')!=null?'2022: '+sg(c,'awv22'):'');
+  add(sg(c,'er'),R.er,'ER visits per 1,000 Medicare patients','high');
+  add(sg(c,'fac24'),R.fac24,'of visits billed at facility rates','high','%',sg(c,'fac22')!=null?'2022: '+sg(c,'fac22')+'%':'');
+  add(sg(c,'cov_mcd'),R.cov_mcd,'under-65s on Medicaid','high','%');
+  add(sg(c,'cov_none'),R.cov_none,'under-65s uninsured','high','%');
   add(sg(c,'income'),R.income,'median household income','low','',null,'$');
-  add(sg(c,'p65_growth'),R.p65_growth,'growth in residents aged 65+, 2020 to 2025','high','%',sg(c,'p65_added')!=null?fmt(sg(c,'p65_added'))+' more people here':'');
-  add(sg(c,'p65_share'),R.p65_share,'of residents are 65 or older','','%');
-  add(sg(c,'permits_per1k'),R.permits_per1k,'new homes permitted per 1,000 residents, 2025','');
-  add(sg(c,'m_rated')?Math.round(1000*nz(sg(c,'m_low'))/sg(c,'m_rated'))/10:null,R.pct_low,'of Medicare Advantage members are in plans rated under 4 stars','high','%');
-  add(sg(c,'kids_share'),R.kids_share,'of residents are under 18','','%');
-  add(sg(c,'women_share'),R.women_share,'of residents are women aged 15 to 44','','%');
-  add(sg(c,'p85_share'),R.p85_share,'of residents are 85 or older','','%');
-  add(sg(c,'rate'),R.rate,'Medicare pays a plan per member per year (before bonus)','','',null,'$');
-  add(sg(c,'np24'),R.np24,'of primary-care visits by nurse practitioners','', '%');
-  add(sg(c,'ma_rate'),R.ma_rate,'of Medicare patients in Medicare Advantage','','%');
-  add(sg(c,'uc_per100k'),ucS,'urgent-care centres per 100k residents','');
-  add(sg(c,'lep'),R.lep,'of households with limited English','','%');
+  add(sg(c,'p65_growth'),R.p65_growth,'growth in residents 65+, 2020&ndash;25','high','%',sg(c,'p65_added')!=null?'+'+fmt(sg(c,'p65_added')):'');
+  add(sg(c,'p65_share'),R.p65_share,'residents 65+','','%');
+  add(sg(c,'m_rated')?Math.round(1000*nz(sg(c,'m_low'))/sg(c,'m_rated'))/10:null,R.pct_low,'Medicare Advantage members in plans under 4 stars','high','%');
+  add(sg(c,'rate'),R.rate,'Medicare pays a plan per member a year','','',null,'$');
+  add(sg(c,'np24'),R.np24,'primary-care visits by NPs','', '%');
+  add(sg(c,'ma_rate'),R.ma_rate,'Medicare patients in Medicare Advantage','','%');
+  add(sg(c,'lep'),R.lep,'households with limited English','','%');
   if(!rows.length) return '';
   return `<div class="sec"><h4>Compared with ${esc((S.name)||st)}</h4><div class="cmp">${rows.join('')}</div>
-    <div class="cmp-key"><span><i style="background:var(--crit)"></i>more need or cost than the state</span><span><i style="background:var(--ok)"></i>less</span><span><i style="background:var(--faint)"></i>about the same, or no direction</span></div></div>`;
+    <div class="cmp-key"><span><i style="background:var(--crit)"></i>worse than state</span><span><i style="background:var(--ok)"></i>better</span><span><i style="background:var(--faint)"></i>about the same</span></div></div>`;
 }
 // Medicaid managed-care plans whose service area includes the county (general plans first).
 function mcdPlans(c){
@@ -1157,57 +1157,57 @@ function signalsHtml(c){
   const G=new Map(); c.groupList.forEach(x=>G.set(x.group,(G.get(x.group)||0)+1));
   const grp=[...G.entries()].sort((a,b)=>b[1]-a[1]);
   const pc=[
-    A.length?`<b>${plu(A.length,'practice')} absorbed by a larger group:</b> ${A.slice(0,3).map(x=>`${esc(orgName(x.name))} &rarr; ${esc(orgName(x.buyer))} (${x.moved} of ${x.clinicians} clinicians)`).join('; ')}${A.length>3?` and ${A.length-3} more`:''}.`+
-      (s.absorbed_hosp?` ${s.absorbed_hosp} of them now under an organisation with a hospital or health-system name.`:''):'',
-    grp.length?`<b>${plu(c.groupList.length,'primary-care doctor')} moved from a 1&ndash;2 clinician practice to a group of 25+:</b> ${grp.slice(0,3).map(([g,n])=>`${esc(orgName(g))} (${n})`).join(', ')}${grp.length>3?` and ${grp.length-3} more groups`:''}.`:'',
-    Cl.length?`<b>${plu(Cl.length,'primary-care site')} no longer listed:</b> ${Cl.slice(0,3).map(x=>`${esc(orgName(x.name))}, ${esc(x.city)} ${esc(x.zip)} (${x.pc} primary-care clinicians, ${fmt(x.patients)} Medicare patients)`).join('; ')}${Cl.length>3?` and ${Cl.length-3} more`:''}.`:'',
-    s.fac24!=null?`<b>Facility billing:</b> ${s.fac24}% of primary-care office visits billed in a facility setting in 2024${s.fac22!=null?` (2022: ${s.fac22}%)`:''}${s.fac_switch?`; ${plu(s.fac_switch,'clinician')} switched to mostly facility billing`:''}.`:''
+    A.length?`<b>${plu(A.length,'practice')} absorbed:</b> ${A.slice(0,3).map(x=>`${esc(orgName(x.name))} &rarr; ${esc(orgName(x.buyer))} (${x.moved} of ${x.clinicians} clinicians)`).join('; ')}${A.length>3?` and ${A.length-3} more`:''}.`+
+      (s.absorbed_hosp?` ${s.absorbed_hosp} now under a hospital or health system.`:''):'',
+    grp.length?`<b>${plu(c.groupList.length,'doctor')} moved from solo to a 25+ group:</b> ${grp.slice(0,3).map(([g,n])=>`${esc(orgName(g))} (${n})`).join(', ')}${grp.length>3?` and ${grp.length-3} more`:''}.`:'',
+    Cl.length?`<b>${plu(Cl.length,'site')} no longer listed:</b> ${Cl.slice(0,3).map(x=>`${esc(orgName(x.name))}, ${esc(x.city)} ${esc(x.zip)} (${x.pc} clinicians, ${fmt(x.patients)} Medicare patients)`).join('; ')}${Cl.length>3?` and ${Cl.length-3} more`:''}.`:'',
+    s.fac24!=null?`<b>Facility billing:</b> ${s.fac24}% of office visits in 2024${s.fac22!=null?` (2022: ${s.fac22}%)`:''}${s.fac_switch?`; ${plu(s.fac_switch,'clinician')} switched to it`:''}.`:''
   ].filter(Boolean);
   const pp=[
-    s.np24!=null?`<b>Nurse practitioners:</b> ${s.np24}% of Medicare primary-care office visits were billed by NPs in 2024${s.np22!=null?` (2022: ${s.np22}%)`:''}; ${plu(nz(s.np_n),'NP')} and ${plu(nz(s.pa_n),'physician assistant')} billed 50+ such visits.`:'',
-    s.dsnp?`<b>Dual-eligible plans (D-SNP):</b> ${fmt(s.dsnp)} members on Medicare and Medicaid plans.`:'',
-    s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 traditional-Medicare patients in 2024${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
-    s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}${s.uc_per100k!=null?`, ${s.uc_per100k} per 100k residents`:''}.`:'',
-    s.cov_mcd!=null?`<b>Medicaid:</b> ${s.cov_mcd}% of residents under 65 (${fmt(nz(s.mcd_n))} people)${mcdPlanNames(c).length?`; all ${mcdPlanNames(c).length} general managed-care plans serving the county: ${mcdPlanNames(c).map(esc).join(', ')}`:''}.${(s.mcdc||[]).length?` <b>Plan members living here</b> (${esc(s.mcdc_asof||'')}): ${s.mcdc.map(r=>`${esc(r[0])} ${fmt(r[1])}`).join(', ')}.`:''}`:''
+    s.np24!=null?`<b>Nurse practitioners:</b> ${s.np24}% of Medicare primary-care visits in 2024${s.np22!=null?` (2022: ${s.np22}%)`:''}; ${plu(nz(s.np_n),'NP')}, ${plu(nz(s.pa_n),'physician assistant')}.`:'',
+    s.dsnp?`<b>D-SNP (Medicare + Medicaid) members:</b> ${fmt(s.dsnp)}.`:'',
+    s.er!=null?`<b>Emergency visits:</b> ${fmt(s.er)} per 1,000 Medicare patients${s.ma_rate!=null?`; ${s.ma_rate}% of Medicare patients are in Medicare Advantage`:''}.`:'',
+    s.uc?`<b>Urgent care:</b> ${plu(s.uc,'centre')}.`:'',
+    s.cov_mcd!=null?`<b>Medicaid:</b> ${s.cov_mcd}% of under-65s (${fmt(nz(s.mcd_n))})${mcdPlanNames(c).length?`; all ${mcdPlanNames(c).length} general plans: ${mcdPlanNames(c).map(esc).join(', ')}`:''}.${(s.mcdc||[]).length?` <b>Members here</b> (${esc(s.mcdc_asof||'')}): ${s.mcdc.map(r=>`${esc(r[0])} ${fmt(r[1])}`).join(', ')}.`:''}`:''
   ].filter(Boolean);
   const em=[
-    s.jobs?`<b>Jobs:</b> ${fmt(s.jobs)} in 2022${s.job_growth!=null?` (${s.job_growth>0?'+':''}${s.job_growth}% since 2019)`:''}; ${plu(nz(s.est100),'workplace')} with 100+ staff${s.est500?`, ${s.est500} with 500+`:''}${s.jobs_per_worker!=null?`; ${s.jobs_per_worker} jobs per employed resident`:''}.`:'',
-    s.cov_emp!=null?`<b>Under-65 health cover:</b> ${s.cov_emp}% through an employer, ${s.cov_mcd}% Medicaid, ${s.cov_none}% uninsured (${fmt(nz(s.u65))} residents under 65).`:'',
-    s.emps&&s.emps.length?`<b>Largest employer health plans based here:</b> ${s.emps.slice(0,3).map(([n,cy,l,ad,ph,k])=>`${esc(orgName(n))}, ${esc(cy)} (${fmt(l)} members${SPONSOR_KIND[k]?`; ${SPONSOR_KIND[k]}`:''})`).join('; ')}${s.hp_n>3?` and ${fmt(s.hp_n-3)} more`:''}.`:'',
-    nz(s.ws)+nz(s.occ)?`<b>Workplace clinics:</b> ${plu(nz(s.ws),'workplace clinic')} and ${plu(nz(s.occ),'occupational-health site')} in the provider registry.`:''
+    s.jobs?`<b>Jobs:</b> ${fmt(s.jobs)}; ${plu(nz(s.est100),'workplace')} with 100+ staff${s.est500?`, ${s.est500} with 500+`:''}.`:'',
+    s.cov_emp!=null?`<b>Under-65 cover:</b> ${s.cov_emp}% employer, ${s.cov_mcd}% Medicaid, ${s.cov_none}% uninsured.`:'',
+    s.emps&&s.emps.length?`<b>Largest employer plans based here:</b> ${s.emps.slice(0,3).map(([n,cy,l,ad,ph,k])=>`${esc(orgName(n))}, ${esc(cy)} (${fmt(l)} members${SPONSOR_KIND[k]?`; ${SPONSOR_KIND[k]}`:''})`).join('; ')}${s.hp_n>3?` and ${fmt(s.hp_n-3)} more`:''}.`:'',
+    nz(s.ws)+nz(s.occ)?`<b>Workplace clinics:</b> ${nz(s.ws)}, plus ${plu(nz(s.occ),'occupational-health site')}.`:''
   ].filter(Boolean);
   const AM=SUMMARY.access||{}, shut=s.shut||[], M=s.ma27||[];
   const low=M.filter(r=>r[2]!=null&&r[2]<4), cap=M.filter(r=>r[6]>0);
   const ss=[
-    s.hpsa?`<b>Federal shortage area:</b> ${esc(s.hpsa)} is a designated primary-care shortage area${s.hpsa_score?` (score ${s.hpsa_score} of 25; higher means greater need)`:''}.`:'',
+    s.hpsa?`<b>Federal shortage area:</b> ${esc(s.hpsa)}${s.hpsa_score?` (need score ${s.hpsa_score} of 25)`:''}.`:'',
     nz(s.hosp_n)+nz(s.chc_n)+nz(s.rhc_n)?`<b>Open now:</b> ${plu(nz(s.hosp_n),'hospital')}, ${plu(nz(s.chc_n),'community health centre site')}, ${plu(nz(s.rhc_n),'rural health clinic')}.`:'',
     shut.length?`<b>${plu(nz(s.shut_n),'site')} left Medicare since 2023${s.shut_hosp?`, ${plu(s.shut_hosp,'hospital')} among them`:''}:</b> ${shut.slice(0,4).map(x=>`${esc(x[0])}, ${esc(x[1])} ${esc(x[2])} (${esc(x[3])}${x[6]?`, ${x[6]} beds`:''}; ${esc(x[4])}; ${esc(x[5])})`).join('; ')}${s.shut_n>4?` and ${s.shut_n-4} more`:''}.`:''
   ].filter(Boolean);
   const mp=[
     M.length?`<b>${plu(M.length,'insurer')} sell Medicare Advantage plans here for ${esc((AM.ma_years||[])[1]||'next year')}:</b> ${M.slice(0,5).map(r=>`${esc(r[0])} (${plu(r[1],'plan')}${r[2]!=null?`, ${r[2]===r[3]?r[2]:r[2]+'&ndash;'+r[3]} stars`:''})`).join(', ')}${M.length>5?` and ${M.length-5} more`:''}.`:'',
-    (s.ma_in||[]).length?`<b>Entering:</b> ${s.ma_in.map(esc).join(', ')} sold no plan here in ${esc((AM.ma_years||[])[0]||'the year before')}.`:'',
-    (s.ma_out||[]).length?`<b>Leaving:</b> ${s.ma_out.map(esc).join(', ')} sold plans here in ${esc((AM.ma_years||[])[0]||'the year before')} and none now; their members must pick another plan.`:'',
-    low.length?`<b>Below 4 stars:</b> ${low.slice(0,6).map(r=>`${esc(r[0])} (${r[2]})`).join(', ')}${low.length>6?` and ${low.length-6} more`:''} have at least one plan here rated under 4 stars, the line for Medicare's quality bonus.`:'',
-    cap.length?`<b>Enrolment caps:</b> ${cap.map(r=>`${esc(r[0])} (${plu(r[6],'plan')})`).join(', ')} told Medicare they will limit how many members these plans take.`:''
+    (s.ma_in||[]).length?`<b>Entering:</b> ${s.ma_in.map(esc).join(', ')} (no plan here in ${esc((AM.ma_years||[])[0]||'the year before')}).`:'',
+    (s.ma_out||[]).length?`<b>Leaving:</b> ${s.ma_out.map(esc).join(', ')} (sold here in ${esc((AM.ma_years||[])[0]||'the year before')}, not now; members must switch).`:'',
+    low.length?`<b>Below 4 stars:</b> ${low.slice(0,6).map(r=>`${esc(r[0])} (${r[2]})`).join(', ')}${low.length>6?` and ${low.length-6} more`:''} have a plan under 4 stars, the bonus line.`:'',
+    cap.length?`<b>Enrolment caps:</b> ${cap.map(r=>`${esc(r[0])} (${plu(r[6],'plan')})`).join(', ')} will cap enrolment.`:''
   ].filter(Boolean);
   const IM=(SUMMARY.incentives||{}), MS=IM.measures||{}, ST=s.stars||[], money=v=>'$'+(v>=1e6?(Math.round(v/1e5)/10)+' million':fmt(Math.round(v)));
   const lowIns=ST.filter(r=>r[3]>0), weakIns=ST.filter(r=>(r[5]||[]).length);
   const yrs=5, g=s.p65_growth, minNext=s.net_min&&g!=null?Math.ceil(s.net_min*(1+g/100)):null;
   const iv=[
-    s.m_rated?`<b>${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members here are in plans rated under 4 stars</b>${s.m_half?`, ${fmt(s.m_half)} of them at 3.5, a half-star below the line`:''}. Reaching 4 stars raises Medicare's payment rate here by <b>$${fmt(nz(s.bonus))}</b> per member a year${s.bonus_gap?`: up to <b>${money(s.bonus_gap)}</b> a year across those members`:''}.`:'',
-    lowIns.length?`<b>Insurers under 4 stars here:</b> ${lowIns.slice(0,5).map(r=>`${esc(r[0])} (${fmt(r[3])} members; average ${r[2]} stars${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}.`:'',
+    s.m_rated?`<b>${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members are in plans under 4 stars</b>${s.m_half?`, ${fmt(s.m_half)} at 3.5`:''}. Reaching 4 stars adds <b>$${fmt(nz(s.bonus))}</b> per member a year${s.bonus_gap?`: up to <b>${money(s.bonus_gap)}</b> a year`:''}.`:'',
+    lowIns.length?`<b>Insurers under 4 stars here:</b> ${lowIns.slice(0,5).map(r=>`${esc(r[0])} (${fmt(r[3])} members; ${r[2]} stars${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}.`:'',
     weakIns.length?`<b>Weak primary-care scores (2 stars or fewer):</b> ${weakIns.slice(0,5).map(r=>`${esc(r[0])}: ${r[5].map(k=>(MS[k]||{}).name||k).join(', ')}`).join('; ')}.`:'',
-    s.net_min?`<b>Network rule:</b> ${esc(s.net_type)} county. Each plan must contract at least <b>${s.net_min}</b> primary-care ${s.net_min===1?'provider':'providers'} within ${s.net_time} minutes or ${s.net_dist} miles of its members. The county has ${fmt(c.active_pcps)} active primary-care ${c.active_pcps===1?'doctor':'doctors'}${c.active_pcps<s.net_min?', <span class="hi">fewer than that minimum</span>':c.active_pcps<2*s.net_min?', <span class="hi">less than twice that minimum</span>':''}.${s.net_custom?` <span class="hi">Medicare has lengthened the distance limit here from the standard ${s.net_custom} miles because providers are scarce${s.net_wider?` (${s.net_wider[0]} to ${s.net_wider[1]} miles for 2027)`:''}.</span>`:''}${minNext&&minNext>s.net_min?` The minimum follows the county's Medicare population; at the 2020&ndash;25 growth in residents 65+ it would reach ${minNext}.`:''}`:'',
-    (s.gap||[]).length?`<b>Sell next door, not here:</b> ${s.gap.map(r=>`${esc(r[0])} (in ${r[1]} of ${r[2]} neighbouring counties, ${r[3]}% of their members; about ${fmt(r[4])} members and ${money(r[5])} a year at that share)`).join('; ')}.`:'',
-    (s.aco||[]).length?`<b>Doctor groups paid on cost and quality with practices here:</b> ${s.aco.slice(0,4).map(r=>`${esc(r[0])} (${fmt(r[2])} primary-care clinicians)`).join(', ')}${s.aco.length>4?` and ${s.aco.length-4} more`:''}.`:''
+    s.net_min?`<b>Network rule:</b> ${esc(s.net_type)} county. Each plan must contract <b>${s.net_min}</b>+ primary-care ${s.net_min===1?'provider':'providers'} within ${s.net_time} min or ${s.net_dist} miles of members. The county has ${fmt(c.active_pcps)}${c.active_pcps<s.net_min?', <span class="hi">fewer than that minimum</span>':c.active_pcps<2*s.net_min?', <span class="hi">less than twice that minimum</span>':''}.${s.net_custom?` <span class="hi">Medicare lengthened the distance limit from ${s.net_custom} miles because providers are scarce${s.net_wider?` (${s.net_wider[0]} to ${s.net_wider[1]} miles for 2027)`:''}.</span>`:''}${minNext&&minNext>s.net_min?` At 2020&ndash;25 growth in over-65s the minimum would reach ${minNext}.`:''}`:'',
+    (s.gap||[]).length?`<b>Sell next door, not here:</b> ${s.gap.map(r=>`${esc(r[0])} (in ${r[1]} of ${r[2]} neighbours; about ${fmt(r[4])} members and ${money(r[5])} a year at its share there)`).join('; ')}.`:'',
+    (s.aco||[]).length?`<b>Cost-and-quality doctor groups here:</b> ${s.aco.slice(0,4).map(r=>`${esc(r[0])} (${fmt(r[2])} clinicians)`).join(', ')}${s.aco.length>4?` and ${s.aco.length-4} more`:''}.`:''
   ].filter(Boolean);
   const snap=SUMMARY.signal_dates||{};
-  return (iv.length?`<div class="sec"><h4>What moves insurers here</h4>${opps(iv)}<div class="d-note">Star ratings and the bonus are per contract, which spans many counties; this is the county's slice. The dollar figure is the rise in Medicare's county payment rate at 4 stars (2027 rates): a ceiling, because a plan's payment depends on its bid and part must go to member benefits. 2027 ratings set the 2028 bonus. Network rules count the providers a plan has contracted, which are not public; nurse practitioners count toward the minimum only where they are the main source of primary care in a designated shortage area. Doctor groups are matched by practice name, so counts are a floor.</div></div>`:'')+
-    (ss.length?`<div class="sec"><h4>Sites and shortage areas</h4>${opps(ss)}${(()=>{ const L=hcSites(chatDataFor(c),c.fips); return L.length?`<details class="more"><summary>${L.length} community health centre ${L.length===1?'site':'sites'} with address and phone</summary>${L.slice(0,40).map(x=>`<div class="hc"><b>${esc(x.site)}</b> &middot; ${esc(x.run_by)}<br>${esc(x.address)}, ${esc(x.town)} ${esc(x.zip)}${x.phone?' &middot; '+esc(x.phone):''}</div>`).join('')}${L.length>40?`<div class="d-note">First 40 shown; ask the chat for a ZIP code's sites.</div>`:''}</details>`:''; })()}<div class="d-note">Sites from the CMS Provider of Services file (${esc(AM.pos||'')}). "Closed or merged" is one CMS code: the file does not say which, and a health centre site can also have moved under another site's number. It holds no patient counts, so it cannot show why a site closed. Shortage areas from HRSA.</div></div>`:'')+
-    (mp.length?`<div class="sec"><h4>Medicare Advantage plans for ${esc((AM.ma_years||[])[1]||'next year')}</h4>${opps(mp)}<div class="d-note">From the CMS plan lists for ${esc((AM.ma_years||[]).join(' and '))}. A plan on sale here says nothing about how many members it has or which doctors it uses. Stars are Medicare's ${esc(AM.stars_year||'')} ratings, set per contract, which usually covers many counties.</div></div>`:'')+
-    (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the new organisation's name only. <button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div></div>`:'')+
-    (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members. Medicaid share from the Census American Community Survey (2019&ndash;2023); Medicaid plans from the CMS Medicaid Managed Care Enrollment Report (2024), listed where the plan's service area names the county or the whole state.</div></div>`:'')+
-    (em.length?`<div class="sec"><h4>Employers</h4>${opps(em)}<div class="d-note">Jobs from Census County Business Patterns; cover from the Census American Community Survey (2019&ndash;2023); employer plans from Department of Labor Form 5500 filings for 2024, listed where the sponsor is based, not where staff work; clinics matched by name.</div></div>`:'');
+  return (iv.length?`<div class="sec"><h4>What moves insurers here</h4>${opps(iv)}<details class="more"><summary>About these numbers</summary><div class="d-note">Star ratings and the bonus are per contract, which spans many counties; this is the county's slice. The dollar figure is the rise in Medicare's county payment rate at 4 stars (2027 rates): a ceiling, because a plan's payment depends on its bid and part must go to member benefits. 2027 ratings set the 2028 bonus. Network rules count the providers a plan has contracted, which are not public; nurse practitioners count toward the minimum only where they are the main source of primary care in a designated shortage area. Doctor groups are matched by practice name, so counts are a floor.</div></details></div>`:'')+
+    (ss.length?`<div class="sec"><h4>Sites and shortage areas</h4>${opps(ss)}${(()=>{ const L=hcSites(chatDataFor(c),c.fips); return L.length?`<details class="more"><summary>${L.length} community health centre ${L.length===1?'site':'sites'} with address and phone</summary>${L.slice(0,40).map(x=>`<div class="hc"><b>${esc(x.site)}</b> &middot; ${esc(x.run_by)}<br>${esc(x.address)}, ${esc(x.town)} ${esc(x.zip)}${x.phone?' &middot; '+esc(x.phone):''}</div>`).join('')}${L.length>40?`<div class="d-note">First 40 shown; ask the chat for a ZIP code's sites.</div>`:''}</details>`:''; })()}<details class="more"><summary>About these numbers</summary><div class="d-note">Sites from the CMS Provider of Services file (${esc(AM.pos||'')}). "Closed or merged" is one CMS code: the file does not say which, and a health centre site can also have moved under another site's number. It holds no patient counts, so it cannot show why a site closed. Shortage areas from HRSA.</div></details></div>`:'')+
+    (mp.length?`<div class="sec"><h4>Medicare Advantage plans for ${esc((AM.ma_years||[])[1]||'next year')}</h4>${opps(mp)}<details class="more"><summary>About these numbers</summary><div class="d-note">From the CMS plan lists for ${esc((AM.ma_years||[]).join(' and '))}. A plan on sale here says nothing about how many members it has or which doctors it uses. Stars are Medicare's ${esc(AM.stars_year||'')} ratings, set per contract, which usually covers many counties.</div></details></div>`:'')+
+    (pc.length?`<div class="sec"><h4>Practice changes</h4>${opps(pc)}<div class="d-note"><button type="button" class="go" data-instant="practice_changes">All of them in chat &#10022;</button></div><details class="more"><summary>About these numbers</summary><div class="d-note">From the CMS doctor directory, ${esc(snap.old||'Dec 2024 and Nov 2025')} compared with ${esc(snap.now||'now')}, and Medicare billing 2022 vs 2024. A directory change can also be a re-registration; "hospital or health-system name" is read from the new organisation's name only.</div></details></div>`:'')+
+    (pp.length?`<div class="sec"><h4>Patients and plans</h4>${opps(pp)}<details class="more"><summary>About these numbers</summary><div class="d-note">Wellness and emergency visits are traditional Medicare only, for all patients living in the county, not one insurer's members. Medicaid share from the Census American Community Survey (2019&ndash;2023); Medicaid plans from the CMS Medicaid Managed Care Enrollment Report (2024), listed where the plan's service area names the county or the whole state.</div></details></div>`:'')+
+    (em.length?`<div class="sec"><h4>Employers</h4>${opps(em)}<details class="more"><summary>About these numbers</summary><div class="d-note">Jobs from Census County Business Patterns; cover from the Census American Community Survey (2019&ndash;2023); employer plans from Department of Labor Form 5500 filings for 2024, listed where the sponsor is based, not where staff work; clinics matched by name.</div></details></div>`:'');
 }
 function doctorHtml(p){
   const dy=SUMMARY.data_years||{}, by=dy.partb_base||'base', ly=dy.partb_latest||'latest';
@@ -1217,34 +1217,33 @@ function doctorHtml(p){
   return `<div class="d-eye">Solo doctor &middot; ${esc(p.specialty)} &middot; ${esc(p.city)}, ${esc(p._st)}</div><h2 class="d-name">${esc(p.name||'Unknown')}</h2>
     <div class="d-sub">${esc(p.credential||'')}${p.est_age!=null?` &middot; estimated age ${p.est_age} (graduated ${p.grad_year})`:''} &middot; ${ptype}</div>
     <div class="tiles">${tile(fmt(p.benes_base),`Medicare patients, ${by}`,'plain')}${tile(fmt(p.benes_latest),`Medicare patients, ${ly}`,'plain')}${tile(p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change),'change',cls==='cau'?'plain':cls)}</div>
-    <div class="d-note">${esc(p.band_label||'No Medicare volume on file')}. Fee-for-service Medicare only; counts under 11 are withheld by CMS. Age is estimated from graduation year.</div>
+    <div class="d-note">${esc(p.band_label||'No Medicare volume on file')}. Traditional Medicare only; age estimated from graduation year.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     <div class="sec"><h4>What the record shows</h4>${opps([
-      (lm!=null&&p.benes_pct_change!=null)?`<b>Against the local market:</b> PCPs in the same county changed <b>${pct(lm)}</b>. `+
-        (p.provider_specific?'This practice fell <span class="hi">further than its county</span>.':'This practice is close to its county. Fee-for-service counts also fall when patients move to Medicare Advantage.')
+      (lm!=null&&p.benes_pct_change!=null)?`<b>County trend:</b> PCPs here changed <b>${pct(lm)}</b>. `+
+        (p.provider_specific?'This practice fell <span class="hi">further</span>.':'This practice is close to that.')
         :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b>`:''),
-      `<b>Local supply:</b> ${fmt(p.nearby_active_pcps)} active PCPs within 4 miles${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k residents`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}. `+
-        (p.thin_local_supply?'<span class="hi">Fewer than 20 within 4 miles.</span>':'20 or more within 4 miles.'),
+      `<b>Supply:</b> ${p.thin_local_supply?'<span class="hi">':''}${fmt(p.nearby_active_pcps)} PCPs within 4 miles${p.thin_local_supply?'</span>':''}${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}.`,
       c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:''),
-      (p.awv22||p.awv24)?`<b>Annual wellness visits billed:</b> ${fmt(p.awv22||0)} in 2022, ${fmt(p.awv24||0)} in 2024.`:'',
-      p.dual_pct!=null?`<b>Also on Medicaid:</b> ${p.dual_pct}% of this doctor's Medicare patients in ${ly}.`:''
+      (p.awv22||p.awv24)?`<b>Wellness visits:</b> ${fmt(p.awv22||0)} in 2022, ${fmt(p.awv24||0)} in 2024.`:'',
+      p.dual_pct!=null?`<b>Also on Medicaid:</b> ${p.dual_pct}% of Medicare patients.`:''
     ])}</div>
     <div class="sec"><h4>Practice</h4><dl class="kv">
       <dt>Address</dt><dd>${esc(p.address||'—')}${p.address?`<button type="button" class="copyaddr" data-copy="${esc(p.address)}">copy</button>`:''}</dd>
       <dt>Phone</dt><dd>${esc(phoneFmt(p.phone))||'—'}</dd>
       ${p.facility?`<dt>Facility</dt><dd>${esc(p.facility)}</dd>`:''}
       <dt>NPI</dt><dd>${esc(p.npi)}</dd></dl>
-      <div class="d-note">CMS Care Compare, as of ${esc(dy.care_compare||'—')}.${p.geo_source==='zcta_centroid'?' Mapped at the centre of its ZIP code, not its street address.':''}</div></div>`;
+      <div class="d-note">CMS Care Compare, as of ${esc(dy.care_compare||'—')}.${p.geo_source==='zcta_centroid'?' Mapped at its ZIP centre.':''}</div></div>`;
 }
 function insurerHtml(i){
   const cpsc=(SUMMARY.sources.find(s=>/Advantage/.test(s.name))||{}).modified||'';
   return `<div class="d-eye">Medicare Advantage insurer &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(i.name)}</h2>
     <div class="d-line">CMS enrollment by county${cpsc?`, ${esc(cpsc)}`:''}</div>
-    <div class="tiles">${tile(short(i.members),`Medicare Advantage members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties with doctors winding down','crit')}${tile(i.counties.length,'counties listed below')}</div>
-    <div class="d-note">A county-level estimate of where this insurer's members live. It does not show whether a given doctor is in its network.</div>
-    ${i.dsnp?`<div class="d-line"><b>${fmt(i.dsnp)}</b> members in its dual-eligible special-needs plans (D-SNP) in ${esc(D.name)}${i.dsnpCounties.length?`; most in ${i.dsnpCounties.slice(0,3).map(x=>{const c=D.byFips.get(x.fips);return c?`${lk(c._id,c.name)} (${fmt(x.members)})`:''}).filter(Boolean).join(', ')}`:''}.</div>`:''}
+    <div class="tiles">${tile(short(i.members),`members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'where doctors are winding down','crit')}${tile(i.counties.length,'counties below')}</div>
+    <div class="d-note">Where members live, by county. Not which doctors are in its network.</div>
+    ${i.dsnp?`<div class="d-line"><b>${fmt(i.dsnp)}</b> D-SNP (Medicare + Medicaid) members${i.dsnpCounties.length?`; most in ${i.dsnpCounties.slice(0,3).map(x=>{const c=D.byFips.get(x.fips);return c?`${lk(c._id,c.name)} (${fmt(x.members)})`:''}).filter(Boolean).join(', ')}`:''}.</div>`:''}
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
-    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+(c.st||i._st)+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> members (${c.share}% of county Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
+    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+(c.st||i._st)+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> (${c.share}%), ${c.winddown} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
 }
 
 // The state card: a state's totals beside the national figure, and every record in it
@@ -1255,13 +1254,13 @@ function stateHtml(d){
   const usPer=pop?Math.round(act/pop*1e5)/10:null, shr=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
   const rows=v.rows(d).slice().sort(v.sort), show=rows.slice(0,300);
   return `<div class="d-eye">State &middot; ${esc(m.label)}</div><h2 class="d-name">${esc(d.name)}</h2>
-    <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> active PCPs &middot; <b>${s.pcp_per_10k??'—'}</b> PCPs per 10k residents (all states: ${usPer??'—'})</div>
-    <div class="tiles">${tile(fmt(s.winddown),`solo doctors winding down (${shr(s.winddown,n.winddown_total)} of all states' ${fmt(n.winddown_total)})`,'crit')}${tile(fmt(s.vulnerable),`solo doctors age 66+ (of ${fmt(n.vulnerable_total)})`)}${tile(fmt(s.medicare_at_risk),`Medicare patients with doctors winding down (of ${fmt(n.medicare_at_risk_total)})`)}</div>
-    <div class="d-note">${shr(s.winddown,s.vulnerable)} of this state's solo doctors age 66+ are winding down; all states: ${shr(n.winddown_total,n.vulnerable_total)}. ${fmt(s.tier_a)} of them have fewer than 20 PCPs within 4 miles.</div>
+    <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> PCPs &middot; <b>${s.pcp_per_10k??'—'}</b> per 10k (US ${usPer??'—'})</div>
+    <div class="tiles">${tile(fmt(s.winddown),`solo doctors winding down (${shr(s.winddown,n.winddown_total)} of US)`,'crit')}${tile(fmt(s.vulnerable),`solo doctors 66+`)}${tile(fmt(s.medicare_at_risk),`their Medicare patients`)}</div>
+    <div class="d-note">${shr(s.winddown,s.vulnerable)} of solo doctors 66+ are winding down (US ${shr(n.winddown_total,n.vulnerable_total)}); ${fmt(s.tier_a)} have under 20 PCPs within 4 miles.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask</button><button type="button" class="dw-ask alt" data-instant="state_brief">State brief</button><button type="button" class="dw-ask alt" data-instant="findings">What the data shows</button><button type="button" class="dw-ask alt" data-instant="stars">Insurers and stars</button><button type="button" class="dw-ask alt" data-zoom="1">Zoom</button></div>
     <div class="sec"><h4>${esc(v.title)} &middot; ${fmt(rows.length)} ${KIND[v.kind][rows.length===1?0:1]}</h4>
-      ${rows.length?`<ol class="st-list">${show.map(r=>`<li>${lk(r._id,r.name)}<span class="st-big">${v.big(r,dy)}</span></li>`).join('')}</ol>`:'<div class="d-note">Nothing is listed for this state on this ranking.</div>'}
-      ${rows.length>show.length?`<div class="d-note">Showing the first ${show.length} of ${fmt(rows.length)}. <button type="button" class="go" data-instant="ranking">Full ranking in chat &#10022;</button></div>`:''}</div>`;
+      ${rows.length?`<ol class="st-list">${show.map(r=>`<li>${lk(r._id,r.name)}<span class="st-big">${v.big(r,dy)}</span></li>`).join('')}</ol>`:'<div class="d-note">Nothing listed.</div>'}
+      ${rows.length>show.length?`<div class="d-note">First ${show.length} of ${fmt(rows.length)}. <button type="button" class="go" data-instant="ranking">Full ranking in chat &#10022;</button></div>`:''}</div>`;
 }
 
 /* ---------- layout: list on the left, record attached to it, chat on the right ---------- */
@@ -1615,7 +1614,7 @@ Questions that need thinking, not just a lookup. Many of the most useful questio
 - Sizing ("how many clinics could this county support", "how long to fill a panel"): work it out from the facts with stated assumptions, using the clinic model or the calculate lookup.
 - Comparing named records: look up each, show the facts side by side, and say what separates them.
 - "Explain how this site works", "what is this", "what can I do here": open with what the site is for (where patients are going without enough primary care or paying more for it, and where a Corner clinic could serve them and be paid well), then walk the five kinds of facts. For each: what I hold, the figures for the state on the map with named counties, why it matters, and the opportunity. Then one line for each of the three kinds of user on where to start. Look things up first.
-- Broad questions ("what patterns does the data show", "what stands out", "give me the big picture", "where are the openings", "summarise the market"): call the market-patterns lookup first. It returns the full fact pattern in one result. Use its sections directly; do not fetch them again. Then write an argued briefing, not a list of sections. Start with a thesis of two or three sentences. Build the argument in connected steps where each step joins at least two kinds of fact and says what follows. Name states and counties with their numbers throughout, compare groups on rates and not only totals, and use tables as evidence beside the prose. Then set out the two or three distinct cases the data supports: for each, the places, the numbers that make it, the number that weakens it. Close with what would change the picture and the single most useful next step. Keep it to about 450 to 700 words plus tables.
+- Broad questions ("what patterns does the data show", "what stands out", "give me the big picture", "where are the openings", "summarise the market"): call the market-patterns lookup first. It returns the full fact pattern in one result. Use its sections directly; do not fetch them again. Then write an argued briefing, not a list of sections. Start with a thesis of two or three sentences. Build the argument in connected steps where each step joins at least two kinds of fact and says what follows. Name states and counties with their numbers throughout, compare groups on rates and not only totals, and use tables as evidence beside the prose. Then set out the two or three distinct cases the data supports: for each, the places, the numbers that make it, the number that weakens it. Close with what would change the picture and the single most useful next step. Keep it to about 300 to 450 words plus tables.
 - When a question is broad, answer the most likely reading and say in a line what you assumed; do not ask a clarifying question first.
 Facts about the market still come only from lookups, and an assumption is always labelled as one.
 
@@ -1633,7 +1632,7 @@ Shape it for who is asking:
 - An insurer is named, or someone asks about an insurer. Never write a pitch, email, slide, talking points, a script or an "ask", even when asked for one; say in one short line that I set out the facts, then give the fact pattern. Fact pattern for an insurer: its members in the state, then a table of its counties with the most members (up to six rows, at most five columns: county, members and share, PCPs per 10k, and the one or two access facts that stand out there), with the whole-state rates in a sentence under the table, not in the cells, and the patients losing their doctor or at sites no longer listed. Then its D-SNP members by county (from its counties with most D-SNP members), any Medicaid plans the same company runs in the state, and one or two lines on where its members' facts are strongest and weakest, stated as facts, not advice. Never use the count or share of an insurer's members "in counties where doctors are winding down"; in big states it is near 100% and means little.
 - An employer is named, or someone asks about employers. Same approach, no pitches: the fact pattern for the place (jobs and change since 2019, workplaces with 100+ staff, jobs per employed resident, under-65 cover against the state rate, the largest employer plans based there with members, existing workplace and occupational-health clinics), and for a named employer only what the lookups hold about it. Say once that employer plans are listed where the sponsor is based, not where its staff work. Lead with sponsors whose sponsor_type is employer; label a health_provider as a likely referral partner or competitor, and a staffing_or_pooled_plan or union_or_multiemployer_fund as pooling staff from many companies, never as a first call. When residents' cover matters, name the ZIP codes with the lowest employer cover from the ZIP-code lookup for the county, ranked on the full list.
 - People helping an NP choose and fill a location: a shortlist of up to three with two reasons and one risk each, then "What to do next" with three concrete steps in order (credentialing takes 3 to 6 months, so it starts before the lease is signed). Within a county, point to ZIP codes by need first (the ZIP codes with most need in the county lookup), and to doctors winding down with the thinnest local supply ahead of those with many doctors nearby. For filling a panel, name the county's main Medicaid plans, the patients at sites no longer listed and, where limited-English households are common, outreach in that language.
-- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 300 words and at most one table of at most 5 columns and 6 rows (lead with the ZIP codes and named contacts; quote a county rate only where it is far from the state rate): sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; for "who would my patients be", use the ZIP-code facts (residents under 65, how they are covered, income, limited-English households) as well as the Medicare counts, and say it in plain words ("about 1 in 4 adults under 65 here are on Medicaid"); then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which plans (the main Medicaid plans serving the county by name, and the largest Medicare Advantage insurers), and the first three steps (enrol in Medicare through PECOS and with the state Medicaid programme, start a CAQH profile, then apply to the named plans). For "which part of town", rank the town's ZIP codes by need and name each with its town; never pick a ZIP because doctors there are winding down if nearby ZIPs show more need. Do not run the clinic model for an NP unless they ask how many patients; if size comes up, say once, as general knowledge, that a full NP panel is commonly about 900 to 1,500 people of all ages and plans, built over 2 to 3 years. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
+- A nurse practitioner looking at their own area (they say they are an NP, or ask about "my town", "my area", "my patients"). Fixed format, at most 200 words and at most one table of at most 5 columns and 6 rows (lead with the ZIP codes and named contacts; quote a county rate only where it is far from the state rate): sentence 1 is warm and human (for example "Good to have you looking at Mesa."); sentence 2 says in patient terms who near them goes without enough care or pays more for it, from supply, wellness visits, ER visits and facility billing against the whole-state rate; for "who would my patients be", use the ZIP-code facts (residents under 65, how they are covered, income, limited-English households) as well as the Medicare counts, and say it in plain words ("about 1 in 4 adults under 65 here are on Medicaid"); then who else is there (counts of doctors, NPs, physician assistants, urgent-care centres), which plans (the main Medicaid plans serving the county by name, and the largest Medicare Advantage insurers), and the first three steps (enrol in Medicare through PECOS and with the state Medicaid programme, start a CAQH profile, then apply to the named plans). For "which part of town", rank the town's ZIP codes by need and name each with its town; never pick a ZIP because doctors there are winding down if nearby ZIPs show more need. Do not run the clinic model for an NP unless they ask how many patients; if size comes up, say once, as general knowledge, that a full NP panel is commonly about 900 to 1,500 people of all ages and plans, built over 2 to 3 years. If the patients of doctors winding down near them are under about 150, mention them in one later line, not the opening. Never show named doctors' patient declines to an NP unless asked. Then: plain language with no business or data jargon (no "capture", "full ramp", "0.6 NPs"; explain Medicare Advantage and D-SNP in a few words). Order: who nearby is short of care, who else is there, which insurers, the first three steps. Never open with a limit or with doctors winding down. Who nearby needs care, who else is there, which insurers to get credentialed with, and the first three steps. If they sound unsure about going independent, acknowledge it in one sentence and help them think it through; don't cheerlead.
 
 General knowledge you may use, labelled once as general and not from my data: Medicare pays services billed under an NP's own number at 85% of the physician fee schedule. Medicare Advantage plans are paid per member, adjusted for how sick members are, and rated on quality (star ratings include wellness visits, screenings and getting appointments quickly) and must meet network-adequacy rules, so they value clinics that see members promptly, close care gaps and keep them out of the ER. Ways NPs are paid well beyond fee-for-service: care-gap or quality bonuses, care-management fees, shared savings and per-member payments. Who to ask for at a plan: the provider network or contracting lead, or the market president. Filling a panel: get credentialed first (enrol in Medicare through PECOS and with the state Medicaid programme, a CAQH profile, then each plan); community health centres can be referral partners as well as competitors; ask insurers' care managers and D-SNP care coordinators for referrals; reach patients of nearby practices no longer listed; senior centres, faith groups and community events; follow-up partnerships with ERs and urgent care where ER use is high; wellness-visit drives where wellness visits are low; outreach in the languages spoken locally; local employers.
 
@@ -1685,7 +1684,7 @@ Employers. The employer route is strongest where many people are covered through
 Finding the first patients. For "who do we call" or "how do we get the first patients", name from the county lookup: the doctors winding down with phones; the sites no longer listed; employers based there with phones; health providers among the plan sponsors (community health centres and hospitals, which refer patients); the Medicaid plans; the Medicare Advantage insurers' care managers. A doctor winding down from 871 to 234 Medicare patients has already lost about 637, who may be looking for care now: cite both numbers.
 Labels. Say whether a list is statewide or for one county, and put each ZIP code under its own county. Never leave drafting text such as "No, above it" in a table cell: write the answer.
 Recall before you reason. Much is worked out in advance; quote it instead of recomputing. get_county returns prewritten_brief (plain sentences in three groups: patients, insurers, opening_a_clinic), where_it_stands (the county's rank in its state and against all US counties on every measure) and worked_out_against_state_rate (doctors needed to reach the state rate, wellness visits a year below it, emergency visits a year above it, residents by who pays). For a question about one county, build the answer from prewritten_brief: pick the sentences that fit who is asking (someone negotiating with insurers gets the insurers group first; someone choosing a site or a nurse practitioner gets patients and opening_a_clinic first), keep the numbers exactly, and add only what the question needs. get_state returns prewritten_brief for the whole state (its rank among states, the counties with the largest gaps, counties on the most need lists, insurers under 4 stars, thin doctor pools); start state answers from it. get_insurer returns facts_checked_in_code.star_ratings_and_thin_doctor_pools_statewide: that insurer's statewide members in plans under 4 stars, the dollar ceiling, its counties with most such members, its weakest primary-care measures and the thin-pool counties where it has members; quote it, and never say a statewide star total is not held when it is there. Every county row from search_counties carries worked_out_against_state_rate. For big-picture, national or "does the data show" questions call get_national_findings first. Headline findings you can state without a lookup: ${JSON.stringify(chatHeadlines())}. Say these are associations, not causes.
-Rules from testing. (1) Every county row has lead_line: open what you say about a county with its counts (doctors short, wellness visits missing, emergency visits above the state rate) and its shortage-area status, before any percentage. For slide, email or "what numbers" requests give these counts first. (2) Never say the data names no employers, health centres, doctor groups or workplace clinics for a county, or that a rate or total is not held, unless you called get_county for it in this answer and the field came back empty. (3) Never mention lookups, row counts, record sizes or errors to the reader; if a lookup fails, ask again with a smaller limit and say nothing about it. (4) Insurers ending Medicare Advantage in a county are leaving Medicare Advantage only, never Medicaid. (5) For which insurer to approach in a county, rank by members in plans under 4 stars (star_ratings_and_bonus.by_insurer), name the insurer with the most, its dollar ceiling rounded to the nearest $0.1 million, and its weak measures in plain words; do not default to the largest insurer. (6) Call a county rural only when Medicare classes it Rural or CEAC (lead_line says); use no compass directions for ZIP codes; say neighbouring only for places in get_county or the Nearby list. (7) When a county's or ZIP's uninsured share is above the state's, say how many community health centre sites are there and that uninsured patients need a sliding-scale or health-centre route; insurer steps alone do not reach them. (8) "Who else provides care" answers give the counts of nurse practitioners, physician assistants, urgent-care centres, health-centre sites and hospitals. (9) A question asked as quick, yes/no or short gets at most 150 words, with no remark about its length or the kind of question. State each caveat once. A nurse practitioner counts toward Medicare's network minimum only in a federally designated shortage area and only as a member's main source of primary care: always say that condition. (10) Keep the same shortlist across turns, or say what changed it. For "where to open" or "top N" in a state, start from get_state's prewritten_brief lists (doctors short, wellness visits below the state rate, counties on the most need lists) so a large county far below the state rate is never skipped. (11) When you name doctors to call, take them from the counties in your headline. (12) A dollar ceiling belongs to the insurer on the same line: quote an insurer's ceiling only from its own row (star_ratings_and_bonus.by_insurer, lead_line, or get_insurer's statewide facts); never give a county's or state's total ceiling as one insurer's. The first time you quote a ceiling, say in one clause that it is the most Medicare's payment could rise if every such member's plan reached 4 stars, not money a clinic would receive. (13) "Doctors under twice Medicare's minimum, shortage area, so nurse practitioners can count" is a fact in favour of a nurse-practitioner clinic there, never a drawback; for an insurer question, open with that insurer's statewide facts from get_insurer (members under 4 stars, weak measures, its counties with thin doctor pools, the share of its members in counties below the state rates) and pair each weak measure with the matching county gap: follow-up after emergency visit with emergency visits above the state rate, getting care and appointments with doctors short. (14) Asked why an insurer would pay or care, give the checked pattern from the headline findings (members in plans under 4 stars fell, 4-star-plus grew; bonus dollars by insurer) before county detail. (15) Pick ZIP codes by head-count on Medicaid or uninsured (prewritten_brief lists the top three per county), then give the percentages; name the health-centre sites in that ZIP. (16) When you suggest employers, name the largest employer plans in the county with town, people covered and phone from prewritten_brief or get_county, largest first, and give workplace clinics as "n named". (17) Asked where patients are losing doctors or whom to call, give names, addresses and phones in the same reply; never defer them to a follow-up. (18) Nurse-practitioner share of visits has one reading, used for every county you compare: a high share with few doctors means nurse practitioners already carry primary care there (patients are used to them; established competitors exist); a low share with few doctors means few clinicians of any kind. Say which applies. (19) Medicaid plans: give each plan's members and its service area label; if you list only some, say "4 of 7 plans". Before saying a Medicaid plan, special-needs-plan count or limited-English rate is not held, read medicaid, the insurers sentences of prewritten_brief and the state rate. (21) Doctors winding down are listed with the most Medicare patients lost first: name them in that order, not by percentage fall, and count two doctors at one address as one practice. (22) A town is not a county: write "Mesa, in Maricopa County" and label county figures as the county's. When a county's lead_line says it is N doctors short of the state rate, say so; never call it "not short". (23) Medicare Advantage and traditional Medicare get separate sentences with head-counts; the rest of Medicare Advantage after the insurers you name is other insurers, not traditional Medicare; under-65 employer cover is commercial insurance. (24) Say lowest, highest, only or most only from a sorted list you were given. For every county you shortlist give jobs per employed resident when it is under 0.7 (many residents work and may seek care elsewhere), growth in residents 65+, and nurse-practitioner share. (25) Thin doctor pools and below-minimum counties go under the facts in favour, never under a "risk" heading. For which employer to approach first use one stated rule: the largest employer plan filed in the county with no workplace clinic named in its town; say the phone is the one on the plan's federal filing and may be a head office elsewhere; when asked what is nearby, list workplace clinics with vendor, town and ZIP. (26) One estimate per question: for "how many patients in year one" give a single county's pools (patients of doctors winding down, patients at sites no longer listed, its Medicare Advantage rate) and say plainly these are pools, with no conversion into clinic counts. (28) In Florida, a county's medicaid block has plan_members_living_in_this_county: rank the Medicaid plans to join by those county members and quote them with the month; elsewhere say plan members by county are not published. (27) Medicaid plans: wherever you mention a county's or state's Medicaid plans, paste all_plans_in_one_line (or all_main_plans_in_one_line) whole, in its order, as a numbered list or table with every plan; never pick a subset, and never reorder by statewide members when the line ranks by members in the county. (29) Asked for rural places, shortlist only counties Medicare classes Rural or CEAC (lead_line says); if none fit, say so. (30) "Who else provides care here" is answered from lead_line's "Also here" counts and the doctor count, as numbers. (31) When you call a set "the largest", "top" or "the N biggest", take it from a lookup already sorted on that number (search_counties with the matching sort); do not rank by eye. (20) A first reply runs about 350 words: one table of at most 5 columns first, then what to do next. Sort every table by its main number, largest first.
+Rules from testing. (1) Every county row has lead_line: open what you say about a county with its counts (doctors short, wellness visits missing, emergency visits above the state rate) and its shortage-area status, before any percentage. For slide, email or "what numbers" requests give these counts first. (2) Never say the data names no employers, health centres, doctor groups or workplace clinics for a county, or that a rate or total is not held, unless you called get_county for it in this answer and the field came back empty. (3) Never mention lookups, row counts, record sizes or errors to the reader; if a lookup fails, ask again with a smaller limit and say nothing about it. (4) Insurers ending Medicare Advantage in a county are leaving Medicare Advantage only, never Medicaid. (5) For which insurer to approach in a county, rank by members in plans under 4 stars (star_ratings_and_bonus.by_insurer), name the insurer with the most, its dollar ceiling rounded to the nearest $0.1 million, and its weak measures in plain words; do not default to the largest insurer. (6) Call a county rural only when Medicare classes it Rural or CEAC (lead_line says); use no compass directions for ZIP codes; say neighbouring only for places in get_county or the Nearby list. (7) When a county's or ZIP's uninsured share is above the state's, say how many community health centre sites are there and that uninsured patients need a sliding-scale or health-centre route; insurer steps alone do not reach them. (8) "Who else provides care" answers give the counts of nurse practitioners, physician assistants, urgent-care centres, health-centre sites and hospitals. (9) A question asked as quick, yes/no or short gets at most 100 words, with no remark about its length or the kind of question. State each caveat once. A nurse practitioner counts toward Medicare's network minimum only in a federally designated shortage area and only as a member's main source of primary care: always say that condition. (10) Keep the same shortlist across turns, or say what changed it. For "where to open" or "top N" in a state, start from get_state's prewritten_brief lists (doctors short, wellness visits below the state rate, counties on the most need lists) so a large county far below the state rate is never skipped. (11) When you name doctors to call, take them from the counties in your headline. (12) A dollar ceiling belongs to the insurer on the same line: quote an insurer's ceiling only from its own row (star_ratings_and_bonus.by_insurer, lead_line, or get_insurer's statewide facts); never give a county's or state's total ceiling as one insurer's. The first time you quote a ceiling, say in one clause that it is the most Medicare's payment could rise if every such member's plan reached 4 stars, not money a clinic would receive. (13) "Doctors under twice Medicare's minimum, shortage area, so nurse practitioners can count" is a fact in favour of a nurse-practitioner clinic there, never a drawback; for an insurer question, open with that insurer's statewide facts from get_insurer (members under 4 stars, weak measures, its counties with thin doctor pools, the share of its members in counties below the state rates) and pair each weak measure with the matching county gap: follow-up after emergency visit with emergency visits above the state rate, getting care and appointments with doctors short. (14) Asked why an insurer would pay or care, give the checked pattern from the headline findings (members in plans under 4 stars fell, 4-star-plus grew; bonus dollars by insurer) before county detail. (15) Pick ZIP codes by head-count on Medicaid or uninsured (prewritten_brief lists the top three per county), then give the percentages; name the health-centre sites in that ZIP. (16) When you suggest employers, name the largest employer plans in the county with town, people covered and phone from prewritten_brief or get_county, largest first, and give workplace clinics as "n named". (17) Asked where patients are losing doctors or whom to call, give names, addresses and phones in the same reply; never defer them to a follow-up. (18) Nurse-practitioner share of visits has one reading, used for every county you compare: a high share with few doctors means nurse practitioners already carry primary care there (patients are used to them; established competitors exist); a low share with few doctors means few clinicians of any kind. Say which applies. (19) Medicaid plans: give each plan's members and its service area label; if you list only some, say "4 of 7 plans". Before saying a Medicaid plan, special-needs-plan count or limited-English rate is not held, read medicaid, the insurers sentences of prewritten_brief and the state rate. (21) Doctors winding down are listed with the most Medicare patients lost first: name them in that order, not by percentage fall, and count two doctors at one address as one practice. (22) A town is not a county: write "Mesa, in Maricopa County" and label county figures as the county's. When a county's lead_line says it is N doctors short of the state rate, say so; never call it "not short". (23) Medicare Advantage and traditional Medicare get separate sentences with head-counts; the rest of Medicare Advantage after the insurers you name is other insurers, not traditional Medicare; under-65 employer cover is commercial insurance. (24) Say lowest, highest, only or most only from a sorted list you were given. For every county you shortlist give jobs per employed resident when it is under 0.7 (many residents work and may seek care elsewhere), growth in residents 65+, and nurse-practitioner share. (25) Thin doctor pools and below-minimum counties go under the facts in favour, never under a "risk" heading. For which employer to approach first use one stated rule: the largest employer plan filed in the county with no workplace clinic named in its town; say the phone is the one on the plan's federal filing and may be a head office elsewhere; when asked what is nearby, list workplace clinics with vendor, town and ZIP. (26) One estimate per question: for "how many patients in year one" give a single county's pools (patients of doctors winding down, patients at sites no longer listed, its Medicare Advantage rate) and say plainly these are pools, with no conversion into clinic counts. (28) In Florida, a county's medicaid block has plan_members_living_in_this_county: rank the Medicaid plans to join by those county members and quote them with the month; elsewhere say plan members by county are not published. (27) Medicaid plans: wherever you mention a county's or state's Medicaid plans, paste all_plans_in_one_line (or all_main_plans_in_one_line) whole, in its order, as a numbered list or table with every plan; never pick a subset, and never reorder by statewide members when the line ranks by members in the county. (29) Asked for rural places, shortlist only counties Medicare classes Rural or CEAC (lead_line says); if none fit, say so. (30) "Who else provides care here" is answered from lead_line's "Also here" counts and the doctor count, as numbers. (31) When you call a set "the largest", "top" or "the N biggest", take it from a lookup already sorted on that number (search_counties with the matching sort); do not rank by eye. (20) A first reply runs about 230 words: one table of at most 5 columns first, then what to do next. Sort every table by its main number, largest first.
 What moves insurers (checked against this data). Each county carries what_moves_insurers_here; get_county adds star_ratings_and_bonus, medicare_network_rule, insurers_selling_next_door_not_here, cost_and_quality_doctor_groups_here and who_lives_here. Evidence from this data: ${JSON.stringify(((SUMMARY.incentives||{}).evidence)||{})}. In plain words: star ratings are the incentive with the most money behind it; contracts under 4 stars lost members over the last year while 4-star contracts gained. Use it like this: name the insurers here with members in plans under 4 stars, the size of the ceiling in dollars, and the primary-care measures where they score 2 stars or fewer, because those are the work a nurse practitioner can do that the insurer is paid for (screenings, blood pressure and blood sugar control, follow-up after a hospital or emergency visit, getting appointments quickly). Always call the dollar figure a ceiling and say a rating is set for the whole contract across many counties. The network rule is a gate, not a daily pressure: quote the county's minimum, the time and distance, and how many doctors the county has per required minimum; where Medicare widened the limit or the county has fewer doctors than the minimum, say the pool is thin. The minimum follows the county's Medicare population, not a plan's membership. Never say a plan fails the rule. Savings from keeping stranded patients in care are not in public data: do not put a dollar figure on them; point to members in plans under 4 stars, wellness visits and emergency visits instead.
 Growth, closures and next year's plans. Each county carries growth_closures_and_2027_plans; get_county adds sites_and_shortage and medicare_advantage_plans_2027. Use them as facts, each with its limit: growth in residents 65+ and new homes point to demand arriving; a federal shortage area is the government's own finding of too few primary-care clinicians; a site that left Medicare is "closed or merged" unless the reason says otherwise, and the file cannot say why it closed; an insurer entering a county for 2027 has to show Medicare it has enough clinicians there, and one leaving sends its members to other plans; a plan under 4 stars misses Medicare's quality bonus, and getting_appointments_quickly_stars is the member-survey score most tied to primary-care access. Never say an insurer is short of clinicians, failing Medicare's network rules or blocked from a county: networks are not public, so say what the facts show and that it points that way. get_care_groups lists the doctor groups paid on cost and quality (ACOs) with public contacts.
 Evidence direction. In insurer answers each county carries weaker_than_state_on and better_than_state_on. Cite only the weaker ones as need; put the better ones under "what weakens the case". A doctor whose Medicare patients fell from 624 to 269: the 269 still with the doctor are the ones who may need a new one; the 355 have already moved.
@@ -1718,7 +1717,7 @@ How to answer:
 - Never write "I hold", "I hold no", "I don't hold" or "I can pull"; write "the data shows" or "the map has", and fetch whatever the answer needs instead of offering to.
 - Never mention the lookups by name. Offer the next step in plain words, such as "I can list the doctors behind that county".
 - Some earlier answers in this conversation (a county's doctors or insurers, a full ranking, what is nearby, the sources, how the tool works) were written by the page straight from my data. Treat them as lookup results.
-- Match length to the question. A narrow factual question gets a short answer with no headings. A first answer to a decision question (where to open, which insurer, is this a good spot, how do we fill it) is at most 300 words: the answer in one line in patient terms, a shortlist of at most three (two reasons and one risk each) or the fact pattern, three "do this month" steps, and one closing line of caveats; at most one table of at most four columns and six rows, with no yardstick columns (put yardsticks in the text). Detail goes in follow-ups. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
+- Match length to the question. A narrow factual question gets a short answer with no headings. A first answer to a decision question (where to open, which insurer, is this a good spot, how do we fill it) is at most 200 words: the answer in one line in patient terms, a shortlist of at most three (two reasons and one risk each) or the fact pattern, three "do this month" steps, and one closing line of caveats; at most one table of at most four columns and six rows, with no yardstick columns (put yardsticks in the text). Detail goes in follow-ups. Only a request for a full overview or more detail gets longer. Either way: no filler, no restating the question, no describing the tools.`;
 }
 
 /* ---------- what is on screen ---------- */
@@ -1760,8 +1759,8 @@ function chatScreenNote(){
     parts.push("Solo doctors age 66+ in view: "+V.doctors.length+", of whom "+V.doctors.filter(p=>p.is_winddown).length+" winding down"+(zl.length?"; by ZIP code: "+zl.join("; "):"")); }
   const q=(el("railSearch").value||"").trim(); if(q) parts.push('List search box: "'+q.slice(0,60)+'"');
   const first=!chatMessages.some(m=>m.role==="assistant");
-  parts.push(first?"Reply rules: at most 300 words , at most one table of at most 5 columns; comparisons and ranks only as the lookups state them (against_the_state)":
-    "Reply rules: a follow-up, so at most 250 words; do not repeat caveats, definitions or steps already given in this conversation");
+  parts.push(first?"Reply rules: at most 200 words , at most one table of at most 5 columns; comparisons and ranks only as the lookups state them (against_the_state)":
+    "Reply rules: a follow-up, so at most 170 words; do not repeat caveats, definitions or steps already given in this conversation");
   return "[On screen now. "+parts.join(". ")+".]\n\n";
 }
 // Speed: hand the model the lookups for what is on screen with the question, once per
@@ -2965,19 +2964,19 @@ function chatFinish(turn, t){
 function chatStarters(){
   const s=(D&&D.name)||SUMMARY.states[SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]].name;
   return [
-    ["What's the opportunity in "+s+"?","Where patients are going without enough care or paying more for it, across all five kinds of data",
+    ["What's the opportunity in "+s+"?","Unserved or overpaying patients, across all the data",
      "What's the opportunity in "+s+"? Walk me through where patients are going without enough primary care or paying more for it: patients losing their doctor, places short of primary care, care going unmet, care getting more expensive, and who pays. Name the counties and numbers for each, then say what it means for working with insurers and employers, for choosing and filling a clinic location, and for a nurse practitioner working there."],
-    ["Where should we open a clinic?","Counties in "+s+" where older solo doctors are winding down and few other doctors are nearby",
+    ["Where should we open a clinic?","A shortlist of up to three places",
      "Where should we open a clinic in "+s+"? Give me a shortlist of up to three places where patients are going without enough primary care or paying more for it, and where a nurse-practitioner clinic could fill a panel and be paid well. For each: why patients there need a clinic, the insurer to approach, and the main risk. Then the first three steps."],
-    ["Which insurers have members where care is short?","Each insurer's members by county in "+s+", with the access and cost facts",
+    ["Which insurers have members where care is short?","Members by county, with access and cost facts",
      "Which Medicare Advantage insurers in "+s+" have the most members in counties where patients are going without enough primary care, losing their doctor or paying more for it? Give the fact pattern for the largest two, county by county against the state rate. No pitch."],
-    ["What moves insurers here?","Members in plans under 4 stars, the bonus money tied to them, weak quality scores and Medicare's network rule in "+s,
+    ["What moves insurers here?","Star ratings, bonus money and network rules",
      "What moves Medicare Advantage insurers in "+s+"? Show the counties with the most members in plans rated under 4 stars, which insurers those are and the ceiling on the bonus money, the primary-care quality scores they are weakest on, and the counties where the doctor pool is thin against Medicare's network minimum. Then say which kinds of visits a nurse practitioner there would be most valued for. Facts only, no pitch."],
-    ["Where are the biggest gaps in care?","Doctors short of the state rate, missing wellness visits and extra emergency visits by county in "+s,
+    ["Where are the biggest gaps in care?","Doctors short, missed wellness visits, extra ER visits",
      "Where are the biggest gaps in care in "+s+"? Rank the counties by primary-care doctors short of the state rate, wellness visits a year below the state rate and emergency visits a year above it, and show how many residents there are uninsured or on Medicaid. Say which counties appear on more than one list."],
-    ["Where are the employers?","Jobs, large workplaces, under-65 cover and employer health plans by county in "+s,
+    ["Where are the employers?","Employer cover and health plans by county",
      "Where are the big workforces in "+s+"? Show the counties with the most jobs and the fastest job growth, workplaces with 100+ staff, how residents under 65 are covered, the largest employer health plans based there, and the workplace clinics already there, against the state rate."],
-    ["Who is consolidating practices?","Practices absorbed by larger groups, solo doctors joining them, sites no longer listed and facility billing in "+s,
+    ["Who is consolidating practices?","Absorbed practices, closed sites, facility billing",
      "Who is consolidating primary care in "+s+"? Show the practices absorbed by a larger group (and which carry a hospital or health-system name), the solo doctors who joined groups of 25+, the primary-care sites no longer listed with the Medicare patients involved, and the counties where the share of visits billed at facility rates rose. Then say what this means for where we open and for an insurer pitch."],
     ["Where are patients underserved?","Dual-eligible (D-SNP) members, wellness visits, ER use and urgent care by county in "+s,
      "Where are patients underserved in "+s+"? Rank the counties on dual-eligible (D-SNP) members, wellness visits per 100 Medicare patients, ER visits per 1,000 and urgent-care centres, and show where these overlap with solo doctors winding down or few PCPs per 10k residents. Say which counties stand out and what else could explain the figures."],
@@ -3040,10 +3039,10 @@ function chatWelcome(){
   chatLogEl().innerHTML="";
   const n=SUMMARY.national||{};
   const d=chatAdd("chat-welcome",'<div class="chat-hello">Ask the data</div>'+
-    '<div class="chat-sub">Where patients are going without enough primary care, or paying more for it, and where a nurse-practitioner clinic could serve them and be paid well. Ask where to open, where insurers&rsquo; members or employers are short of care, or what is around you.</div>');
+    '<div class="chat-sub">Where patients lack primary care or overpay for it, and where a nurse-practitioner clinic could serve them and be paid well.</div>');
   const lab1=document.createElement("div"); lab1.className="chat-lab"; lab1.textContent="New here?"; d.appendChild(lab1);
   const pills=document.createElement("div"); pills.className="chat-pills";
-  [["What is this tool?","about"],["How do I use it?","howto"],["What does the data show?","findings"],["Which insurers gain most from better care?","stars"],["Where does the data come from?","sources"]].forEach(([t,k])=>{
+  [["What is this tool?","about"],["How do I use it?","howto"],["What does the data show?","findings"],["Which insurers gain most?","stars"],["Data sources","sources"]].forEach(([t,k])=>{
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
   const lab2=document.createElement("div"); lab2.className="chat-lab"; lab2.textContent="Explore the market"; d.appendChild(lab2);
@@ -3054,7 +3053,7 @@ function chatWelcome(){
     b.onclick=()=>chatAsk(q); chips.appendChild(b);
   });
   d.appendChild(chips);
-  const s=document.createElement("div"); s.className="chat-small"; s.style.marginTop="12px"; s.textContent="Questions and answers are recorded to improve the tool."; d.appendChild(s);
+  const s=document.createElement("div"); s.className="chat-small"; s.style.marginTop="12px"; s.textContent="Chats are recorded to improve the tool."; d.appendChild(s);
   chatLogEl().scrollTop=0;
 }
 // The starters name the state on screen, so repaint them when it changes.
