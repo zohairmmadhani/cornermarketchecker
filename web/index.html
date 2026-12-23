@@ -204,6 +204,11 @@ details.more{margin-top:8px;font-size:12.5px}details.more summary{cursor:pointer
 .st-r b.bad{color:var(--crit)}.st-r b.good{color:var(--ok)}
 .cmp-r.mini{font-style:normal;font-size:10.5px;padding:1px 0;white-space:nowrap}
 .st-k{margin-top:7px;font-size:10.5px;color:var(--faint);white-space:normal}.st-k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}.st-k i.bad{background:var(--crit)}.st-k i.good{background:var(--ok);margin-left:8px}
+.kfs{display:flex;flex-direction:column;gap:0}.kf{display:grid;grid-template-columns:86px 1fr;gap:0 12px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--muted)}
+.kf:last-child{border-bottom:0}.kf b{font-size:15px;font-weight:700;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.kf b.bad{color:var(--crit)}.kf b.good{color:var(--ok)}.kf small{color:var(--faint);font-size:11.5px}
+.kfs.lead{border:1px solid var(--line);border-radius:12px;background:var(--fill);padding:4px 12px}.kfs.lead .kf{grid-template-columns:96px 1fr;padding:10px 0}.kfs.lead .kf b{font-size:19px}.kfs.lead .kf span{color:var(--fg)}
+.sec h4.sm{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
+details.more.all{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}details.more.all>summary{font-size:13.5px}
 .listwhy{font-size:12px;line-height:1.4;color:var(--muted);margin:6px 0 12px}.listwhy:empty{display:none}
 .sub .bad{color:var(--crit)}.sub .good{color:var(--ok)}
 .st-f{margin-top:7px;color:var(--accent);font-weight:600}
@@ -1138,20 +1143,70 @@ const seeChat=k=>`<button type="button" class="go" data-instant="${k}">See in ch
 const opps=list=>list.filter(Boolean).map((h,i)=>`<div class="opp"><i>${i+1}</i><div>${h}</div></div>`).join('');
 const lk=(id,t)=>`<button type="button" class="lk" data-open="${esc(id)}">${esc(t)}</button>`;
 
+// The county record leads with the few facts that stand out most for this county, then groups
+// the rest under four questions. Every fact carries a score for how far it sits from the state
+// (or how much money rides on it); the top ones rise, so different counties lead with different facts.
+function countyFacts(c){
+  const k=calcOf(c), s=c.sig||{}, S=SUMMARY.states[c._st]||{}, R=(S.signals||{}).rates||{}, st=c._st, sn=esc(S.name||st), m=k.mix, F=[];
+  const money=v=>'$'+(v>=1e6?(Math.round(v/1e5)/10)+'M':fmt(Math.round(v)));
+  const far=(v,b)=>v!=null&&b?Math.max(-1.5,Math.min(1.5,v/b-1)):0, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
+  const add=(g,score,val,text,cls)=>F.push({g,score,val,text,cls:cls||''});
+  // 1. Patients going without care
+  if(k.short>0) add('need',-far(c.per10k,R.pcps_per_10k)+(c.per10k<SHORTAGE?.5:0),fmt(k.short),`more primary-care doctors needed to match ${sn}&rsquo;s rate <small>(${c.per10k} per 10k; ${st} ${R.pcps_per_10k})</small>`,'bad');
+  if(k.awv_gap>0) add('need',-far(s.awv24,R.awv24),fmt(k.awv_gap),`fewer wellness visits a year than at ${sn}&rsquo;s rate <small>(${s.awv24} per 100 Medicare patients; ${st} ${R.awv24})</small>`,'bad');
+  if(k.er_x>0) add('need',far(s.er,R.er)+.1,fmt(k.er_x),`more emergency visits a year than at ${sn}&rsquo;s rate <small>(${fmt(s.er)} per 1,000; ${st} ${fmt(R.er)})</small>`,'bad');
+  const ph=s.ph, pst=(S.signals||{}).ph||[];
+  if(ph&&ph[1]!=null) add('need',.15+far(ph[1],pst[1]),fmt(Math.round(ph[0]*ph[1]/100)),`adults had no checkup in the past year <small>(${ph[1]}%${pst[1]!=null?`; ${st} ${pst[1]}%`:''})</small>`,far(ph[1],pst[1])>.1?'bad':'');
+  if(m&&m[2]) add('need',.1+far(s.cov_none,R.cov_none),fmt(m[2]),`under-65s uninsured <small>(${s.cov_none}%; ${st} ${R.cov_none}%)</small>`,far(s.cov_none,R.cov_none)>.1?'bad':'');
+  if(m&&m[1]) add('need',.05+far(s.cov_mcd,R.cov_mcd),fmt(m[1]),`under-65s on Medicaid <small>(${s.cov_mcd}%; ${st} ${R.cov_mcd}%)</small>`,far(s.cov_mcd,R.cov_mcd)>.1?'bad':'');
+  // 2. Supply that is changing
+  if(wd.length) add('supply',.4+(c.wd_thin?.3:0)+(c.at_risk&&wd.length/c.at_risk>=.4?.2:0),fmt(wd.length),`solo ${wd.length===1?'doctor':'doctors'} aged 66+ winding down, with ${fmt(c.patients)} Medicare patients: ${wd.slice(0,3).map(p=>lk(p._id,p.name)).join(', ')}${wd.length>3?` and ${wd.length-3} more`:''}`,'bad');
+  if(s.net_min&&c.active_pcps<2*s.net_min) add('supply',1.2,fmt(c.active_pcps),`primary-care doctors here; every Medicare Advantage plan must contract at least ${s.net_min}`,'bad');
+  if(s.shut_n) add('supply',.25+(s.shut_hosp?.2:0),fmt(s.shut_n),`${s.shut_n===1?'site':'sites'} left Medicare since 2023${s.shut_hosp?`, ${plu(s.shut_hosp,'hospital')} among them`:''}`,'bad');
+  if(s.p65_added>0) add('supply',.1+far(s.p65_growth,R.p65_growth),'+'+fmt(s.p65_added),`residents aged 65+ since 2020 <small>(+${s.p65_growth}%; ${st} +${R.p65_growth}%)</small>`,'');
+  if(s.np24!=null) add('supply',.7*Math.abs(far(s.np24,R.np24)),s.np24+'%',`of primary-care visits are billed by nurse practitioners <small>(${st} ${R.np24}%)</small>`,'');
+  // 3. What insurers stand to gain
+  if(s.m_rated&&s.bonus_gap) add('insurers',Math.max(.6,.9+far(nz(s.m_low)/s.m_rated*100,R.pct_low)),money(s.bonus_gap),`a year at most to insurers if plans here reach 4 stars <small>(${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members are under 4 stars; $${fmt(nz(s.bonus))} more each)</small>`,'good');
+  const low=(s.stars||[]).filter(r=>r[3]>0).sort((a,b)=>nz(b[6])-nz(a[6]));
+  if(low.length) add('insurers',.5,low.length,`${low.length===1?'insurer has':'insurers have'} members under 4 stars: ${low.slice(0,3).map(r=>`${esc(r[0])} (${fmt(r[3])}${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}${low.length>3?` and ${low.length-3} more`:''}`,'');
+  if((s.gap||[]).length){ const g=s.gap[0]; add('insurers',.7,esc(g[0]),`sells Medicare Advantage in ${g[1]} of ${g[2]} neighbouring counties but not here <small>(about ${fmt(g[4])} members, ${money(g[5])} a year at its share there)</small>`,''); }
+  if((s.ma_in||[]).length||(s.ma_out||[]).length) add('insurers',.35,`${(s.ma_in||[]).length} in, ${(s.ma_out||[]).length} out`,`insurers entering and leaving for 2027${(s.ma_in||[]).length?`; entering: ${s.ma_in.slice(0,2).map(esc).join(', ')}`:''}${(s.ma_out||[]).length?`; leaving: ${s.ma_out.slice(0,2).map(esc).join(', ')}`:''}`,'');
+  if(c.insurers.length) add('insurers',.3,c.insurers[0].share+'%',`of Medicare Advantage members here are with ${c.insurers[0]._id?lk(c.insurers[0]._id,c.insurers[0].name):esc(c.insurers[0].name)}${c.insurers[1]?`; then ${c.insurers.slice(1,3).map(i=>`${esc(i.name)} ${i.share}%`).join(', ')}`:''}`,'');
+  if(s.dsnp) add('insurers',.2,fmt(s.dsnp),'members of plans for people on both Medicare and Medicaid','');
+  // 4. What a clinic is paid, and what is already here
+  const pf=payFacts(c);
+  if(pf) add('clinic',.5,usd(npRate(pf.v14)),`is what Medicare pays a nurse practitioner for a standard office visit <small>(${usd(npRate(pf.awv))} for a wellness visit${pf.mcd!=null?`; Medicaid pays about ${Math.round(pf.mcd*100)}% of Medicare`:''})</small>`,'good');
+  if(pf&&pf.fac_total!=null) add('clinic',.1+Math.max(0,far(s.fac24,R.fac24)),usd(pf.fac_total),`is what the same visit costs through a hospital outpatient department${s.fac24!=null?` <small>(${s.fac24}% of visits here are billed that way; ${st} ${R.fac24}%)</small>`:''}`,far(s.fac24,R.fac24)>.1?'bad':'');
+  if(m&&m[0]) add('clinic',.35,short(m[0]),`under-65s covered through work; ${short(m[3])} in Medicare Advantage${m[4]?`, ${short(m[4])} in traditional Medicare`:''}`,'');
+  if(s.hpsa) add('clinic',.5,'Shortage area',`${esc(s.hpsa)}${s.hpsa_score?`, need score ${s.hpsa_score} of 25`:''} (federal designation)`,'');
+  const g=cornerGapOf(c); if(g&&g.all&&cornerIn(st).length) add('clinic',.45,fmt(g.out),`of ${fmt(g.all)} people on Medicaid or uninsured live more than 5 miles from a Corner practice <small>(${g.sites?plu(g.sites,'Corner practice')+' here':'no Corner practice here'})</small>`,'');
+  return F;
+}
+const FACT_GROUPS=[['need','Patients going without care'],['supply','Supply that is changing'],['insurers','What insurers stand to gain'],['clinic','What a clinic is paid, and what is here']];
+const factRow=f=>`<div class="kf"><b class="${f.cls}">${f.val}</b><span>${f.text}</span></div>`;
 function countyHtml(c){
-  const dy=SUMMARY.data_years||{}, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
-  const names=wd.slice(0,3).map(p=>`${lk(p._id,p.name)} (${esc(p.city)}, ${p.decline_band==='stopped'?'stopped billing':pct(p.benes_pct_change)})`).join(', ');
+  const dy=SUMMARY.data_years||{}, F=countyFacts(c).sort((a,b)=>b.score-a.score);
+  // Lead with the four strongest facts, at most two from one group, so the top is not one theme.
+  const top=[], seen={}; F.forEach(f=>{ if(top.length<4&&(seen[f.g]||0)<2){ top.push(f); seen[f.g]=(seen[f.g]||0)+1; } });
+  const rest=F.filter(f=>!top.includes(f));
   return `<div class="d-eye">County &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(c.name)}</h2>
     <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> primary-care doctors &middot; <b>${c.per10k??'—'}</b> per 10,000 residents ${cmpChip(c.per10k,stRate(c,'pcps_per_10k'),'low',c._st)}</div>
-    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors aged 66+ winding down','crit')}${tile(fmt(c.at_risk),'solo doctors aged 66+ in all')}${tile(fmt(c.patients),'Medicare patients of those winding down')}</div>
-    <div class="d-note">Winding down = Medicare patients down 20%+ ${dy.partb_base||''}&ndash;${dy.partb_latest||''}, or billing stopped.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button><button type="button" class="dw-ask alt" data-instant="brief">Full brief</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
+    ${top.length?`<div class="sec"><h4>What stands out here</h4><div class="kfs lead">${top.map(factRow).join('')}</div></div>`:''}
+    ${FACT_GROUPS.map(([g,t])=>{ const L=rest.filter(f=>f.g===g).slice(0,3); return L.length?`<div class="sec"><h4 class="sm">${t}</h4><div class="kfs">${L.map(factRow).join('')}</div></div>`:''; }).join('')}
+    <div class="d-note">Red = worse than ${esc(D.name)} for patients. Winding down = Medicare patients down 20%+ ${dy.partb_base||''}&ndash;${dy.partb_latest||''}, or billing stopped. The chat holds every figure.</div>
+    <details class="more all"><summary>All figures for this county</summary>${countyAllHtml(c)}</details>`;
+}
+function countyAllHtml(c){
+  const dy=SUMMARY.data_years||{}, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
+  const names=wd.slice(0,3).map(p=>`${lk(p._id,p.name)} (${esc(p.city)}, ${p.decline_band==='stopped'?'stopped billing':pct(p.benes_pct_change)})`).join(', ');
+  return `<div class="tiles">${tile(fmt(c.winding_down),'solo doctors aged 66+ winding down','crit')}${tile(fmt(c.at_risk),'solo doctors aged 66+ in all')}${tile(fmt(c.patients),'Medicare patients of those winding down')}</div>
     ${gapsHtml(c)}${cmpHtml(c)}
     <div class="sec"><h4>What the data shows</h4>${opps([
       wd.length?`<b>${plu(wd.length,'solo doctor')} winding down:</b> ${names}${wd.length>3?` and ${wd.length-3} more`:''}. ${seeChat('county_doctors')}`
         :(c.at_risk?`None winding down; <b>${plu(c.at_risk,'solo doctor')}</b> 66+. ${seeChat('county_doctors')}`:'No solo doctors 66+ here.'),
       c.zips.length?`<b>ZIPs with 2+ winding down:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
-      `<b>Supply:</b> ${c.per10k??'—'} PCPs per 10k${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
+      `<b>Supply:</b> ${c.per10k??'—'} primary-care doctors per 10k${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
         (wd.length&&c.wd_thin?` ${c.wd_thin} of ${wd.length} winding down ${c.wd_thin===1?'has':'have'} under 20 other primary-care doctors within 4 miles.`:''),
       c.insurers.length?`<b>Medicare Advantage insurers:</b> ${c.insurers.slice(0,3).map(i=>`${i._id?lk(i._id,i.name):esc(i.name)} (${fmt(i.members)}, ${i.share}%)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
     ])}</div>${signalsHtml(c)}`;
