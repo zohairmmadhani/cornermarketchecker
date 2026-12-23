@@ -599,6 +599,10 @@ const VIEWS={
     rows:D=>D.counties.filter(c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length>0), sort:(a,b)=>((sg(b,'ma_in')||[]).length+(sg(b,'ma_out')||[]).length)-((sg(a,'ma_in')||[]).length+(sg(a,'ma_out')||[]).length),
     big:c=>`<b>${(sg(c,'ma_in')||[]).length} in, ${(sg(c,'ma_out')||[]).length} out</b><span>${[(sg(c,'ma_in')||[]).length?'entering: '+(sg(c,'ma_in')).slice(0,2).map(esc).join(', '):'',(sg(c,'ma_out')||[]).length?'leaving: '+(sg(c,'ma_out')).slice(0,2).map(esc).join(', '):''].filter(Boolean).join('; ')}</span>`,
     shade:{val:c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length,zero:true,what:'Insurers entering or leaving for 2027',lo:'fewer',hi:'more'}, dots:{show:isWd}},
+  k_gap:{kind:'counties',group:"Corner's practices",label:'Need beyond reach of a Corner practice',title:'People on Medicaid or uninsured more than 5 miles from a Corner practice',
+    rows:D=>D.counties.filter(c=>cornerGap(c)&&cornerGap(c).out>0), sort:(a,b)=>cornerGap(b).out-cornerGap(a).out,
+    big:c=>{const g=cornerGap(c), z=g.zips[0]; return `<b>${fmt(g.out)}</b><span>of ${fmt(g.all)} on Medicaid or uninsured (${Math.round(g.out/g.all*100)}%); ${g.sites?plu(g.sites,'Corner practice')+' here':'no Corner practice here'}${z?`; largest ZIP outside: ${z[0]} ${esc(z[1])}, ${fmt(z[2])}`:''}</span>`;},
+    shade:{val:c=>{const g=cornerGap(c); return g?g.out:null;},zero:true,what:'People on Medicaid or uninsured more than 5 miles from a Corner practice',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   x_lists:{kind:'counties',group:'Need',label:'On the most need lists at once',title:'Need measures (of 10) in the worst quarter of the state',
     rows:D=>D.counties.filter(c=>(calcOf(c).lists||[]).length>0&&c.residents>=10000), sort:(a,b)=>(calcOf(b).lists||[]).length-(calcOf(a).lists||[]).length||nz(b.residents)-nz(a.residents),
     big:c=>`<b>${calcOf(c).lists.length} of 10</b><span>${needLists(c).slice(0,3).map(esc).join('; ')}${calcOf(c).lists.length>3?' and more':''}</span>`,
@@ -933,7 +937,7 @@ let cornerLayer=null;
 function drawCorner(){
   if(cornerLayer){ map.removeLayer(cornerLayer); cornerLayer=null; }
   if(!D||isUS()) return;
-  if(!CORNER){ cornerLoad().then(()=>{ drawCorner(); renderLegend(); }); return; }
+  if(!CORNER){ cornerLoad().then(()=>{ drawCorner(); if(VIEW==='k_gap'){ applyFilter(); renderRail(); markOpen(); } renderLegend(); }); return; }
   const st=D.state, A=cornerIn(st); if(!A.length) return;
   cornerLayer=L.layerGroup([],{pane:'corner'}).addTo(map);
   A.forEach(s=>{
@@ -969,6 +973,7 @@ function renderLegend(){
 function setView(k){
   VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
   applyFilter(); renderRail(); renderLegend();
+  if(VIEW==='k_gap'&&!CORNER) cornerLoad().then(()=>{ if(VIEW==='k_gap'){ applyFilter(); renderRail(); renderLegend(); } });
   if(OPEN&&OPEN._type==='state'&&D){ el('detailInner').innerHTML=stateHtml(D); }
 }
 // Outline whatever is open: one county, an insurer's listed counties, or a doctor's dot.
@@ -1026,7 +1031,7 @@ function renderRail(){
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
       (rows.length>shownRows?`<button type="button" class="more" id="moreRows">Show ${Math.min(60,rows.length-shownRows)} more of ${fmt(rows.length)}</button>`:'')+
       (window.__EMBED__?'':'<button type="button" class="more ask" id="fullRank">See the full ranking in the chat &rarr;</button>')
-    :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':'Nothing matches. Clear the search.'}</div>`;
+    :`<div class="empty">${v.kind==='insurers'?'I hold no Medicare Advantage enrollment for this state.':VIEW==='k_gap'&&!el('railSearch').value?(isUS()?'Pick a state to see this.':'Loading Corner\'s practices…'):'Nothing matches. Clear the search.'}</div>`;
 }
 
 /* ---------- open record ---------- */
@@ -2386,6 +2391,19 @@ const chatCtySeen=new Map();   // every county handed to the AI, so the add-on l
 let chatLastState=null;
 /* ---------- two pre-built briefs: one per insurer, one per place ---------- */
 let CORNER=null, cornerP=null;
+// Per county: people under 65 on Medicaid or uninsured living in ZIP codes whose centre is more than 5 miles from every Corner practice.
+const CORNER_GAP=new Map();
+function cornerGap(c){
+  if(!CORNER||!D||isUS()||!(D.raw&&D.raw.zipcov)) return null;
+  let M=CORNER_GAP.get(D.state);
+  if(!M){ M=new Map(); const A=cornerIn(D.state);
+    Object.entries(D.raw.zipcov).forEach(([z,v])=>{ if(v[8]==null||!v[6]) return; const n=chatNeedPeople(v); if(!n) return;
+      const o=M.get(v[6])||{out:0,all:0,sites:0,zips:[]}; o.all+=n;
+      if(!A.some(s=>milesBetween(s.lat,s.lon,v[8],v[9])<=BRIEF_MILES)){ o.out+=n; o.zips.push([z,v[7]||'',n]); } M.set(v[6],o); });
+    A.forEach(s=>{ const o=M.get((D.raw.zipcov[s.zip]||[])[6]); if(o) o.sites++; });
+    M.forEach(o=>o.zips.sort((a,b)=>b[2]-a[2])); CORNER_GAP.set(D.state,M); }
+  return M.get(c.fips)||null;
+}
 function cornerLoad(){ return cornerP||(cornerP=fetch("data/corner_sites.json").then(r=>r.json()).then(j=>{CORNER=j;}).catch(()=>{CORNER={sites:[]};})); }
 const milesBetween=(a,b,c,e)=>Math.hypot((c-a)*69,(e-b)*69*Math.cos(a*Math.PI/180));
 const cornerIn=st=>((CORNER&&CORNER.sites)||[]).filter(s=>s.st===st&&s.lat!=null);
