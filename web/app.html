@@ -203,6 +203,7 @@ details.more{margin-top:8px;font-size:12.5px}details.more summary{cursor:pointer
 .st-r b.bad{color:var(--crit)}.st-r b.good{color:var(--ok)}
 .cmp-r.mini{font-style:normal;font-size:10.5px;padding:1px 0;white-space:nowrap}
 .st-k{margin-top:7px;font-size:10.5px;color:var(--faint);white-space:normal}.st-k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}.st-k i.bad{background:var(--crit)}.st-k i.good{background:var(--ok);margin-left:8px}
+.listwhy{font-size:12px;line-height:1.4;color:var(--muted);margin:6px 0 12px}.listwhy:empty{display:none}
 .sub .bad{color:var(--crit)}.sub .good{color:var(--ok)}
 .st-f{margin-top:7px;color:var(--accent);font-weight:600}
 .d-note{font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.45}
@@ -423,6 +424,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
       </div>
       <div class="stbadge"><span id="stBadge"></span><span id="stSub"></span><button type="button" class="lk" id="stCardBtn" title="This state's totals beside the national figures">State summary</button></div>
       <div class="listhead"><h2 id="listTitle"></h2><span id="listCount"></span></div>
+      <div id="listWhy" class="listwhy"></div>
       <input id="railSearch" class="railsearch" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false">
     </div>
     <div class="list" id="list"></div>
@@ -531,6 +533,39 @@ function vsSt(v,s,lowBad){
   return `<i class="sig ${lowBad==null?'':(lowBad?d<0:d>0)?'bad':'good'}">${d>0?'&#9650;':'&#9660;'} ${d>=100?(v/s>=10?Math.round(v/s):Math.round(v/s*10)/10)+'&times;':Math.abs(d)+'% '+(d>0?'above':'below')} the state&rsquo;s ${fmt(s)}</i>`;
 }
 const rdy=c=>nz(sg(c,'p65_added'))/Math.max(1,nz(c.active_pcps));
+// One line per "Rank by" choice on why the figure matters, shown under the list heading.
+const VIEW_WHY={
+  c_wd:"These patients will need a new primary-care home as their doctor winds down.",
+  c_supply:"Fewer doctors per resident means longer waits and more patients with no regular clinic.",
+  c_np:"A high share shows nurse practitioners already carry primary care here, and insurers already pay them.",
+  c_fac:"The same visit costs an insurer about twice as much when billed through a hospital-owned site.",
+  c_dsnp:"These members are on both Medicare and Medicaid: the highest needs, and plans built to manage their care.",
+  c_awv:"The yearly wellness visit is free to patients and feeds insurers' quality scores; a low rate means patients are not being seen.",
+  c_er:"Emergency visits rise when people cannot get a primary-care appointment, and each one costs insurers far more.",
+  p_mcd:"A large Medicaid share means many patients few clinics accept, paid through the county's Medicaid plans.",
+  g_added:"More older residents means more Medicare patients needing primary care each year.",
+  g_ready:"Shows where the older population is growing faster than the doctors there to see it.",
+  g_shut:"Each site that left Medicare removes a place its patients used for care.",
+  g_main:"An insurer entering must build a doctor network; one leaving sends its members to other plans.",
+  k_gap:"People on Medicaid or uninsured who live more than 5 miles from any Corner practice.",
+  x_lists:"Counts how many separate signs of unmet need point at the same county.",
+  x_unins:"Uninsured residents have no plan paying for visits and often go without primary care.",
+  x_mcd:"Medicaid patients often struggle to find a clinic that accepts them.",
+  i_low:"Plans under 4 stars miss Medicare's bonus, and primary-care measures drive much of the rating.",
+  i_bonus:"The most insurers here could gain each year by lifting these plans to 4 stars.",
+  i_net:"Medicare sets a minimum number of doctors a plan must contract; a low figure leaves insurers little room.",
+  i_gap:"The insurer already sells in the surrounding counties, so this county is a natural next step for it.",
+  i_aco:"These groups are paid on patients' total cost and quality, so they gain when primary care keeps patients well.",
+  e_cov:"The largest group of residents with a plan paying for their visits.",
+  e_unins:"Uninsured residents have no plan paying for visits and often go without primary care.",
+  e_plans:"Plans with 100+ members, counted where the sponsor is based: organisations choosing cover for many local workers.",
+  d_loss:"A steep fall in an older solo doctor's patient count is the clearest sign the practice is winding down.",
+  d_near:"With few other doctors nearby, this doctor's patients have nowhere close to go.",
+  d_dual:"Patients on both Medicare and Medicaid have the highest needs and the fewest alternatives.",
+  d_awv:"Shows how much preventive care this practice provides that patients would lose.",
+  i_exp:"These insurers have the most members living where primary care is about to thin out.",
+  i_dsnp:"Insurers with the most members on both Medicare and Medicaid, who need the most primary care."
+};
 const VIEWS={
   // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
   // and each row shows the doctor count beside it.
@@ -1037,7 +1072,7 @@ function rowHtml(v,r,i){
 function renderRail(){
   if(!D)return;
   const v=view(), kd=KIND[v.kind];
-  el('listTitle').textContent=v.title; el('railMiniT').textContent=kd[2];
+  el('listTitle').textContent=v.title; el('listWhy').textContent=VIEW_WHY[VIEW]||''; el('railMiniT').textContent=kd[2];
   const rows=rowsFor();
   el('listCount').textContent=fmt(rows.length)+' '+(rows.length===1?kd[0]:kd[1])+(usFloor(v)?' of 10,000+ residents':'');
   el('list').innerHTML=rows.length?rows.slice(0,shownRows).map((r,i)=>rowHtml(v,r,i)).join('')+
