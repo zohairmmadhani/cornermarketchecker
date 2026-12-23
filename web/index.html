@@ -519,6 +519,9 @@ function scaleOf(items,val,low,skipZero){
 }
 let SHADE=null, SHOWDOTS=true;
 const isWd=p=>!!p.is_winddown;
+// Status wording that says what fell: the doctor's Medicare patient count.
+const BAND_TXT={stopped:'Stopped billing Medicare',steep:'Medicare patients down 40%+',declining:'Medicare patients down 20–40%',slight:'Medicare patients down under 20%',stable:'Medicare patients stable or growing',nodata:'No Medicare data'};
+const bandTxt=p=>BAND_TXT[p.decline_band]||p.band_label||'No Medicare data';
 /* Every view is one fact pattern: what the list ranks, what the county shade means and
    what the dots mean. The legend is written from the same definition. */
 const stRate=(c,k)=>(((SUMMARY.states[c._st]||{}).signals||{}).rates||{})[k];
@@ -526,23 +529,23 @@ const stRate=(c,k)=>(((SUMMARY.states[c._st]||{}).signals||{}).rates||{})[k];
 function vsSt(v,s,lowBad){
   if(v==null||s==null||!s) return '';
   const d=Math.round(100*(v-s)/s); if(!d) return `<i class="sig">= state ${fmt(s)}</i>`;
-  return `<i class="sig ${(lowBad?d<0:d>0)?'bad':'good'}">${d>0?'&#9650;':'&#9660;'} ${Math.abs(d)}% vs state ${fmt(s)}</i>`;
+  return `<i class="sig ${lowBad==null?'':(lowBad?d<0:d>0)?'bad':'good'}">${d>0?'&#9650;':'&#9660;'} ${d>=100?(v/s>=10?Math.round(v/s):Math.round(v/s*10)/10)+'&times;':Math.abs(d)+'% '+(d>0?'above':'below')} the state&rsquo;s ${fmt(s)}</i>`;
 }
 const rdy=c=>nz(sg(c,'p65_added'))/Math.max(1,nz(c.active_pcps));
 const VIEWS={
   // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
   // and each row shows the doctor count beside it.
-  c_wd:{kind:'counties',group:'Doctor supply',label:'Doctors winding down and their patients',title:'Doctors winding down, and their patients',
+  c_wd:{kind:'counties',group:'Doctor supply',label:'Patients whose solo doctor is winding down',title:'Patients whose solo doctor is winding down',
     rows:D=>D.counties.filter(c=>c.at_risk>0), sort:(a,b)=>b.patients-a.patients||b.winding_down-a.winding_down||b.at_risk-a.at_risk,
-    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients; ${plu(c.winding_down,'doctor')} winding down of ${fmt(c.at_risk)} aged 66+</span>`,
+    big:c=>`<b>${fmt(c.patients)}</b><span>Medicare patients of ${plu(c.winding_down,'solo doctor')} winding down, out of ${fmt(c.at_risk)} aged 66+</span>`,
     shade:{val:c=>c.patients,zero:true,what:'Medicare patients with solo doctors winding down',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_supply:{kind:'counties',group:'Doctor supply',label:'Primary-care doctors, against the state rate',title:'Primary-care doctors per 10k residents, against the state rate',
     rows:D=>D.counties, sort:(a,b)=>(a.per10k==null?1e9:a.per10k)-(b.per10k==null?1e9:b.per10k),
-    big:c=>`<b>${c.per10k??'—'}</b><span>PCPs per 10k</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}${calcOf(c).short>0?`<span>${fmt(calcOf(c).short)} doctors short${stRate(c,'pcps_per_10k')?`: care for ~${short(Math.round(calcOf(c).short*10000/stRate(c,'pcps_per_10k')/1000)*1000)} residents`:''}</span>`:''}`,
+    big:c=>`<b>${c.per10k??'—'}</b><span>primary-care doctors per 10k residents</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}${calcOf(c).short>0?`<span>${fmt(calcOf(c).short)} doctors short${stRate(c,'pcps_per_10k')?`: care for ~${short(Math.round(calcOf(c).short*10000/stRate(c,'pcps_per_10k')/1000)*1000)} residents`:''}</span>`:''}`,
     shade:{val:c=>c.per10k,low:true,what:'Primary-care doctors per 10k residents',lo:'more doctors',hi:'fewer doctors'}, dots:{show:isWd}},
   c_np:{kind:'counties',group:'Doctor supply',label:'Primary-care visits by nurse practitioners',title:'Primary-care visits billed by NPs, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'np24')!=null), sort:(a,b)=>nz(sg(b,'np24'))-nz(sg(a,'np24')),
-    big:c=>`<b>${sg(c,'np24')}%</b><span>of visits by NPs${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')}</span>`,
+    big:c=>`<b>${sg(c,'np24')}%</b><span>of primary-care visits billed by nurse practitioners${sg(c,'np22')!=null?` (2022: ${sg(c,'np22')}%)`:''}; ${plu(nz(sg(c,'np_n')),'NP')}</span>${vsSt(sg(c,'np24'),stRate(c,'np24'))}`,
     shade:{val:c=>sg(c,'np24'),what:'Primary-care visits billed by nurse practitioners',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   c_abs:{off:true,kind:'counties',group:'Practice changes',label:'Practices absorbed by a larger group',title:'Practices absorbed by a larger group',
     rows:D=>D.counties.filter(c=>sg(c,'absorbed')>0), sort:(a,b)=>nz(sg(b,'absorbed'))-nz(sg(a,'absorbed'))||nz(sg(b,'absorbed_clin'))-nz(sg(a,'absorbed_clin')),
@@ -558,19 +561,19 @@ const VIEWS={
     shade:{val:c=>sg(c,'closed_pat'),zero:true,what:'Medicare patients of primary-care sites no longer listed',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_fac:{kind:'counties',group:'Patients and plans',label:'Primary-care visits billed at facility rates',title:'Visits billed at facility rates, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'fac24')!=null), sort:(a,b)=>nz(sg(b,'fac24'))-nz(sg(a,'fac24')),
-    big:c=>`<b>${sg(c,'fac24')}%</b><span>of visits${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>`,
+    big:c=>`<b>${sg(c,'fac24')}%</b><span>of primary-care visits billed at higher facility rates${sg(c,'fac22')!=null?` (2022: ${sg(c,'fac22')}%)`:''}</span>${vsSt(sg(c,'fac24'),stRate(c,'fac24'),false)}`,
     shade:{val:c=>sg(c,'fac24'),what:'Primary-care visits billed in a facility setting',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   c_dsnp:{kind:'counties',group:'Patients and plans',label:'Dual-eligible plan (D-SNP) members',title:'Dual-eligible special-needs plan members',
     rows:D=>D.counties.filter(c=>sg(c,'dsnp')>0), sort:(a,b)=>nz(sg(b,'dsnp'))-nz(sg(a,'dsnp')),
-    big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>Medicare + Medicaid members</span>`,
+    big:c=>`<b>${fmt(sg(c,'dsnp'))}</b><span>members of plans for people on both Medicare and Medicaid</span>`,
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits, against the state rate',title:'Wellness visits per 100 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
-    big:c=>`<b>${sg(c,'awv24')}</b><span>per 100 patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year</span>`:''}`,
+    big:c=>`<b>${sg(c,'awv24')}</b><span>wellness visits per 100 Medicare patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year</span>`:''}`,
     shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
   c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'ER visits per 1,000 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
-    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>per 1,000 patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year</span>`:''}`,
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>emergency visits per 1,000 Medicare patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year</span>`:''}`,
     shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_uc:{off:true,kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
@@ -578,7 +581,7 @@ const VIEWS={
     shade:{val:c=>sg(c,'uc_per100k'),zero:true,what:'Urgent-care centres per 100k residents',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   p_mcd:{kind:'counties',group:'Patients and plans',label:'Under-65s on Medicaid',title:'Under-65s on Medicaid',
     rows:D=>D.counties.filter(c=>sg(c,'cov_mcd')!=null), sort:(a,b)=>nz(sg(b,'cov_mcd'))-nz(sg(a,'cov_mcd')),
-    big:c=>`<b>${sg(c,'cov_mcd')}%</b><span>of under-65s (${fmt(nz(sg(c,'mcd_n')))}); ${plu((sg(c,'mcd_plans')||[]).length,'plan')}</span>`,
+    big:c=>`<b>${sg(c,'cov_mcd')}%</b><span>of under-65s on Medicaid (${fmt(nz(sg(c,'mcd_n')))}); ${plu((sg(c,'mcd_plans')||[]).length,'Medicaid plan')}</span>${vsSt(sg(c,'cov_mcd'),stRate(c,'cov_mcd'),false)}`,
     shade:{val:c=>sg(c,'cov_mcd'),what:'Under-65s on Medicaid',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   g_p65:{off:true,kind:'counties',group:'Growth and closures',label:'Growth in residents aged 65+',title:'Growth in residents aged 65 and over, 2020 to 2025',
     rows:D=>D.counties.filter(c=>sg(c,'p65_growth')!=null), sort:(a,b)=>nz(sg(b,'p65_growth'))-nz(sg(a,'p65_growth')),
@@ -590,7 +593,7 @@ const VIEWS={
     shade:{val:c=>sg(c,'p65_added'),zero:true,what:'Added residents aged 65+, 2020 to 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   g_ready:{kind:'counties',group:'Growth and closures',label:'Added residents 65+ per primary-care doctor',title:'Residents 65+ added since 2020, per primary-care doctor',
     rows:D=>D.counties.filter(c=>sg(c,'p65_added')>0), sort:(a,b)=>rdy(b)-rdy(a),
-    big:c=>`<b>${fmt(Math.round(rdy(c)))}</b><span>more over-65s per doctor (+${fmt(sg(c,'p65_added'))}, ${c.active_pcps?plu(c.active_pcps,'doctor'):'no doctor'})</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}`,
+    big:c=>`<b>${fmt(Math.round(rdy(c)))}</b><span>residents 65+ added per primary-care doctor (+${fmt(sg(c,'p65_added'))}, ${c.active_pcps?plu(c.active_pcps,'doctor'):'no doctor'})</span>${vsSt(c.per10k,stRate(c,'pcps_per_10k'),true)}`,
     shade:{val:c=>sg(c,'p65_added')>0?rdy(c):null,zero:true,what:'Residents 65+ added since 2020 per primary-care doctor',lo:'fewer per doctor',hi:'more per doctor'}, dots:{show:isWd}},
   g_permits:{off:true,kind:'counties',group:'Growth and closures',label:'New homes permitted per 1,000 residents',title:'New housing units permitted per 1,000 residents, 2025',
     rows:D=>D.counties.filter(c=>sg(c,'permits_per1k')!=null), sort:(a,b)=>nz(sg(b,'permits_per1k'))-nz(sg(a,'permits_per1k')),
@@ -598,19 +601,19 @@ const VIEWS={
     shade:{val:c=>sg(c,'permits_per1k'),zero:true,what:'New homes permitted per 1,000 residents, 2025',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   g_shut:{kind:'counties',group:'Growth and closures',label:'Hospitals and clinics that left Medicare',title:'Hospitals and clinics that left Medicare since 2023',
     rows:D=>D.counties.filter(c=>sg(c,'shut_n')>0), sort:(a,b)=>nz(sg(b,'shut_hosp'))-nz(sg(a,'shut_hosp'))||nz(sg(b,'shut_n'))-nz(sg(a,'shut_n')),
-    big:c=>`<b>${fmt(sg(c,'shut_n'))}</b><span>${sg(c,'shut_n')===1?'site':'sites'}${sg(c,'shut_hosp')?`, ${plu(sg(c,'shut_hosp'),'hospital')}`:''}</span>`,
+    big:c=>`<b>${fmt(sg(c,'shut_n'))}</b><span>${sg(c,'shut_n')===1?'site':'sites'} left Medicare since 2023${sg(c,'shut_hosp')?`, ${plu(sg(c,'shut_hosp'),'hospital')} among them`:''}</span>`,
     shade:{val:c=>sg(c,'shut_n'),zero:true,what:'Hospitals and clinics that left Medicare since 2023',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   g_main:{kind:'counties',group:'Insurer incentives',label:'Insurers entering or leaving for 2027',title:'Insurers entering or leaving for 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length>0), sort:(a,b)=>((sg(b,'ma_in')||[]).length+(sg(b,'ma_out')||[]).length)-((sg(a,'ma_in')||[]).length+(sg(a,'ma_out')||[]).length),
-    big:c=>`<b>${(sg(c,'ma_in')||[]).length} in, ${(sg(c,'ma_out')||[]).length} out</b><span>${[(sg(c,'ma_in')||[]).length?'entering: '+(sg(c,'ma_in')).slice(0,2).map(esc).join(', '):'',(sg(c,'ma_out')||[]).length?'leaving: '+(sg(c,'ma_out')).slice(0,2).map(esc).join(', '):''].filter(Boolean).join('; ')}</span>`,
+    big:c=>`<b>${(sg(c,'ma_in')||[]).length} entering, ${(sg(c,'ma_out')||[]).length} leaving</b><span>${[(sg(c,'ma_in')||[]).length?'entering: '+(sg(c,'ma_in')).slice(0,2).map(esc).join(', '):'',(sg(c,'ma_out')||[]).length?'leaving: '+(sg(c,'ma_out')).slice(0,2).map(esc).join(', '):''].filter(Boolean).join('; ')}</span>`,
     shade:{val:c=>(sg(c,'ma_in')||[]).length+(sg(c,'ma_out')||[]).length,zero:true,what:'Insurers entering or leaving for 2027',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   k_gap:{kind:'counties',group:"Corner's practices",label:'Need beyond reach of a Corner practice',title:'People on Medicaid or uninsured more than 5 miles from a Corner practice',
     rows:D=>D.counties.filter(c=>cornerGap(c)&&cornerGap(c).out>0), sort:(a,b)=>cornerGap(b).out-cornerGap(a).out,
     big:c=>{const g=cornerGap(c), z=g.zips[0]; return `<b>${fmt(g.out)}</b><span>of ${fmt(g.all)} on Medicaid or uninsured (${Math.round(g.out/g.all*100)}%); ${g.sites?plu(g.sites,'Corner practice')+' here':'no Corner practice here'}${z?`; largest ZIP outside: ${z[0]} ${esc(z[1])}, ${fmt(z[2])}`:''}</span>`;},
     shade:{val:c=>{const g=cornerGap(c); return g?g.out:null;},zero:true,what:'People on Medicaid or uninsured more than 5 miles from a Corner practice',lo:'fewer',hi:'more'}, dots:{show:isWd}},
-  x_lists:{kind:'counties',group:'Need',label:'On the most need lists at once',title:'Need measures (of 10) in the worst quarter of the state',
+  x_lists:{kind:'counties',group:'Need',label:'Counties short on several need measures',title:'Need measures (of 10) in the worst quarter of the state',
     rows:D=>D.counties.filter(c=>(calcOf(c).lists||[]).length>0&&c.residents>=10000), sort:(a,b)=>(calcOf(b).lists||[]).length-(calcOf(a).lists||[]).length||nz(b.residents)-nz(a.residents),
-    big:c=>`<b>${calcOf(c).lists.length} of 10</b><span>${needLists(c).slice(0,3).map(esc).join('; ')}${calcOf(c).lists.length>3?' and more':''}</span>`,
+    big:c=>`<b>${calcOf(c).lists.length} of 10</b><span>need measures in the state&rsquo;s worst quarter: ${needLists(c).slice(0,3).map(esc).join('; ')}${calcOf(c).lists.length>3?' and more':''}</span>`,
     shade:{val:c=>(calcOf(c).lists||[]).length,zero:true,what:'Need measures in the worst quarter of the state',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   x_short:{off:true,kind:'counties',group:'Need',label:'Doctors short of the state rate',title:'Primary-care doctors needed to reach the state rate per resident',
     rows:D=>D.counties.filter(c=>calcOf(c).short>0), sort:(a,b)=>nz(calcOf(b).short)-nz(calcOf(a).short),
@@ -626,23 +629,23 @@ const VIEWS={
     shade:{val:c=>calcOf(c).er_x,zero:true,what:'Emergency visits a year above the state rate',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   x_unins:{kind:'counties',group:'Need',label:'Uninsured residents under 65',title:'Uninsured residents under 65',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[2]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[2])-nz((calcOf(a).mix||[])[2]),
-    big:c=>`<b>${fmt(calcOf(c).mix[2])}</b><span>uninsured (${sg(c,'cov_none')}%), no plan paying; ${fmt(calcOf(c).mix[1])} on Medicaid</span>`,
+    big:c=>`<b>${fmt(calcOf(c).mix[2])}</b><span>under-65s uninsured (${sg(c,'cov_none')}%), no plan paying; ${fmt(calcOf(c).mix[1])} on Medicaid</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[2],zero:true,what:'Uninsured residents under 65',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   x_mcd:{kind:'counties',group:'Need',label:'Residents on Medicaid',title:'Residents under 65 on Medicaid',
     rows:D=>D.counties.filter(c=>(calcOf(c).mix||[])[1]>0), sort:(a,b)=>nz((calcOf(b).mix||[])[1])-nz((calcOf(a).mix||[])[1]),
-    big:c=>`<b>${fmt(calcOf(c).mix[1])}</b><span>on Medicaid (${sg(c,'cov_mcd')}%)</span>`,
+    big:c=>`<b>${fmt(calcOf(c).mix[1])}</b><span>under-65s on Medicaid (${sg(c,'cov_mcd')}% of them)</span>`,
     shade:{val:c=>(calcOf(c).mix||[])[1],zero:true,what:'Residents under 65 on Medicaid',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_low:{kind:'counties',group:'Insurer incentives',label:'Members in plans rated under 4 stars',title:'Members in plans under 4 stars (2027)',
     rows:D=>D.counties.filter(c=>sg(c,'m_low')>0), sort:(a,b)=>nz(sg(b,'m_low'))-nz(sg(a,'m_low')),
-    big:c=>`<b>${fmt(sg(c,'m_low'))}</b><span>of ${fmt(sg(c,'m_rated'))}; ${fmt(nz(sg(c,'m_half')))} at 3.5 stars</span>`,
+    big:c=>`<b>${fmt(sg(c,'m_low'))}</b><span>of ${fmt(sg(c,'m_rated'))} Medicare Advantage members are in plans under 4 stars; ${fmt(nz(sg(c,'m_half')))} at 3.5</span>`,
     shade:{val:c=>sg(c,'m_low'),zero:true,what:'Members in plans rated under 4 stars',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_bonus:{kind:'counties',group:'Insurer incentives',label:'Bonus money tied to reaching 4 stars',title:'Bonus money at 4 stars, $ a year (ceiling)',
     rows:D=>D.counties.filter(c=>sg(c,'bonus_gap')>0), sort:(a,b)=>nz(sg(b,'bonus_gap'))-nz(sg(a,'bonus_gap')),
-    big:c=>`<b>$${short(sg(c,'bonus_gap'))}</b><span>a year at most; $${fmt(nz(sg(c,'bonus')))} &times; ${fmt(nz(sg(c,'m_low')))} members</span>`,
+    big:c=>`<b>$${short(sg(c,'bonus_gap'))}</b><span>a year at most if those plans reach 4 stars; $${fmt(nz(sg(c,'bonus')))} &times; ${fmt(nz(sg(c,'m_low')))} members</span>`,
     shade:{val:c=>sg(c,'bonus_gap'),zero:true,what:'Bonus money tied to reaching 4 stars, $ a year',lo:'less',hi:'more'}, dots:{show:isWd}},
-  i_net:{kind:'counties',group:'Insurer incentives',label:'Doctors per required network minimum',title:'Doctors per one Medicare requires a plan to contract',
+  i_net:{kind:'counties',group:'Insurer incentives',label:'Doctors here per doctor a plan must contract',title:'Primary-care doctors here for each one Medicare requires a plan to contract',
     rows:D=>D.counties.filter(c=>sg(c,'net_min')>0), sort:(a,b)=>(a.active_pcps/sg(a,'net_min'))-(b.active_pcps/sg(b,'net_min'))||nz(b.residents)-nz(a.residents),
-    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>${fmt(c.active_pcps)} doctors, minimum ${sg(c,'net_min')}${sg(c,'net_custom')?'; limit lengthened':''}</span>`,
+    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>doctors here per required one: ${fmt(c.active_pcps)} here, a plan must contract ${sg(c,'net_min')}${sg(c,'net_custom')?'; limit lengthened':''}</span>`,
     shade:{val:c=>c.active_pcps/sg(c,'net_min'),low:true,what:'Primary-care doctors per required network minimum',lo:'more',hi:'fewer'}, dots:{show:isWd}},
   i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers selling next door but not here',title:'Insurers selling next door but not here, 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'gap')||[]).length), sort:(a,b)=>nz((sg(b,'gap')[0]||[])[4])-nz((sg(a,'gap')[0]||[])[4]),
@@ -650,7 +653,7 @@ const VIEWS={
     shade:{val:c=>(sg(c,'gap')||[]).length?nz(sg(c,'gap')[0][4]):null,zero:true,what:'Members a neighbouring insurer could have here',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_aco:{kind:'counties',group:'Insurer incentives',label:'Clinicians in cost-and-quality doctor groups',title:'Clinicians in cost-and-quality doctor groups (ACOs)',
     rows:D=>D.counties.filter(c=>sg(c,'aco_pc')>0), sort:(a,b)=>nz(sg(b,'aco_pc'))-nz(sg(a,'aco_pc')),
-    big:c=>`<b>${fmt(sg(c,'aco_pc'))}</b><span>clinicians; largest: ${esc(sg(c,'aco')[0][0])}</span>`,
+    big:c=>`<b>${fmt(sg(c,'aco_pc'))}</b><span>clinicians in these groups; largest: ${esc(sg(c,'aco')[0][0])}</span>`,
     shade:{val:c=>sg(c,'aco_pc'),zero:true,what:'Primary-care clinicians in cost-and-quality doctor groups',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_rate:{off:true,kind:'counties',group:'Insurer incentives',label:'Medicare payment per member',title:'Medicare payment rate to a plan per member per year, 2027 (before bonus)',
     rows:D=>D.counties.filter(c=>sg(c,'rate')>0), sort:(a,b)=>nz(sg(b,'rate'))-nz(sg(a,'rate')),
@@ -686,11 +689,11 @@ const VIEWS={
     shade:{val:c=>(calcOf(c).mix||[])[0],zero:true,what:'Residents under 65 covered through work',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   e_unins:{kind:'counties',group:'Employers',label:'Under-65s uninsured',title:'Under-65s uninsured',
     rows:D=>D.counties.filter(c=>sg(c,'cov_none')!=null), sort:(a,b)=>nz(sg(b,'cov_none'))-nz(sg(a,'cov_none')),
-    big:c=>`<b>${sg(c,'cov_none')}%</b><span>uninsured (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))})</span>`,
+    big:c=>`<b>${sg(c,'cov_none')}%</b><span>of under-65s uninsured (${fmt(Math.round(nz(sg(c,'u65'))*nz(sg(c,'cov_none'))/100))})</span>${vsSt(sg(c,'cov_none'),stRate(c,'cov_none'),false)}`,
     shade:{val:c=>sg(c,'cov_none'),what:'Under-65s uninsured',lo:'lower share',hi:'higher share'}, dots:{show:isWd}},
   e_plans:{kind:'counties',group:'Employers',label:'Large employer health plans based here',title:'Members of employer plans based here',
     rows:D=>D.counties.filter(c=>sg(c,'hp_n')>0), sort:(a,b)=>nz(sg(b,'hp_lives'))-nz(sg(a,'hp_lives')),
-    big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members, ${plu(sg(c,'hp_n'),'plan')}</span>`,
+    big:c=>`<b>${short(sg(c,'hp_lives'))}</b><span>members of ${plu(sg(c,'hp_n'),'employer health plan')} based here</span>`,
     shade:{val:c=>sg(c,'hp_lives'),zero:true,what:'Members of employer plans based in the county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   e_clinics:{off:true,kind:'counties',group:'Employers',label:'Workplace and occupational-health clinics',title:'Workplace clinics and occupational-health sites (by name in the provider registry)',
     rows:D=>D.counties.filter(c=>nz(sg(c,'ws'))+nz(sg(c,'occ'))>0), sort:(a,b)=>(nz(sg(b,'ws'))+nz(sg(b,'occ')))-(nz(sg(a,'ws'))+nz(sg(a,'occ'))),
@@ -698,27 +701,27 @@ const VIEWS={
     shade:{val:c=>nz(sg(c,'ws'))+nz(sg(c,'occ')),zero:true,what:'Workplace and occupational-health clinics',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   d_loss:{kind:'doctors',group:'Doctors',label:'Change in Medicare patients',title:'Change in Medicare patients',
     rows:D=>D.doctors, sort:(a,b)=>lossKey(a)-lossKey(b),
-    big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>Medicare patients, ${dy.partb_base||''}&ndash;${dy.partb_latest||''}</span>`,
+    big:(p,dy)=>`<b>${p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change)}</b><span>change in Medicare patients, ${dy.partb_base||''}&ndash;${dy.partb_latest||''}</span>`,
     dots:{show:()=>true,size:true,val:p=>p.decline_band==='nodata'||(p.decline_band!=='stopped'&&p.benes_pct_change==null)?null:lossKey(p),low:true,what:'Change in Medicare patients',lo:'grew or held',hi:'largest fall'}},
   d_near:{kind:'doctors',group:'Doctors',label:'Other doctors within 4 miles',title:'Other doctors within 4 miles',
     rows:D=>D.doctors.filter(isWd), sort:(a,b)=>(a.nearby_active_pcps??1e9)-(b.nearby_active_pcps??1e9)||lossKey(a)-lossKey(b),
-    big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>PCPs within 4 miles</span>`,
+    big:p=>`<b>${fmt(p.nearby_active_pcps)}</b><span>other primary-care doctors within 4 miles</span>`,
     dots:{show:isWd,val:p=>p.nearby_active_pcps,low:true,what:'Other doctors within 4 miles',lo:'more nearby',hi:'fewer nearby'}},
   d_dual:{kind:'doctors',group:'Doctors',label:'Patients also on Medicaid',title:'Share of Medicare patients also on Medicaid',
     rows:D=>D.doctors.filter(p=>p.dual_pct!=null), sort:(a,b)=>b.dual_pct-a.dual_pct,
-    big:p=>`<b>${p.dual_pct}%</b><span>also on Medicaid</span>`,
+    big:p=>`<b>${p.dual_pct}%</b><span>of this doctor&rsquo;s Medicare patients are also on Medicaid</span>`,
     dots:{show:p=>p.dual_pct!=null,val:p=>p.dual_pct,what:'Patients also on Medicaid',lo:'lower share',hi:'higher share'}},
   d_awv:{kind:'doctors',group:'Doctors',label:'Wellness visits billed',title:'Annual wellness visits billed, 2024',
     rows:D=>D.doctors.filter(p=>(p.awv22||0)+(p.awv24||0)>0), sort:(a,b)=>(b.awv24||0)-(a.awv24||0),
-    big:p=>`<b>${fmt(p.awv24||0)}</b><span>wellness visits (2022: ${fmt(p.awv22||0)})</span>`,
+    big:p=>`<b>${fmt(p.awv24||0)}</b><span>wellness visits billed in 2024 (2022: ${fmt(p.awv22||0)})</span>`,
     dots:{show:p=>(p.awv22||0)+(p.awv24||0)>0,size:false,val:p=>p.awv24||0,what:'Wellness visits billed, 2024',lo:'fewer',hi:'more'}},
-  i_exp:{kind:'insurers',group:'Insurers',label:'Members where doctors are winding down',title:'Insurer members where doctors are winding down',
+  i_exp:{kind:'insurers',group:'Insurers',label:'Members in counties where solo doctors are winding down',title:'Insurer members in counties where solo doctors are winding down',
     rows:D=>D.insurers, sort:(a,b)=>b.exposed-a.exposed,
-    big:i=>`<b>${short(i.exposed)}</b><span>members where doctors are winding down</span>`,
+    big:i=>`<b>${short(i.exposed)}</b><span>members in counties where solo doctors are winding down</span>`,
     shade:{val:c=>c.winding_down,zero:true,what:'Solo doctors winding down, by county',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   i_dsnp:{kind:'insurers',group:'Insurers',label:'Dual-eligible plan (D-SNP) members',title:'Insurer members in dual-eligible special-needs plans',
     rows:D=>D.insurers.filter(i=>i.dsnp>0), sort:(a,b)=>b.dsnp-a.dsnp,
-    big:i=>`<b>${short(i.dsnp)}</b><span>D-SNP members in the state</span>`,
+    big:i=>`<b>${short(i.dsnp)}</b><span>members on both Medicare and Medicaid (D-SNP) in the state</span>`,
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members, all insurers',lo:'fewer',hi:'more'}, dots:{show:isWd}}
 };
 const KIND={counties:['county','counties','Counties'],doctors:['doctor','doctors','Doctors'],insurers:['insurer','insurers','Insurers']};
@@ -866,8 +869,8 @@ async function selectState(st,keepOpen){
   el('stSub').textContent=st==='US'?m.sub:''; el('stBadge').title=m.sub;
   el('stCardBtn').style.display=st==='US'?'none':'';
   const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
-  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients (estimate)`+
-    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> of them lost 40%+ of patients or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors aged 66+</span>`;
+  el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors aged 66+ winding down &middot; ~<b>${short(s.est_patients_at_risk)}</b> patients in their care`+
+    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> lost 40%+ of patients or stopped &middot; <b>${fmt(s.vulnerable)}</b> aged 66+ in all</span>`;
   drawLayers(); applyFilter(); renderRail(); renderLegend(); fitState();
   if(typeof chatWelcomeRefresh==='function') chatWelcomeRefresh();
 }
@@ -977,7 +980,7 @@ function renderLegend(){
   el('legend').innerHTML=`<div class="lt">${esc(k.what)}</div><div class="bar" style="background:${bar}"></div>`+
     `<div class="ends"><span>${esc(k.lo)}</span><span>${esc(k.hi)}</span></div>`+
     `<div class="ln">${onDots?'Dots: redder = higher on the list.':''}${onDots&&v.dots.size?` Size = Medicare patients, ${dy.partb_base||''}; grey = no count.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':(v.shade&&D.counties.some(c=>v.shade.val(c)==null)?' Unshaded = no data.':'')}</div>`+
-    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers; click to open it.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors 66+'}</div>`+((n=>n?`<div class="lchk" style="cursor:default"><i class="cpin" style="flex:none;cursor:default"></i>Diamonds: ${plu(n,'Corner practice')}</div>`:'')(CORNER?cornerIn(D.state).length:0)));
+    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers; click to open it.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors aged 66+ winding down':'Dots: all solo doctors aged 66+'}</div>`+((n=>n?`<div class="lchk" style="cursor:default"><i class="cpin" style="flex:none;cursor:default"></i>Diamonds: ${plu(n,'Corner practice')}</div>`:'')(CORNER?cornerIn(D.state).length:0)));
 }
 function setView(k){
   VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
@@ -1017,12 +1020,12 @@ function rowHtml(v,r,i){
   let sub,chips;
   if(v.kind==='counties'){
     const sr=stRate(r,'pcps_per_10k'), o=cmpOf(r.per10k,sr,'low',r._st||'state');
-    sub=`${fmt(r.residents)} residents · <span class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} PCPs/10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
+    sub=`${fmt(r.residents)} residents · <span class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} doctors per 10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
     chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit" title="Solo doctors aged 66 or over whose Medicare patient count fell 40% or more, or who stopped billing Medicare">${r.steep} aged 66+ with patients down 40%+</span>`:'')+
       (r.wd_thin?`<span class="chip warn" title="Winding-down doctors with under 20 primary-care doctors within 4 miles">${r.wd_thin} with few other doctors nearby</span>`:'');
   }else if(v.kind==='doctors'){
     sub=`${esc(r.city)} · ${esc(r.specialty)}`;
-    chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(r.band_label||'No Medicare data')}</span>`+
+    chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(bandTxt(r))}</span>`+
       (r.thin_local_supply?'<span class="chip warn">under 20 other doctors within 4 miles</span>':'');
   }else{
     sub=`${fmt(r.members)} Medicare Advantage members in ${esc(D.name)}`;
@@ -1104,8 +1107,8 @@ function countyHtml(c){
   const dy=SUMMARY.data_years||{}, wd=c.doctors.filter(p=>p.is_winddown).sort(SORTS.doctors.loss);
   const names=wd.slice(0,3).map(p=>`${lk(p._id,p.name)} (${esc(p.city)}, ${p.decline_band==='stopped'?'stopped billing':pct(p.benes_pct_change)})`).join(', ');
   return `<div class="d-eye">County &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(c.name)}</h2>
-    <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> PCPs &middot; <b>${c.per10k??'—'}</b> per 10k</div>
-    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors winding down','crit')}${tile(fmt(c.at_risk),'solo doctors 66+')}${tile(fmt(c.patients),'their Medicare patients')}</div>
+    <div class="d-line"><b>${fmt(c.residents)}</b> residents &middot; <b>${fmt(c.active_pcps)}</b> primary-care doctors &middot; <b>${c.per10k??'—'}</b> per 10,000 residents ${cmpChip(c.per10k,stRate(c,'pcps_per_10k'),'low',c._st)}</div>
+    <div class="tiles">${tile(fmt(c.winding_down),'solo doctors aged 66+ winding down','crit')}${tile(fmt(c.at_risk),'solo doctors aged 66+ in all')}${tile(fmt(c.patients),'Medicare patients of those winding down')}</div>
     <div class="d-note">Winding down = Medicare patients down 20%+ ${dy.partb_base||''}&ndash;${dy.partb_latest||''}, or billing stopped.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this county</button><button type="button" class="dw-ask alt" data-instant="brief">Full brief</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     ${gapsHtml(c)}${cmpHtml(c)}
@@ -1114,7 +1117,7 @@ function countyHtml(c){
         :(c.at_risk?`None winding down; <b>${plu(c.at_risk,'solo doctor')}</b> 66+. ${seeChat('county_doctors')}`:'No solo doctors 66+ here.'),
       c.zips.length?`<b>ZIPs with 2+ winding down:</b> ${c.zips.slice(0,4).map(z=>`${esc(titlecase(z.city))} ${esc(z.zip)} (${z.n})`).join(', ')}${c.zips.length>4?` and ${c.zips.length-4} more`:''}.`:'',
       `<b>Supply:</b> ${c.per10k??'—'} PCPs per 10k${c.per10k!=null?(c.per10k<SHORTAGE?`, <span class="hi">below the ${SHORTAGE} shortage line</span>`:`, above the ${SHORTAGE} shortage line`):''}.`+
-        (wd.length&&c.wd_thin?` ${c.wd_thin} of ${wd.length} winding down ${c.wd_thin===1?'has':'have'} under 20 PCPs within 4 miles.`:''),
+        (wd.length&&c.wd_thin?` ${c.wd_thin} of ${wd.length} winding down ${c.wd_thin===1?'has':'have'} under 20 other primary-care doctors within 4 miles.`:''),
       c.insurers.length?`<b>Medicare Advantage insurers:</b> ${c.insurers.slice(0,3).map(i=>`${i._id?lk(i._id,i.name):esc(i.name)} (${fmt(i.members)}, ${i.share}%)`).join(', ')}${c.insurers.length>3?` and ${c.insurers.length-3} more`:''}. ${seeChat('county_insurers')}`:''
     ])}</div>${signalsHtml(c)}`;
 }
@@ -1291,14 +1294,14 @@ function doctorHtml(p){
   const ptype=p.practice_type==='sole_proprietor'?'sole owner':'practice of two or fewer doctors';
   return `<div class="d-eye">Solo doctor &middot; ${esc(p.specialty)} &middot; ${esc(p.city)}, ${esc(p._st)}</div><h2 class="d-name">${esc(p.name||'Unknown')}</h2>
     <div class="d-sub">${esc(p.credential||'')}${p.est_age!=null?` &middot; estimated age ${p.est_age} (graduated ${p.grad_year})`:''} &middot; ${ptype}</div>
-    <div class="tiles">${tile(fmt(p.benes_base),`Medicare patients, ${by}`,'plain')}${tile(fmt(p.benes_latest),`Medicare patients, ${ly}`,'plain')}${tile(p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change),'change',cls==='cau'?'plain':cls)}</div>
-    <div class="d-note">${esc(p.band_label||'No Medicare volume on file')}. Traditional Medicare only; age estimated from graduation year.</div>
+    <div class="tiles">${tile(fmt(p.benes_base),`Medicare patients, ${by}`,'plain')}${tile(fmt(p.benes_latest),`Medicare patients, ${ly}`,'plain')}${tile(p.decline_band==='stopped'?'Stopped':pct(p.benes_pct_change),'change in Medicare patients',cls==='cau'?'plain':cls)}</div>
+    <div class="d-note">${esc(bandTxt(p))}, ${by} to ${ly}. Traditional Medicare only; age estimated from graduation year.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this doctor</button><button type="button" class="dw-ask alt" data-instant="nearby">Nearby</button></div>
     <div class="sec"><h4>What the record shows</h4>${opps([
-      (lm!=null&&p.benes_pct_change!=null)?`<b>County trend:</b> PCPs here changed <b>${pct(lm)}</b>. `+
+      (lm!=null&&p.benes_pct_change!=null)?`<b>County trend:</b> the number of primary-care doctors in the county changed <b>${pct(lm)}</b>. `+
         (p.provider_specific?'This practice fell <span class="hi">further</span>.':'This practice is close to that.')
         :(p.decline_band==='stopped'?`<b>Billed Medicare in ${by}, none in ${ly}.</b>`:''),
-      `<b>Supply:</b> ${p.thin_local_supply?'<span class="hi">':''}${fmt(p.nearby_active_pcps)} PCPs within 4 miles${p.thin_local_supply?'</span>':''}${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10k`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}.`,
+      `<b>Supply:</b> ${p.thin_local_supply?'<span class="hi">':''}${fmt(p.nearby_active_pcps)} other primary-care doctors within 4 miles${p.thin_local_supply?'</span>':''}${p.pcps_per_10k!=null?`, ${p.pcps_per_10k} per 10,000 residents`:''}${p.catchment_population?`, ${fmt(p.catchment_population)} residents nearby`:''}.`,
       c&&others?`<b>Same county:</b> ${plu(others,'other solo doctor')} winding down in ${lk(c._id,c.name)}.`:(c?`<b>County:</b> ${lk(c._id,c.name)}.`:''),
       (p.awv22||p.awv24)?`<b>Wellness visits:</b> ${fmt(p.awv22||0)} in 2022, ${fmt(p.awv24||0)} in 2024.`:'',
       p.dual_pct!=null?`<b>Also on Medicaid:</b> ${p.dual_pct}% of Medicare patients.`:''
@@ -1314,11 +1317,11 @@ function insurerHtml(i){
   const cpsc=(SUMMARY.sources.find(s=>/Advantage/.test(s.name))||{}).modified||'';
   return `<div class="d-eye">Medicare Advantage insurer &middot; ${esc(D.name)}</div><h2 class="d-name">${esc(i.name)}</h2>
     <div class="d-line">CMS enrollment by county${cpsc?`, ${esc(cpsc)}`:''}</div>
-    <div class="tiles">${tile(short(i.members),`members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'where doctors are winding down','crit')}${tile(i.counties.length,'counties below')}</div>
+    <div class="tiles">${tile(short(i.members),`members in ${esc(D.name)}`,'plain')}${tile(short(i.exposed),'members in counties where solo doctors are winding down','crit')}${tile(i.counties.length,'counties with members, listed below')}</div>
     <div class="d-note">Where members live, by county. Not which doctors are in its network.</div>
     ${i.dsnp?`<div class="d-line"><b>${fmt(i.dsnp)}</b> D-SNP (Medicare + Medicaid) members${i.dsnpCounties.length?`; most in ${i.dsnpCounties.slice(0,3).map(x=>{const c=D.byFips.get(x.fips);return c?`${lk(c._id,c.name)} (${fmt(x.members)})`:''}).filter(Boolean).join(', ')}`:''}.</div>`:''}
     <button type="button" class="dw-ask" data-ask="1">&#10022; Ask about this insurer</button>
-    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+(c.st||i._st)+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> (${c.share}%), ${c.winddown} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
+    ${i.counties.length?`<div class="sec"><h4>Counties with the most members</h4>${opps(i.counties.map(c=>`${lk('c|'+(c.st||i._st)+'|'+c.fips,c.county)}: <b>${fmt(c.members)}</b> (${c.share}% of the county&rsquo;s Medicare Advantage), ${plu(c.winddown,'solo doctor')} winding down.`))}<div class="d-note">${seeChat('insurer_counties')}</div></div>`:''}`;
 }
 
 // The state card: a state's totals beside the national figure, and every record in it
@@ -1329,9 +1332,9 @@ function stateHtml(d){
   const usPer=pop?Math.round(act/pop*1e5)/10:null, shr=(a,b)=>b?Math.round(1000*a/b)/10+'%':'—';
   const rows=v.rows(d).slice().sort(v.sort), show=rows.slice(0,300);
   return `<div class="d-eye">State &middot; ${esc(m.label)}</div><h2 class="d-name">${esc(d.name)}</h2>
-    <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> PCPs &middot; <b>${s.pcp_per_10k??'—'}</b> per 10k (US ${usPer??'—'})</div>
-    <div class="tiles">${tile(fmt(s.winddown),`solo doctors aged 66+ winding down (${shr(s.winddown,n.winddown_total)} of US)`,'crit')}${tile(fmt(s.vulnerable),`solo doctors aged 66+`)}${tile(fmt(s.medicare_at_risk),`their Medicare patients`)}</div>
-    <div class="d-note">${shr(s.winddown,s.vulnerable)} of solo doctors 66+ are winding down (US ${shr(n.winddown_total,n.vulnerable_total)}); ${fmt(s.tier_a)} have under 20 PCPs within 4 miles.</div>
+    <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> primary-care doctors &middot; <b>${s.pcp_per_10k??'—'}</b> per 10,000 residents (US ${usPer??'—'})</div>
+    <div class="tiles">${tile(fmt(s.winddown),`solo doctors aged 66+ winding down (${shr(s.winddown,n.winddown_total)} of US)`,'crit')}${tile(fmt(s.vulnerable),`solo doctors aged 66+ in all`)}${tile(fmt(s.medicare_at_risk),`Medicare patients of those winding down`)}</div>
+    <div class="d-note">${shr(s.winddown,s.vulnerable)} of solo doctors aged 66+ are winding down (US ${shr(n.winddown_total,n.vulnerable_total)}); ${fmt(s.tier_a)} of them have under 20 other primary-care doctors within 4 miles.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask</button><button type="button" class="dw-ask alt" data-instant="state_brief">State brief</button><button type="button" class="dw-ask alt" data-instant="findings">What the data shows</button><button type="button" class="dw-ask alt" data-instant="stars">Insurers and stars</button><button type="button" class="dw-ask alt" data-zoom="1">Zoom</button></div>
     ${isUS()?'':stateCmpHtml(s)}
     <div class="sec"><h4>${esc(v.title)} &middot; ${fmt(rows.length)} ${KIND[v.kind][rows.length===1?0:1]}</h4>
@@ -2826,7 +2829,7 @@ function chatFindCounty(d, name){
 }
 function chatDoctorBrief(p){
   const y=chatYears(); chatSeen(p);
-  const o={name:p.name, npi:p.npi, address:p.address?titlecase(p.address):null, phone:chatTel(p.phone), city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:p.band_label||"No Medicare data"};
+  const o={name:p.name, npi:p.npi, address:p.address?titlecase(p.address):null, phone:chatTel(p.phone), city:titlecase(p.city), zip:p.zip, county:p.county, state:p._st, specialty:p.specialty, estimated_age:p.est_age, status:bandTxt(p)};
   o["medicare_patients_"+y.by]=p.benes_base; o["medicare_patients_"+y.ly]=p.benes_latest;
   o.change_in_medicare_patients_percent=p.benes_pct_change; o.winding_down=!!p.is_winddown;
   o.drop_steeper_than_local_market=!!p.provider_specific; o.active_pcps_within_4_miles=p.nearby_active_pcps; o.thin_local_supply=!!p.thin_local_supply;
@@ -3560,7 +3563,7 @@ function chatMdCountyDoctors(c){
   show.forEach(chatSeen);
   return plu(c.winding_down,"solo doctor")+" winding down, out of "+c.at_risk+" age 66+ that I hold in "+c.name+"."+(all.length>show.length?" Showing the "+show.length+" with the steepest loss.":"")+"\n\n"+
     chatMdTable(["Doctor","City","Status","Medicare patients "+y.by,"Medicare patients "+y.ly,"Change","PCPs within 4 miles"],
-      show.map(p=>[p.name,titlecase(p.city),p.band_label||"No Medicare data",fmt(p.benes_base),fmt(p.benes_latest),p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change),fmt(p.nearby_active_pcps)]))+
+      show.map(p=>[p.name,titlecase(p.city),bandTxt(p),fmt(p.benes_base),fmt(p.benes_latest),p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change),fmt(p.nearby_active_pcps)]))+
     "\n\nFee-for-service Medicare only; CMS withholds counts under 11.";
 }
 function chatMdCountyInsurers(c){
@@ -3673,7 +3676,7 @@ function chatMdNearby(r){
     show.forEach(x=>chatSeen(x[0]));
     return "Within 4 miles of "+r.name+" there are "+fmt(r.nearby_active_pcps)+" active PCPs"+(r.catchment_population?" and about "+fmt(r.catchment_population)+" residents":"")+". "+
       (near.length?"I hold "+plu(near.length,"other solo doctor")+" age 66+ within 5 miles, "+near.filter(x=>x[0].is_winddown).length+" of them winding down."+(near.length>show.length?" Showing the nearest "+show.length+".":"")+"\n\n"+
-        chatMdTable(["Doctor","City","Miles away","Status","Change in Medicare patients"],show.map(([p,m])=>[p.name,titlecase(p.city),m.toFixed(1),p.band_label||"No Medicare data",p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change)]))
+        chatMdTable(["Doctor","City","Miles away","Status","Change in Medicare patients"],show.map(([p,m])=>[p.name,titlecase(p.city),m.toFixed(1),bandTxt(p),p.decline_band==="stopped"?"stopped":pct(p.benes_pct_change)]))
         :"I hold no other solo doctor age 66+ within 5 miles.");
   }
   const cen=new Map(); ctyLayer.eachLayer(l=>{ const c=l.getBounds().getCenter(); cen.set(l.feature.properties.GEOID,[c.lat,c.lng]); });
