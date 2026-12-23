@@ -608,11 +608,11 @@ const VIEWS={
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_awv:{kind:'counties',group:'Patients and plans',label:'Wellness visits, against the state rate',title:'Wellness visits per 100 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
-    big:c=>`<b>${sg(c,'awv24')}</b><span>wellness visits per 100 Medicare patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year</span>`:''}`,
+    big:c=>`<b>${sg(c,'awv24')}</b><span>wellness visits per 100 Medicare patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year across the county&rsquo;s patients</span>`:''}`,
     shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
   c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'ER visits per 1,000 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
-    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>emergency visits per 1,000 Medicare patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year</span>`:''}`,
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>emergency visits per 1,000 Medicare patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year across the county&rsquo;s patients</span>`:''}`,
     shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_uc:{off:true,kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
@@ -1145,6 +1145,8 @@ const lk=(id,t)=>`<button type="button" class="lk" data-open="${esc(id)}">${esc(
 // The county record leads with the few facts that stand out most for this county, then groups
 // the rest under four questions. Every fact carries a score for how far it sits from the state
 // (or how much money rides on it); the top ones rise, so different counties lead with different facts.
+// The patients a yearly gap is spread over: the gap divided by the difference in rates.
+const gapOver=(gap,diff,per)=>diff>0?Math.round(gap/diff*per/100)*100:null;
 function countyFacts(c){
   const k=calcOf(c), s=c.sig||{}, S=SUMMARY.states[c._st]||{}, R=(S.signals||{}).rates||{}, st=c._st, sn=esc(S.name||st), m=k.mix, F=[];
   const money=v=>'$'+(v>=1e6?(Math.round(v/1e5)/10)+'M':fmt(Math.round(v)));
@@ -1152,8 +1154,8 @@ function countyFacts(c){
   const add=(g,score,val,text,cls)=>F.push({g,score,val,text,cls:cls||''});
   // 1. Patients going without care
   if(k.short>0) add('need',-far(c.per10k,R.pcps_per_10k)+(c.per10k<SHORTAGE?.5:0),fmt(k.short),`more primary-care doctors needed to match ${sn}&rsquo;s rate <small>(${c.per10k} per 10k; ${st} ${R.pcps_per_10k})</small>`,'bad');
-  if(k.awv_gap>0) add('need',-far(s.awv24,R.awv24),fmt(k.awv_gap),`fewer wellness visits a year than at ${sn}&rsquo;s rate <small>(${s.awv24} per 100 Medicare patients; ${st} ${R.awv24})</small>`,'bad');
-  if(k.er_x>0) add('need',far(s.er,R.er)+.1,fmt(k.er_x),`more emergency visits a year than at ${sn}&rsquo;s rate <small>(${fmt(s.er)} per 1,000; ${st} ${fmt(R.er)})</small>`,'bad');
+  if(k.awv_gap>0) add('need',-far(s.awv24,R.awv24),fmt(k.awv_gap),`fewer wellness visits a year than if the county matched ${sn}&rsquo;s rate <small>(${s.awv24} per 100 patients against ${st}&rsquo;s ${R.awv24}${gapOver(k.awv_gap,R.awv24-s.awv24,100)?`, across about ${fmt(gapOver(k.awv_gap,R.awv24-s.awv24,100))} traditional-Medicare patients`:''})</small>`,'bad');
+  if(k.er_x>0) add('need',far(s.er,R.er)+.1,fmt(k.er_x),`more emergency visits a year than if the county matched ${sn}&rsquo;s rate <small>(${fmt(s.er)} per 1,000 patients against ${st}&rsquo;s ${fmt(R.er)}${gapOver(k.er_x,s.er-R.er,1000)?`, across about ${fmt(gapOver(k.er_x,s.er-R.er,1000))} traditional-Medicare patients`:''})</small>`,'bad');
   const ph=s.ph, pst=(S.signals||{}).ph||[];
   if(ph&&ph[1]!=null) add('need',.15+far(ph[1],pst[1]),fmt(Math.round(ph[0]*ph[1]/100)),`adults had no checkup in the past year <small>(${ph[1]}%${pst[1]!=null?`; ${st} ${pst[1]}%`:''})</small>`,far(ph[1],pst[1])>.1?'bad':'');
   if(m&&m[2]) add('need',.1+far(s.cov_none,R.cov_none),fmt(m[2]),`under-65s uninsured <small>(${s.cov_none}%; ${st} ${R.cov_none}%)</small>`,far(s.cov_none,R.cov_none)>.1?'bad':'');
