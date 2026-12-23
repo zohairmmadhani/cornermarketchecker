@@ -93,8 +93,9 @@ NP_RULE_NOTES = {
     "IL": "An NP with 4,000 hours of clinical experience and 250 hours of continuing education can apply for "
           "full practice authority (Illinois Nurse Practice Act, 2018).",
 }
-# States Corner operates in or has named for expansion (brief).
-CORNER_ACTIVE = {"AZ", "WA"}
+# States Corner operates in or has named for expansion. Arizona and Washington come from the brief;
+# Nevada and Utah were added because Corner's own website lists practices there (see step18_corner).
+CORNER_ACTIVE = {"AZ", "WA", "NV", "UT"}
 CORNER_EXPANSION = {"NM"}
 
 # ---------------------------------------------------------------------------
