@@ -573,12 +573,17 @@ const VIEW_WHY={
   i_exp:"These insurers have the most members living where primary care is about to thin out.",
   i_dsnp:"Insurers with the most members on both Medicare and Medicaid, who need the most primary care."
 };
+// Doctors left if every solo doctor aged 66+ now winding down (and still billing) stopped, against the
+// minimum each Medicare Advantage plan must contract. A cushion, not a breach: plans' own contracts are not public.
+const netAfter=c=>{ const m=sg(c,'net_min'); if(!m) return null; const w=c.doctors.filter(p=>p.is_winddown&&p.decline_band!=='stopped').length, a=Math.max(0,c.active_pcps-w);
+  return {min:m,now:c.active_pcps,wd:w,after:a,flag:w&&a<m&&c.active_pcps>=m?'below':w&&a<2*m&&c.active_pcps>=2*m?'thin':''}; };
+const netAfterTxt=c=>{ const n=netAfter(c); return n&&n.wd?`${fmt(n.after)} if the ${plu(n.wd,'solo doctor')} aged 66+ now winding down ${n.wd===1?'stops':'stop'}${n.flag==='below'?', <span class="hi">below the minimum</span>':n.flag==='thin'?', <span class="hi">under twice the minimum</span>':''}`:''; };
 const thinCov=c=>{const m=calcOf(c).mix||[]; return nz(m[1])+nz(m[2]);};
 // The eight main "Rank by" choices, in menu order. Each ranks on one number; ALSO adds the
 // related measures to the row, so one list answers one question. Every other view sits under "More measures".
 const MAIN_VIEWS=['c_awv','c_supply','x_mcd','c_fac','i_bonus','c_wd','k_gap','c_np'];
 const ALSO={
-  c_supply:c=>[sg(c,'p65_added')>0?`+${fmt(sg(c,'p65_added'))} residents aged 65+ since 2020`:'', sg(c,'shut_n')?`${plu(sg(c,'shut_n'),'site')} left Medicare since 2023`:'', sg(c,'net_min')?`plans must contract ${sg(c,'net_min')} of the ${fmt(c.active_pcps)} doctors`:''],
+  c_supply:c=>[sg(c,'p65_added')>0?`+${fmt(sg(c,'p65_added'))} residents aged 65+ since 2020`:'', sg(c,'shut_n')?`${plu(sg(c,'shut_n'),'site')} left Medicare since 2023`:'', sg(c,'net_min')?`plans must contract ${sg(c,'net_min')} of the ${fmt(c.active_pcps)} doctors${netAfter(c).wd?` (${fmt(netAfter(c).after)} without those winding down)`:''}`:''],
   c_awv:c=>[sg(c,'er')!=null?`${fmt(sg(c,'er'))} emergency visits per 1,000${stRate(c,'er')?` (${esc(c._st)} ${fmt(stRate(c,'er'))})`:''}`:'', calcOf(c).er_x>0?`${fmt(calcOf(c).er_x)} more a year than at the state rate`:'', needLists(c).length?`short on ${needLists(c).length} need measures`:''],
   x_mcd:c=>[sg(c,'dsnp')?`${fmt(sg(c,'dsnp'))} on both Medicare and Medicaid`:''],
   c_fac:c=>{const f=payFacts(c); return [f&&f.fac_total!=null?`${usd(f.fac_total)} a visit through a hospital site, ${usd(f.v14)} in an office`:''];},
@@ -699,7 +704,7 @@ const VIEWS={
     shade:{val:c=>sg(c,'bonus_gap'),zero:true,what:'Bonus money tied to reaching 4 stars, $ a year',lo:'less',hi:'more'}, dots:{show:isWd}},
   i_net:{kind:'counties',group:'Insurer incentives',label:'Doctors here per doctor a plan must contract',title:'Primary-care doctors here for each one Medicare requires a plan to contract',
     rows:D=>D.counties.filter(c=>sg(c,'net_min')>0), sort:(a,b)=>(a.active_pcps/sg(a,'net_min'))-(b.active_pcps/sg(b,'net_min'))||nz(b.residents)-nz(a.residents),
-    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>doctors here per required one: ${fmt(c.active_pcps)} here, a plan must contract ${sg(c,'net_min')}${sg(c,'net_custom')?'; limit lengthened':''}</span>`,
+    big:c=>`<b>${Math.round(10*c.active_pcps/sg(c,'net_min'))/10}</b><span>doctors here per required one: ${fmt(c.active_pcps)} here, a plan must contract ${sg(c,'net_min')}${sg(c,'net_custom')?'; limit lengthened':''}${netAfterTxt(c)?'; '+netAfterTxt(c):''}</span>`,
     shade:{val:c=>c.active_pcps/sg(c,'net_min'),low:true,what:'Primary-care doctors per required network minimum',lo:'more',hi:'fewer'}, dots:{show:isWd}},
   i_gap:{kind:'counties',group:'Insurer incentives',label:'Insurers selling next door but not here',title:'Insurers selling next door but not here, 2027',
     rows:D=>D.counties.filter(c=>(sg(c,'gap')||[]).length), sort:(a,b)=>nz((sg(b,'gap')[0]||[])[4])-nz((sg(a,'gap')[0]||[])[4]),
@@ -1184,25 +1189,25 @@ function countyFacts(c){
   if(m&&m[2]) add('need',.1+far(s.cov_none,R.cov_none),fmt(m[2]),`under-65s uninsured <small>(${s.cov_none}%; ${st} ${R.cov_none}%)</small>`,far(s.cov_none,R.cov_none)>.1?'bad':'');
   if(m&&m[1]) add('need',.05+far(s.cov_mcd,R.cov_mcd),fmt(m[1]),`under-65s on Medicaid <small>(${s.cov_mcd}%; ${st} ${R.cov_mcd}%)</small>`,far(s.cov_mcd,R.cov_mcd)>.1?'bad':'');
   // 2. Supply that is changing
-  if(wd.length) add('supply',.4+(c.wd_thin?.3:0)+(c.at_risk&&wd.length/c.at_risk>=.4?.2:0),fmt(wd.length),`solo ${wd.length===1?'doctor':'doctors'} aged 66+ winding down, with ${fmt(c.patients)} Medicare patients: ${wd.slice(0,3).map(p=>lk(p._id,p.name)).join(', ')}${wd.length>3?` and ${wd.length-3} more`:''}`,'bad');
-  if(s.net_min&&c.active_pcps<2*s.net_min) add('supply',1.2,fmt(c.active_pcps),`primary-care doctors here; every Medicare Advantage plan must contract at least ${s.net_min}`,'bad');
+  if(wd.length) add('supply',.2+(c.wd_thin?.3:0)+(c.at_risk&&wd.length/c.at_risk>=.4?.2:0)+(c.patients>=1000?.2:0),fmt(wd.length),`solo ${wd.length===1?'doctor':'doctors'} aged 66+ winding down, with ${fmt(c.patients)} Medicare patients: ${wd.slice(0,3).map(p=>lk(p._id,p.name)).join(', ')}${wd.length>3?` and ${wd.length-3} more`:''}`,'bad');
+  { const n=netAfter(c); if(n&&(n.now<2*n.min||n.flag)) add('supply',n.flag==='below'?1.4:1.2,fmt(n.now),`primary-care doctors here; every Medicare Advantage plan must contract at least ${n.min}${netAfterTxt(c)?` <small>(${netAfterTxt(c)})</small>`:''}`,'bad'); }
   if(s.shut_n) add('supply',.25+(s.shut_hosp?.2:0),fmt(s.shut_n),`${s.shut_n===1?'site':'sites'} left Medicare since 2023${s.shut_hosp?`, ${plu(s.shut_hosp,'hospital')} among them`:''}`,'bad');
   if(s.p65_added>0) add('supply',.1+far(s.p65_growth,R.p65_growth),'+'+fmt(s.p65_added),`residents aged 65+ since 2020 <small>(+${s.p65_growth}%; ${st} +${R.p65_growth}%)</small>`,'');
-  if(s.np24!=null) add('supply',.7*Math.abs(far(s.np24,R.np24)),s.np24+'%',`of primary-care visits are billed by nurse practitioners <small>(${st} ${R.np24}%)</small>`,'');
+  if(s.np24) add('supply',.7*Math.abs(far(s.np24,R.np24)),s.np24+'%',`of primary-care visits are billed by nurse practitioners <small>(${st} ${R.np24}%)</small>`,'');
   // 3. What insurers stand to gain
-  if(s.m_rated&&s.bonus_gap) add('insurers',Math.max(.6,.9+far(nz(s.m_low)/s.m_rated*100,R.pct_low)),money(s.bonus_gap),`a year at most to insurers if plans here reach 4 stars <small>(${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members are under 4 stars; $${fmt(nz(s.bonus))} more each)</small>`,'good');
+  if(s.m_rated&&s.bonus_gap) add('insurers',.5+far(nz(s.m_low)/s.m_rated*100,R.pct_low)+(s.bonus_gap>=1e7?.3:s.bonus_gap>=1e6?.15:s.bonus_gap<1e5?-.4:0),money(s.bonus_gap),`a year at most to insurers if plans here reach 4 stars <small>(${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members are under 4 stars; $${fmt(nz(s.bonus))} more each)</small>`,'good');
   const low=(s.stars||[]).filter(r=>r[3]>0).sort((a,b)=>nz(b[6])-nz(a[6]));
-  if(low.length) add('insurers',.5,low.length,`${low.length===1?'insurer has':'insurers have'} members under 4 stars: ${low.slice(0,3).map(r=>`${esc(r[0])} (${fmt(r[3])}${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}${low.length>3?` and ${low.length-3} more`:''}`,'');
+  if(low.length) add('insurers',.2,low.length,`${low.length===1?'insurer has':'insurers have'} members under 4 stars: ${low.slice(0,3).map(r=>`${esc(r[0])} (${fmt(r[3])}${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}${low.length>3?` and ${low.length-3} more`:''}`,'');
   if((s.gap||[]).length){ const g=s.gap[0]; add('insurers',.7,esc(g[0]),`sells Medicare Advantage in ${g[1]} of ${g[2]} neighbouring counties but not here <small>(about ${fmt(g[4])} members, ${money(g[5])} a year at its share there)</small>`,''); }
   if((s.ma_in||[]).length||(s.ma_out||[]).length) add('insurers',.35,`${(s.ma_in||[]).length} in, ${(s.ma_out||[]).length} out`,`insurers entering and leaving for 2027${(s.ma_in||[]).length?`; entering: ${s.ma_in.slice(0,2).map(esc).join(', ')}`:''}${(s.ma_out||[]).length?`; leaving: ${s.ma_out.slice(0,2).map(esc).join(', ')}`:''}`,'');
   if(c.insurers.length) add('insurers',.3,c.insurers[0].share+'%',`of Medicare Advantage members here are with ${c.insurers[0]._id?lk(c.insurers[0]._id,c.insurers[0].name):esc(c.insurers[0].name)}${c.insurers[1]?`; then ${c.insurers.slice(1,3).map(i=>`${esc(i.name)} ${i.share}%`).join(', ')}`:''}`,'');
   if(s.dsnp) add('insurers',.2,fmt(s.dsnp),'members of plans for people on both Medicare and Medicaid','');
   // 4. What a clinic is paid, and what is already here
   const pf=payFacts(c);
-  if(pf) add('clinic',.5,usd(npRate(pf.v14)),`is what Medicare pays a nurse practitioner for a standard office visit <small>(${usd(npRate(pf.awv))} for a wellness visit${pf.mcd!=null?`; Medicaid pays about ${Math.round(pf.mcd*100)}% of Medicare`:''})</small>`,'good');
+  if(pf) add('clinic',.15,usd(npRate(pf.v14)),`is what Medicare pays a nurse practitioner for a standard office visit <small>(${usd(npRate(pf.awv))} for a wellness visit${pf.mcd!=null?`; Medicaid pays about ${Math.round(pf.mcd*100)}% of Medicare`:''})</small>`,'good');
   if(pf&&pf.fac_total!=null) add('clinic',.1+Math.max(0,far(s.fac24,R.fac24)),usd(pf.fac_total),`is what the same visit costs through a hospital outpatient department${s.fac24!=null?` <small>(${s.fac24}% of visits here are billed that way; ${st} ${R.fac24}%)</small>`:''}`,far(s.fac24,R.fac24)>.1?'bad':'');
-  if(m&&m[0]) add('clinic',.35,short(m[0]),`under-65s covered through work; ${short(m[3])} in Medicare Advantage${m[4]?`, ${short(m[4])} in traditional Medicare`:''}`,'');
-  if(s.hpsa) add('clinic',.5,'Shortage area',`${esc(s.hpsa)}${s.hpsa_score?`, need score ${s.hpsa_score} of 25`:''} (federal designation)`,'');
+  if(m&&m[0]) add('clinic',.15,short(m[0]),`under-65s covered through work; ${short(m[3])} in Medicare Advantage${m[4]?`, ${short(m[4])} in traditional Medicare`:''}`,'');
+  if(s.hpsa) add('clinic',.15+(s.hpsa_score>=18?.3:0),'Shortage area',`${esc(s.hpsa)}${s.hpsa_score?`, need score ${s.hpsa_score} of 25`:''} (federal designation)`,'');
   const g=cornerGapOf(c); if(g&&g.all&&cornerIn(st).length) add('clinic',.45,fmt(g.out),`of ${fmt(g.all)} people on Medicaid or uninsured live more than 5 miles from a Corner practice <small>(${g.sites?plu(g.sites,'Corner practice')+' here':'no Corner practice here'})</small>`,'');
   return F;
 }
@@ -1389,7 +1394,7 @@ function signalsHtml(c){
     s.m_rated?`<b>${fmt(nz(s.m_low))} of ${fmt(s.m_rated)} Medicare Advantage members are in plans under 4 stars</b>${s.m_half?`, ${fmt(s.m_half)} at 3.5`:''}. Reaching 4 stars adds <b>$${fmt(nz(s.bonus))}</b> per member a year${s.bonus_gap?`: up to <b>${money(s.bonus_gap)}</b> a year`:''}.`:'',
     lowIns.length?`<b>Insurers under 4 stars here:</b> ${lowIns.slice(0,5).map(r=>`${esc(r[0])} (${fmt(r[3])} members; ${r[2]} stars${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}.`:'',
     weakIns.length?`<b>Weak primary-care scores (2 stars or fewer):</b> ${weakIns.slice(0,5).map(r=>`${esc(r[0])}: ${r[5].map(k=>(MS[k]||{}).name||k).join(', ')}`).join('; ')}.`:'',
-    s.net_min?`<b>Network rule:</b> ${esc(s.net_type)} county. Each plan must contract <b>${s.net_min}</b>+ primary-care ${s.net_min===1?'provider':'providers'} within ${s.net_time} min or ${s.net_dist} miles of members. The county has ${fmt(c.active_pcps)}${c.active_pcps<s.net_min?', <span class="hi">fewer than that minimum</span>':c.active_pcps<2*s.net_min?', <span class="hi">less than twice that minimum</span>':''}.${s.net_custom?` <span class="hi">Medicare lengthened the distance limit from ${s.net_custom} miles because providers are scarce${s.net_wider?` (${s.net_wider[0]} to ${s.net_wider[1]} miles for 2027)`:''}.</span>`:''}${minNext&&minNext>s.net_min?` At 2020&ndash;25 growth in over-65s the minimum would reach ${minNext}.`:''}`:'',
+    s.net_min?`<b>Network rule:</b> ${esc(s.net_type)} county. Each plan must contract <b>${s.net_min}</b>+ primary-care ${s.net_min===1?'provider':'providers'} within ${s.net_time} min or ${s.net_dist} miles of members. The county has ${fmt(c.active_pcps)}${netAfterTxt(c)?' ('+netAfterTxt(c)+')':''}${c.active_pcps<s.net_min?', <span class="hi">fewer than that minimum</span>':c.active_pcps<2*s.net_min?', <span class="hi">less than twice that minimum</span>':''}.${s.net_custom?` <span class="hi">Medicare lengthened the distance limit from ${s.net_custom} miles because providers are scarce${s.net_wider?` (${s.net_wider[0]} to ${s.net_wider[1]} miles for 2027)`:''}.</span>`:''}${minNext&&minNext>s.net_min?` At 2020&ndash;25 growth in over-65s the minimum would reach ${minNext}.`:''}`:'',
     (s.gap||[]).length?`<b>Sell next door, not here:</b> ${s.gap.map(r=>`${esc(r[0])} (in ${r[1]} of ${r[2]} neighbours; about ${fmt(r[4])} members and ${money(r[5])} a year at its share there)`).join('; ')}.`:'',
     (s.aco||[]).length?`<b>Cost-and-quality doctor groups here:</b> ${s.aco.slice(0,4).map(r=>`${esc(r[0])} (${fmt(r[2])} clinicians)`).join(', ')}${s.aco.length>4?` and ${s.aco.length-4} more`:''}.`:''
   ].filter(Boolean);
@@ -2349,6 +2354,7 @@ function chatIncent(c){
     ceiling_on_extra_payment_dollars_a_year:sg(c,'bonus_gap'), insurers_under_4_stars:ST.map(r=>r[0]+": "+fmt(r[3])+" members"),
     minimum_primary_care_providers_each_plan_must_contract:sg(c,'net_min'), within_minutes_or_miles:sg(c,'net_min')?sg(c,'net_time')+" min / "+sg(c,'net_dist')+" miles":null,
     doctors_per_required_minimum:sg(c,'net_min')?Math.round(10*c.active_pcps/sg(c,'net_min'))/10:null,
+    doctors_left_if_solo_doctors_aged_66_plus_now_winding_down_stop:(n=>n&&n.wd?{winding_down_and_still_billing:n.wd,doctors_left:n.after,against_minimum:n.flag==='below'?'below the minimum':n.flag==='thin'?'under twice the minimum':'still at least twice the minimum',note:'A cushion, not a breach: which doctors each plan has contracted is not public.'}:null)(netAfter(c)),
     medicare_widened_distance_limit_for_2027:!!sg(c,'net_wider'), insurers_selling_next_door_not_here:(sg(c,'gap')||[]).map(r=>r[0]),
     primary_care_clinicians_in_cost_and_quality_doctor_groups:sg(c,'aco_pc')||0};
 }
