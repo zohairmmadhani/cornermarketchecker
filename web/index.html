@@ -2373,7 +2373,7 @@ function cornerLoad(){ return cornerP||(cornerP=fetch("data/corner_sites.json").
 const milesBetween=(a,b,c,e)=>Math.hypot((c-a)*69,(e-b)*69*Math.cos(a*Math.PI/180));
 const cornerIn=st=>((CORNER&&CORNER.sites)||[]).filter(s=>s.st===st&&s.lat!=null);
 // Corner's website lists insurers by brand; map an insurer in the data to that brand.
-const cornerBrand=n=>{ n=chatLc(n); return /unitedhealth|uhc/.test(n)?"UnitedHealthcare":/aetna/.test(n)?"Aetna":/cigna/.test(n)?"Cigna":/blue cross|bcbs|blue shield|anthem|regence|premera|wellmark|highmark/.test(n)?"Blue Cross Blue Shield":null; };
+const cornerBrand=n=>{ n=chatLc(n); return /unitedhealth|uhc/.test(n)?"UnitedHealthcare":/aetna/.test(n)?"Aetna":/cigna/.test(n)?"Cigna":/blue cross|bcbs|blue shield|anthem|regence|cambia|premera|wellmark|highmark/.test(n)?"Blue Cross Blue Shield":null; };
 const BRIEF_MILES=5;
 function briefState(){ return (!isUS()&&D&&D.state&&SUMMARY.states[D.state])?D.state:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]); }
 function briefNear(d, s){ return Object.entries(d.raw.zipcov||{}).filter(([z,v])=>v[8]!=null&&v[0]>=200&&milesBetween(s.lat,s.lon,v[8],v[9])<=BRIEF_MILES); }
@@ -2445,11 +2445,54 @@ function chatMdInsurerBrief(r){
   out.push("Not held: which clinicians are in its network. Membership shows where members live."+(O.length?" Type \"insurer brief\" and a name for another: "+O.join(", ")+".":""));
   return out.join("\n\n");
 }
+// Where Corner's practices sit against need, clinician supply and insurers, for one state. Counts only.
+function footprintState(){ const st=briefState(); if(CORNER&&cornerIn(st).length) return st;
+  const n={}; ((CORNER&&CORNER.sites)||[]).forEach(s=>n[s.st]=(n[s.st]||0)+1); return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||st; }
+function footprintFacts(d){
+  const A=cornerIn(d.state), zc=d.raw.zipcov||{}, zl=d.raw.ziploc||{}, S=SUMMARY.states[d.state];
+  const R=Object.entries(zc).filter(([,v])=>v[0]>=1000).sort(CHAT_ZIP_SORT.most_need).map(([z])=>z), pos=new Map(R.map((z,i)=>[z,i]));
+  const cl=z=>{ const L=zl[z]; return L&&L[0]?(nz(L[5])+nz(L[6])+nz(L[7]))/L[0]*1e4:null; };
+  const cs=R.map(cl).filter(v=>v!=null).sort((a,b)=>a-b), med=cs.length?cs[Math.floor(cs.length/2)]:null;
+  const half=A.filter(s=>pos.has(s.zip)&&pos.get(s.zip)<R.length/2).length, quarter=A.filter(s=>pos.has(s.zip)&&pos.get(s.zip)<R.length/4).length;
+  const thin=med==null?null:A.filter(s=>cl(s.zip)!=null&&cl(s.zip)<med).length;
+  const by=new Map(); A.forEach(s=>{ const c=d.byFips.get((zc[s.zip]||[])[6]); if(!c) return; const o=by.get(c)||{n:0,p:0}; o.n++; o.p+=s.n; by.set(c,o); });
+  const C=[...by].map(([c,o])=>({c,n:o.n,p:o.p})).sort((a,b)=>b.n-a.n);
+  const low=C.filter(x=>x.c.per10k!=null&&x.c.per10k<S.pcp_per_10k), inLow=low.reduce((t,x)=>t+x.n,0);
+  const have=new Set(A.map(s=>s.zip)), top=R.slice(0,10), miss=top.filter(z=>!have.has(z));
+  const noSite=d.counties.filter(c=>!by.has(c)&&c.per10k!=null&&c.per10k<S.pcp_per_10k&&c.residents>=20000).sort((a,b)=>b.residents-a.residents);
+  const ins=new Map(); C.forEach(x=>x.c.insurers.forEach(i=>ins.set(i.name,(ins.get(i.name)||0)+nz(i.members))));
+  const I=[...ins].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,m])=>{ const b=cornerBrand(name); return {name,m,b,k:b?A.filter(s=>(s.ins||[]).includes(b)).length:0}; });
+  const W=d.doctors.filter(p=>p.is_winddown&&p._ll&&A.some(s=>milesBetween(s.lat,s.lon,p._ll[0],p._ll[1])<=BRIEF_MILES));
+  return {A,R,cl,med,half,quarter,thin,C,low,inLow,top,miss,noSite,I,W,zc,S};
+}
+function chatMdFootprint(r){
+  const d=STATES_DONE.get(r.st); if(!d||!CORNER) return "I hold no data for that state.";
+  const F=footprintFacts(d), A=F.A, S=F.S, N=A.length, out=[];
+  if(!N){ const n={}; CORNER.sites.forEach(s=>n[s.st]=(n[s.st]||0)+1);
+    return "**Corner's footprint in "+S.name+"**\n\nCorner's website lists no practice in "+S.name+". It lists them in "+Object.entries(n).sort((a,b)=>b[1]-a[1]).map(([k,v])=>SUMMARY.states[k].name+" ("+v+")").join(", ")+": type \"footprint brief\" and a state."; }
+  const prov=A.reduce((t,s)=>t+s.n,0), of=k=>"**"+k+" of "+N+"**";
+  out.push("**Corner's footprint in "+S.name+"**\n\n"+plu(N,"practice")+" and "+plu(prov,"provider")+" (Corner's website, "+CORNER.as_of+"), set against this tool's figures.");
+  out.push("**1. Where they are**\n\n"+F.C.slice(0,5).map(x=>"- "+x.c.name+": "+plu(x.n,"practice")+"; "+fmt(x.c.residents)+" residents; "+x.c.per10k+" doctors per 10,000 (state "+S.pcp_per_10k+")").join("\n")+(F.C.length>5?"\n- and "+(F.C.length-5)+" more counties":""));
+  out.push("**2. Against need**\n\n- "+of(F.half)+" sit in the top half of "+S.name+"'s ZIP codes by people on Medicaid or uninsured; "+F.quarter+" in the top quarter\n- Of the 10 highest-need ZIP codes, Corner is in **"+(10-F.miss.length)+"**"+
+    (F.miss.length?"\n- Highest-need ZIP codes with no Corner practice:\n\n"+chatMdTable(["ZIP","Town","Medicaid or uninsured","Clinicians per 10,000 adults"],F.miss.slice(0,5).map(z=>[z,F.zc[z][7]||"",fmt(chatNeedPeople(F.zc[z])),F.cl(z)==null?"n/a":F.cl(z).toFixed(1)])):""));
+  out.push("**3. Against supply**\n\n- "+of(F.inLow)+" sit in counties below the state doctor rate"+(F.low.length?" ("+F.low.map(x=>briefCty(x.c.name)+" "+x.c.per10k).join(", ")+")":"")+
+    (F.thin!=null?"\n- "+of(F.thin)+" sit in ZIP codes with fewer clinicians per adult than the state's middle ZIP ("+F.med.toFixed(1)+" per 10,000)":"")+
+    (F.noSite.length?"\n- Largest below-rate counties with no Corner practice: "+F.noSite.slice(0,3).map(c=>briefCty(c.name)+" ("+fmt(c.residents)+" residents, "+c.per10k+" per 10,000, "+fmt(c.ma_members||chatMA(c))+" Medicare Advantage members)").join("; "):""));
+  out.push("**4. Against insurers** (Medicare Advantage members in Corner's counties)\n\n"+chatMdTable(["Insurer","Members","Corner practices listing it"],F.I.map(i=>[i.name,fmt(i.m),i.b?i.k+" of "+N:"none"]))+
+    "\n\nCorner's website lists insurers by brand, not by plan, so a listing does not confirm the Medicare Advantage product.");
+  out.push("**5. What is coming**\n\n- "+(F.W.length?plu(F.W.length,"solo doctor")+" age 66+ winding down within "+BRIEF_MILES+" miles of a Corner practice, with "+fmt(F.W.reduce((t,p)=>t+nz(p.benes_base),0))+" traditional-Medicare patients at the start":"No solo doctor winding down within "+BRIEF_MILES+" miles of a Corner practice")+
+    (()=>{ const g=F.C.filter(x=>sg(x.c,'p65_growth')!=null).sort((a,b)=>sg(b.c,'p65_growth')-sg(a.c,'p65_growth'))[0]; return g?"\n- Fastest-growing 65+ population among Corner's counties: "+briefCty(g.c.name)+", +"+sg(g.c,'p65_growth')+"% from 2020 to 2025":""; })());
+  const O={}; CORNER.sites.forEach(s=>{ if(s.st!==r.st) O[s.st]=(O[s.st]||0)+1; });
+  out.push("Not held: Corner's patient counts or contracts. Practices are placed at their ZIP centre. Clinician counts are those billing 50+ Medicare office visits from the ZIP in 2024."+
+    (Object.keys(O).length?" Also "+Object.entries(O).sort((a,b)=>b[1]-a[1]).map(([k,v])=>SUMMARY.states[k].name+" ("+v+")").join(", ")+": type \"footprint brief\" and a state.":""));
+  return out.join("\n\n");
+}
 // Loads what a brief needs, then shows it as an instant answer.
 async function chatBrief(kind, a){
   a=a||{}; const st=a.st||briefState();
   try{ await Promise.all([loadState(st), chatExtra(), cornerLoad()]); }catch(e){ toast("Could not load that state's data."); return; }
   const d=STATES_DONE.get(st); if(!d) return;
+  if(kind==="footprint"){ chatInstant("footprint",{st}); return; }
   if(kind==="panel"){
     let s=a.zip?(cornerIn(st).find(x=>x.zip===a.zip&&!x.hub)||cornerIn(st).find(x=>x.zip===a.zip)):briefSite(d);
     if(!s){ const z=a.zip&&(d.raw.zipcov||{})[a.zip]&&d.raw.zipcov[a.zip][8]!=null?a.zip:briefTopZip(d); if(!z) return; const v=d.raw.zipcov[z]; s={zip:z, lat:v[8], lon:v[9], city:v[7]||"", st, n:0, none:true}; }
@@ -2465,6 +2508,8 @@ async function chatBriefTyped(text){
   if(m){ await cornerLoad(); const z=m[1], hit=z&&CORNER.sites.find(s=>s.zip===z); let st=hit?hit.st:briefState();
     if(z&&!hit){ const d0=STATES_DONE.get(st); if(!(d0&&(d0.raw.zipcov||{})[z])){ for(const [k,d] of STATES_DONE) if((d.raw.zipcov||{})[z]){ st=k; break; } } }
     await chatBrief("panel",{st, zip:z}); return true; }
+  m=text.match(/^(?:corner |corner's )?footprint(?: brief)?(?: for| in|:)?\s*([A-Za-z ]*?)\.?$/i);
+  if(m){ await cornerLoad(); await chatBrief("footprint",{st:(m[1]&&chatStateCode(m[1]))||footprintState()}); return true; }
   m=text.match(/^insurer brief(?: for|:)?\s*(.*?)(?:\s+in\s+([A-Za-z ]+))?\.?$/i);
   if(m){ await chatBrief("insurer",{name:(m[1]||"").trim()||undefined, st:(m[2]&&chatStateCode(m[2]))||undefined}); return true; }
   return false;
@@ -3312,13 +3357,18 @@ function chatStarters(){
   const st=briefState(), s=SUMMARY.states[st].name, d=STATES_DONE.get(st);
   if((!d||!CORNER)&&!chatStarters.asked){ chatStarters.asked=1; Promise.all([loadState(st),cornerLoad()]).then(()=>chatWelcomeRefresh()).catch(()=>{}); }
   const i=d?briefInsurer(d):null, site=d&&CORNER?briefSite(d):null, z=d&&CORNER&&!site?briefTopZip(d):null;
+  const fs=footprintState(), fd=CORNER?STATES_DONE.get(fs):null;
+  if(CORNER&&!fd&&!chatStarters.askedFp){ chatStarters.askedFp=1; loadState(fs).then(()=>chatWelcomeRefresh()).catch(()=>{}); }
   return [
     ["ins", i?"Insurer brief: "+i.name+" in "+s:"Insurer brief for "+s,
      (i?fmt(i.members)+" members. ":"")+"Where their care is short, what rides on star ratings, visit costs, who to call",
      ()=>chatBrief("insurer",{st})],
     ["np", site?"Panel-fill brief: "+site.practice+", "+site.city:z?"Panel-fill brief: ZIP "+z+", "+st:"Panel-fill brief for "+s,
      "Patients within 5 miles, doctors winding down, referral sources, plans to join, what a visit pays",
-     ()=>chatBrief("panel",{st})]
+     ()=>chatBrief("panel",{st})],
+    ["fp", "Corner's footprint in "+SUMMARY.states[fs].name,
+     (fd&&cornerIn(fs).length?(F=>plu(F.A.length,"practice")+": "+F.half+" in the higher-need half of ZIP codes, "+F.inLow+" in counties short of doctors. ")(footprintFacts(fd)):"")+"Need, supply and insurers around Corner's practices",
+     ()=>chatBrief("footprint",{st:fs})]
   ];
 }
 // Questions about whichever record is open on the left. A chip shows only when the
@@ -3378,7 +3428,7 @@ function chatWelcome(){
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
   const S=chatStarters();
-  [["ins","Partnerships: insurers"],["np","Patient growth: filling NP panels"]].forEach(([g,label])=>{
+  [["ins","Partnerships: insurers"],["np","Patient growth: filling NP panels"],["fp","Corner's own practices"]].forEach(([g,label])=>{
     const lab=document.createElement("div"); lab.className="chat-lab"; lab.textContent=label; d.appendChild(lab);
     const chips=document.createElement("div"); chips.className="chat-starters";
     S.filter(x=>x[0]===g).forEach(([,title,sub,q])=>{
@@ -3580,6 +3630,7 @@ const CHAT_INSTANT={
   nearby:{q:r=>"What is near "+r.name+", "+r._st+"?", step:"From the map", md:chatMdNearby},
   ranking:{q:()=>D.name+": full ranking by "+view().title.toLowerCase(), step:"From the list on the left", md:chatMdRanking, files:chatRankingFiles},
   panel:{q:r=>r.site.none?"Panel-fill brief: ZIP "+r.site.zip:"Panel-fill brief: "+r.site.practice+", "+r.site.city+" "+r.site.zip, step:"Worked out in advance", md:chatMdPanel},
+  footprint:{q:r=>"Corner's footprint in "+SUMMARY.states[r.st].name, step:"Worked out in advance", md:chatMdFootprint},
   insurer_brief:{q:r=>"Insurer brief: "+r.ins.name+" in "+SUMMARY.states[r.st].name, step:"Worked out in advance", md:chatMdInsurerBrief},
   about:{q:()=>"What is this tool?", step:"From the site", md:chatMdAbout},
   howto:{q:()=>"How do I use it?", step:"From the site", md:chatMdHowTo},
@@ -3726,7 +3777,7 @@ const CHAT_HELD="Every county record (get_county) holds: residents; primary-care
 async function chatAsk(text){
   text=(text||"").trim();
   if(!text||chatBusy) return;
-  if(/^(panel|insurer)[- ]/i.test(text)&&await chatBriefTyped(text)) return;
+  if(/^(panel|insurer|footprint|corner)/i.test(text)&&await chatBriefTyped(text)) return;
   chatOpen(true); chatShowHist(false);
   if(!chatConv) chatNewConv();
   const conv=chatConv;
@@ -3775,7 +3826,7 @@ async function chatAsk(text){
         // connection or an unreadable tool input is tried again, twice.
         if(raf){ cancelAnimationFrame(raf); raf=0; }
         // If the relay does not allow the deeper model yet, fall back to the quick one.
-        if(err instanceof Anthropic.BadRequestError && params.model!==CHAT_MODEL && /allow that model/i.test(String(err.message))){ params.model=CHAT_MODEL; shown=""; paint(); round--; continue; }
+        if(err instanceof Anthropic.APIError && params.model!==CHAT_MODEL && [400,403,404].includes(err.status) && /model/i.test(String(err.message))){ params.model=CHAT_MODEL; shown=""; paint(); round--; continue; }
         if(err instanceof Anthropic.APIError || retries++>=2) throw err;
         shown=""; paint(); round--; continue;
       }
