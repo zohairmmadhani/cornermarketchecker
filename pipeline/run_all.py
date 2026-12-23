@@ -40,6 +40,7 @@ import step14_medicaid_county
 import step15_insurer_contacts
 import step16_payment
 import step17_local
+import step18_corner
 
 
 def main() -> None:
@@ -59,6 +60,7 @@ def main() -> None:
         ("step13 health centre sites by ZIP", step13_health_centres),
         ("step16 what a visit pays: Medicare fee schedule, Medicaid fee index", step16_payment),
         ("step17 local health estimates and clinicians by ZIP", step17_local),
+        ("step18 Corner sites from the Medicare clinician directory", step18_corner),
         ("step4 build", step4_build),
         ("step14 Medicaid plan members by county, where a state publishes them", step14_medicaid_county),
         ("step15 insurer contacts from the CMS contract directory", step15_insurer_contacts),
