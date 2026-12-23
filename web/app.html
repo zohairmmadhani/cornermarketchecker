@@ -510,7 +510,8 @@ let SUMMARY=null, STATE=null, D=null;          // D = derived lists for the stat
 const STATE_RAW=new Map();                     // state code -> its raw state file
 const STATES_DONE=new Map();                   // state code -> its derived data, once loaded
 const STATES=new Map();                        // state code -> promise of its derived data
-let VIEW=LS.get('view','c_wd'), OPEN=null, railKeep=false, shownRows=60;
+if(!LS.get('order2',false)){ LS.set('order2',true); LS.set('view','c_awv'); }   // one-time: land on the new first choice
+let VIEW=LS.get('view','c_awv'), OPEN=null, railKeep=false, shownRows=60;
 // county shade = active PCPs per 10k residents (amber = few, teal = many)
 const SUPPLY_STOPS=[{max:3,c:'#e0954a'},{max:6,c:'#edc793'},{max:9,c:'#cdd6cf'},{max:14,c:'#8fc0b0'},{max:1e9,c:'#4e9e8a'}];
 const supplyColor=v=>{if(v==null)return gv('--county');for(const s of SUPPLY_STOPS)if(v<=s.max)return s.c;return '#4e9e8a';};
@@ -575,7 +576,7 @@ const VIEW_WHY={
 const thinCov=c=>{const m=calcOf(c).mix||[]; return nz(m[1])+nz(m[2]);};
 // The eight main "Rank by" choices, in menu order. Each ranks on one number; ALSO adds the
 // related measures to the row, so one list answers one question. Every other view sits under "More measures".
-const MAIN_VIEWS=['c_wd','c_supply','c_awv','x_mcd','c_fac','i_bonus','c_np','k_gap'];
+const MAIN_VIEWS=['c_awv','c_supply','x_mcd','c_fac','i_bonus','c_wd','k_gap','c_np'];
 const ALSO={
   c_supply:c=>[sg(c,'p65_added')>0?`+${fmt(sg(c,'p65_added'))} residents aged 65+ since 2020`:'', sg(c,'shut_n')?`${plu(sg(c,'shut_n'),'site')} left Medicare since 2023`:'', sg(c,'net_min')?`plans must contract ${sg(c,'net_min')} of the ${fmt(c.active_pcps)} doctors`:''],
   c_awv:c=>[sg(c,'er')!=null?`${fmt(sg(c,'er'))} emergency visits per 1,000${stRate(c,'er')?` (${esc(c._st)} ${fmt(stRate(c,'er'))})`:''}`:'', calcOf(c).er_x>0?`${fmt(calcOf(c).er_x)} more a year than at the state rate`:'', needLists(c).length?`short on ${needLists(c).length} need measures`:''],
@@ -1044,7 +1045,7 @@ function viewMenu(){
   vs.value=VIEW;
 }
 function setView(k){
-  VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; viewMenu();
+  VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_awv'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; viewMenu();
   applyFilter(); renderRail(); renderLegend();
   if(VIEW==='k_gap'&&!CORNER) cornerLoad().then(()=>{ if(VIEW==='k_gap'){ applyFilter(); renderRail(); renderLegend(); } });
   if(OPEN&&OPEN._type==='state'&&D){ el('detailInner').innerHTML=stateHtml(D); }
@@ -1496,7 +1497,7 @@ function railResize(){
 function wire(){
   railResize();
   const th=LS.get('theme',''); if(th==='light'||th==='dark')document.documentElement.setAttribute('data-theme',th);
-  if(!VIEWS[VIEW]||VIEWS[VIEW].off)VIEW='c_wd';
+  if(!VIEWS[VIEW]||VIEWS[VIEW].off)VIEW='c_awv';
   viewMenu(); el('viewSelect').onchange=e=>{ const k=e.target.value; if(k==='__more'||k==='__less'){ MORE=k==='__more'; LS.set('more',MORE); viewMenu(); return; } setView(k); };
   el('stateSelect').onchange=e=>selectState(e.target.value);
   el('railSearch').oninput=()=>{shownRows=60;renderRail();};
