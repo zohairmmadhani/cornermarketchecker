@@ -1,0 +1,1485 @@
+{
+"as_of": "December 2026",
+"providers": 108,
+"sites": [
+{
+"practice": "Da-Bee Family Health and Wellness",
+"addr": "932 E Southern Avenue, Ste 108/109",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85204",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Wilderness Family Medical",
+"addr": "14819 N Cave Creek Rd, Phoenix",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85032",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Paradigm Integrated Wellness",
+"addr": "10900 N. Scottsdale Road, Suite 106",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85254",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Amber Starr Wellness",
+"addr": "7375 W Bell Rd, Ste 150",
+"city": "Peoria",
+"st": "AZ",
+"zip": "85382",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "I Am Optimal Health",
+"addr": "1425 W 14th St, Ste 206",
+"city": "Tempe",
+"st": "AZ",
+"zip": "85281",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Desert Vista Health & Wellness",
+"addr": "2855 E Brown Rd, Suite 20",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85213",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Lovena Longevity and Wellness",
+"addr": "7330 E. Shea Blvd. #101 Suite -18",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85260",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "BienVida Healthcare",
+"addr": "800 N. Swan Rd., Suite 102",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85711",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Arusya Health",
+"addr": "7965 W Sahara Ave, Suite 101, Located Inside Scalp Prodigy",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89117",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Indigo Wellness",
+"addr": "6800 N Camino Martin Ste 136, inside CrossFit 646",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85741",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "EZ Medical Clinic",
+"addr": "3305 Main St, Ste 024",
+"city": "Vancouver",
+"st": "WA",
+"zip": "98663",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Uhai Health",
+"addr": "10900 NE 4th St, Ste 2300",
+"city": "Bellevue",
+"st": "WA",
+"zip": "98004",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Ware Health Matters Medical & Wellness",
+"addr": "1375 N Litchfield Rd, Suite 206 (Located Inside My Salon Suite)",
+"city": "Goodyear",
+"st": "AZ",
+"zip": "85395",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Taylored For You Health & Wellness",
+"addr": "4425 E Agave Rd, Bldg 5",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85044",
+"n": 2,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Mindfully Balanced Health",
+"addr": "18610 E Rittenhouse Rd Bld A Suite 100",
+"city": "Queen Creek",
+"st": "AZ",
+"zip": "85142",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Lyv Health",
+"addr": "4400 S 700 E, Suite 220",
+"city": "Salt Lake City",
+"st": "UT",
+"zip": "84107",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Dreams Wellness and Primary Care",
+"addr": "1825 E Northern Ave",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85020",
+"n": 2,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Washington Wellness",
+"addr": "2811 W Agua Fria Fwy Ste 12",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85027",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Prism Wellness Center",
+"addr": "505 E PLAZA CIR, Ste 505-D",
+"city": "Litchfield Park",
+"st": "AZ",
+"zip": "85340",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "CC's Wellness + Vitality",
+"addr": "5700 W Olive Ave Ste 107",
+"city": "Glendale",
+"st": "AZ",
+"zip": "85302",
+"n": 2,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Contigo Healthcare",
+"addr": "927 W Hatcher Rd, Unit 103",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85021",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Soma Health Phoenix",
+"addr": "20330 N Cave Creek Rd , Suite 100, Studio 15",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85024",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Pulse Healthcare Solutions",
+"addr": "6262 E Broadway Rd",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85206",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Limitless Christian Wellness",
+"addr": "3417 Harborview Dr",
+"city": "Gig Harbor",
+"st": "WA",
+"zip": "98332",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Channels of Healing Med Clinic & Spa LLC",
+"addr": "3303 E. Baseline Rd. Bldg 2, Suite 103",
+"city": "Gilbert",
+"st": "AZ",
+"zip": "85234",
+"n": 2,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Desert Wildflower Wellness",
+"addr": "15543 N Reems Rd, , Ste 139",
+"city": "Surprise",
+"st": "AZ",
+"zip": "85374",
+"n": 1,
+"ins": []
+},
+{
+"practice": "Carner Care Clinic",
+"addr": "15224 59th Ave STE 17",
+"city": "Glendale",
+"st": "AZ",
+"zip": "85306",
+"n": 1,
+"ins": []
+},
+{
+"practice": "Miva Institute San Luis",
+"addr": "1233 N Main St, Suite 11",
+"city": "San Luis",
+"st": "AZ",
+"zip": "85364",
+"n": 1,
+"ins": []
+},
+{
+"practice": "Integrity Health Services",
+"addr": "6260 S 35th Ave Ste 172",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85041",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Revitalize Health & Wellness",
+"addr": "802 E 29th Ave #1, Suite 26, , WA 99203",
+"city": "Spokane",
+"st": "WA",
+"zip": "99203",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Eros Medical",
+"addr": "3431 W Frye Road , STE 4 #102",
+"city": "Chandler",
+"st": "AZ",
+"zip": "85226",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Haus of Health & Wellness",
+"addr": "3030 N 67 PL Suite #6, Inside The Dale Modern Day Spa",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85251",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Igwe Integrative Clinic",
+"addr": "7233 E Baseline Rd, Suite 105",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85209",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna"
+]
+},
+{
+"practice": "Elite\u00a0Medical\u00a0Wellness Center",
+"addr": "123 E Baseline Rd Ste D204",
+"city": "Tempe",
+"st": "AZ",
+"zip": "85283",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Bertrum Primary Care",
+"addr": "2435 E Southern Ave, Suite 8",
+"city": "Tempe",
+"st": "AZ",
+"zip": "85282",
+"n": 1,
+"ins": []
+},
+{
+"practice": "Vital Path Health and Wellness LLC",
+"addr": "2 N. Central Ave Suite 1800",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85004",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Mia Health and Wellness",
+"addr": "17570 N 75th Ave Ste 110",
+"city": "Glendale",
+"st": "AZ",
+"zip": "85308",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "East Tucson Wellness & Rheumatology Services",
+"addr": "2601 N. Campbell Ave, Suite 108",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85719",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Kaur Health & Wellness",
+"addr": "732 E Warner Rd",
+"city": "Gilbert",
+"st": "AZ",
+"zip": "85296",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Desert Haven Wellness Medicine",
+"addr": "9484 W Flamingo Rd Ste 300 Las Vegas",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89147",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Paradise Valley Health Clinic",
+"addr": "2990 E Northern Ave, Ste D-107",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85028",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Healing Hands Integrative Care",
+"addr": "3075 W Ray Rd, Suite 200",
+"city": "Chandler",
+"st": "AZ",
+"zip": "85226",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Zyra Clinic",
+"addr": "17645 NE 69th Ct, Suite 120",
+"city": "Redmond",
+"st": "WA",
+"zip": "98052",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Monarch Medical LLC",
+"addr": "15142 W Bell Rd Ste 121/122",
+"city": "Surprise",
+"st": "AZ",
+"zip": "85374",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Moonvera Wellness",
+"addr": "5460 E. Broadway Blvd. Suite 324 Room 101",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85711",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "East Valley Premier Health",
+"addr": "1425 W Elliot Rd, STE 204",
+"city": "Gilbert",
+"st": "AZ",
+"zip": "85233",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "LUXEVA Medical & Wellness",
+"addr": "12303 S Meridian Suite #103",
+"city": "Puyallup",
+"st": "WA",
+"zip": "98373",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Collaborative Care & Wellness, PLLC",
+"addr": "4301 S Meridian Ste C-25",
+"city": "Puyallup",
+"st": "WA",
+"zip": "98373",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Whole Heart Primary Care",
+"addr": "3320 Wynn Road Ste. A",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89102",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Well Woman 360",
+"addr": "13105 E Colossal Cave Road , Suite 4",
+"city": "Vail",
+"st": "AZ",
+"zip": "85641",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Rootbound Health",
+"addr": "10212 5th Ave NE,, Suite 120",
+"city": "Seattle",
+"st": "WA",
+"zip": "98125",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Superior Clinic Health and Spa",
+"addr": "26 N Magma Ave",
+"city": "Superior",
+"st": "AZ",
+"zip": "85173",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "In-Line Health Clinic LLC",
+"addr": "1807 W Van Buren St",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85007",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Korekai Precision Health",
+"addr": "8905 W Post Rd Ste 110",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89148",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Keger Health and Wellness",
+"addr": "14040 N. Cave Creek Rd. Suite 301",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85022",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Catalina Wellness Clinic",
+"addr": "6735 E Broadway Blvd",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85710",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Cactus Bloom Health & Wellness",
+"addr": "1705 N Redwood Rd, Suite B #105",
+"city": "Saratoga Springs",
+"st": "UT",
+"zip": "84045",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "ProHealth Integrated Medicine",
+"addr": "4111 E Valley Auto Dr., Suite 209, Unit #3",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85206",
+"n": 2,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Lazul Health",
+"addr": "173 N Haskell Ave",
+"city": "Willcox",
+"st": "AZ",
+"zip": "85643",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Elevate Medical",
+"addr": "702 E Bell Rd Ste 113",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85022",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "All Care Providers",
+"addr": "1180 N Town Center Dr Ste 100",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89144",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Back to Me Wellness",
+"addr": "10965 S State St, Suite 115",
+"city": "Sandy",
+"st": "UT",
+"zip": "84070",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "MOA Healthcare",
+"addr": "5955 W Myrtle Ave",
+"city": "Glendale",
+"st": "AZ",
+"zip": "85301",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare"
+]
+},
+{
+"practice": "New Phase of Life Treatment Center PLLC",
+"addr": "2990 N Litchfield Rd, Suite #5",
+"city": "Goodyear",
+"st": "AZ",
+"zip": "85395",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE"
+]
+},
+{
+"practice": "Healthy Roots Medical",
+"addr": "8989 E Via Linda, Suite 216-5",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85258",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Hauer Health",
+"addr": "12657 N. Tatum Blvd., Suite 123",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85032",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Radici Health",
+"addr": "15150 W Park Pl, Ste 215",
+"city": "Goodyear",
+"st": "AZ",
+"zip": "85395",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Phoenix Metabolic Health",
+"addr": "11022 S 51st St, STE 250",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85044",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Gold Canyon Integrative Healthcare",
+"addr": "6589 S Kings Ranch Rd, Suite D102",
+"city": "Gold Canyon",
+"st": "AZ",
+"zip": "85118",
+"n": 1,
+"ins": [
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "K&K Health & Wellness",
+"addr": "4050 S Arizona Ave, Suite L2",
+"city": "Chandler",
+"st": "AZ",
+"zip": "85248",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Forward Integrative Health",
+"addr": "4909 S Alma School Rd, Ste 4",
+"city": "Chandler",
+"st": "AZ",
+"zip": "85248",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Florence Sunrise Health & Wellness",
+"addr": "251 E Cottonwood Lane",
+"city": "Casa Grande",
+"st": "AZ",
+"zip": "85122",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Flagstaff Forward Primary Care",
+"addr": "421 N Humphreys St",
+"city": "Flagstaff",
+"st": "AZ",
+"zip": "86001",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Mesa Medical by Miranda DNP",
+"addr": "35 N. Alma School Rd, Suite 103",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85212",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Savvy Wellness Center",
+"addr": "8700 E Vista Bonita Dr, Suite 140",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85255",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Desert Bloom Health",
+"addr": "6035 South Durango Dr. Suite 104",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89113",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Proactive Healthcare PLLC",
+"addr": "701 N 44th St, Suite 116",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85008",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Anchored Health",
+"addr": "648 N 5th Ave, Suite 402",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85003",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Valora Wellness Primary Care",
+"addr": "6121 W Lake Mead Blvd., Suite 130, #15",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89108",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Open Arms Family Health Clinic",
+"addr": "16620 N 40th street, suite G3",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85032",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Next Level Care & Wellness",
+"addr": "4280 N Campbell Ave, Ste #214",
+"city": "Tucson",
+"st": "AZ",
+"zip": "85718",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE"
+]
+},
+{
+"practice": "Pathway Health & Wellness",
+"addr": "1933 W. Main St. Ste 1",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85201",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Here For You Healthcare, LLC",
+"addr": "3235 N Washington St, Unit 107",
+"city": "Chandler",
+"st": "AZ",
+"zip": "85225",
+"n": 1,
+"ins": []
+},
+{
+"practice": "HealthV1bes Wellness",
+"addr": "8879 W Flamingo Rd Ste 100-1",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89147",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "RJK Medical Health & Wellness",
+"addr": "15323 N Scottsdale Rd, Loft 1 Suite 180",
+"city": "Scottsdale",
+"st": "AZ",
+"zip": "85254",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Cook Family Medicine",
+"addr": "Wells Fargo Plaza 64 E Broadway Rd, Ste 200",
+"city": "Tempe",
+"st": "AZ",
+"zip": "85282",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Lerdal Health & Wellness",
+"addr": "12657 N Tatum Blvd, Ste 132",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85254",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Loree Medical",
+"addr": "3539 N University Ave Ste 200, SP4",
+"city": "Provo",
+"st": "UT",
+"zip": "84604",
+"n": 1,
+"ins": []
+},
+{
+"practice": "Divine Grace Family Practice",
+"addr": "The Moon Valley Medical Center - 14001 N 7th St, Suite E109, Offices B & C",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85022",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Mentally Strong Mind and Body Health Clinic",
+"addr": "560 W Brown Rd Ste 1004",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85201",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE"
+]
+},
+{
+"practice": "Garifuna Integrated Wellness",
+"addr": "7808 Pacific Ave Ste 4",
+"city": "Tacoma",
+"st": "WA",
+"zip": "98408",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Holley Health & Wellness",
+"addr": "5401 6th Ave, Ste 300-31 (SOLA SALONS)",
+"city": "Tacoma",
+"st": "WA",
+"zip": "98406",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Copper Roots Family Care",
+"addr": "1100 N Broad Street, Ste D",
+"city": "Globe",
+"st": "AZ",
+"zip": "85501",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Solette Health and Wellness",
+"addr": "4140 E Baseline Rd #101",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85206",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "QuickCare by Minafee",
+"addr": "6044 S 16th St, Bldg 180 (HQ Building)",
+"city": "Phoenix",
+"st": "AZ",
+"zip": "85042",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"TRICARE",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Walker Primary Healthcare",
+"addr": "9475 S Rainbow Blvd, Ste 120- Studio #11",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89139",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "T Wellness",
+"addr": "1230 S LOOP RD, STE 4",
+"city": "PAHRUMP",
+"st": "NV",
+"zip": "89048",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Sharon Quality Healthcare",
+"addr": "250 N Litchfield Rd Suite 200",
+"city": "Goodyear",
+"st": "AZ",
+"zip": "85338",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Sunsites Holistic and Family Medicine",
+"addr": "571 N Frontage Rd, Suite A",
+"city": "Sunsites",
+"st": "AZ",
+"zip": "85625",
+"n": 1,
+"ins": [
+"Aetna",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "PureLife Wellness",
+"addr": "143 E Germann Rd, Suite 301",
+"city": "Gilbert",
+"st": "AZ",
+"zip": "85297",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Davis Health and Wellness Mesa",
+"addr": "1641 S Stapley Dr",
+"city": "Mesa",
+"st": "AZ",
+"zip": "85208",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"Medicare",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "VSquare Health Services",
+"addr": "13210 W Van Buren St",
+"city": "Goodyear",
+"st": "AZ",
+"zip": "85338",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+},
+{
+"practice": "Journey to Wellness",
+"addr": "7581 W. Lake Mead Blvd",
+"city": "Las Vegas",
+"st": "NV",
+"zip": "89128",
+"n": 1,
+"ins": [
+"Aetna",
+"Blue Cross Blue Shield",
+"Cigna",
+"UnitedHealthcare"
+]
+}
+]
+}

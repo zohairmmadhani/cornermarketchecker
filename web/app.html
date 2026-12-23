@@ -2371,6 +2371,8 @@ let CORNER=null, cornerP=null;
 function cornerLoad(){ return cornerP||(cornerP=fetch("data/corner_sites.json").then(r=>r.json()).then(j=>{CORNER=j;}).catch(()=>{CORNER={sites:[]};})); }
 const milesBetween=(a,b,c,e)=>Math.hypot((c-a)*69,(e-b)*69*Math.cos(a*Math.PI/180));
 const cornerIn=st=>((CORNER&&CORNER.sites)||[]).filter(s=>s.st===st&&s.lat!=null);
+// Corner's website lists insurers by brand; map an insurer in the data to that brand.
+const cornerBrand=n=>{ n=chatLc(n); return /unitedhealth|uhc/.test(n)?"UnitedHealthcare":/aetna/.test(n)?"Aetna":/cigna/.test(n)?"Cigna":/blue cross|bcbs|blue shield|anthem|regence|premera|wellmark|highmark/.test(n)?"Blue Cross Blue Shield":null; };
 const BRIEF_MILES=5;
 function briefState(){ return (!isUS()&&D&&D.state&&SUMMARY.states[D.state])?D.state:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]); }
 function briefNear(d, s){ return Object.entries(d.raw.zipcov||{}).filter(([z,v])=>v[8]!=null&&v[0]>=200&&milesBetween(s.lat,s.lon,v[8],v[9])<=BRIEF_MILES); }
@@ -2389,8 +2391,8 @@ function chatMdPanel(r){
   const sum=f=>Z.reduce((t,x)=>t+nz(f(x)),0);
   const mcd=sum(x=>x.v[0]*nz(x.v[2])/100), un=sum(x=>x.v[0]*nz(x.v[3])/100), emp=sum(x=>x.v[0]*nz(x.v[1])/100), noChk=sum(x=>x.L&&x.L[1]!=null?x.L[0]*x.L[1]/100:0);
   const out=[];
-  out.push(s.none?"**Panel-fill brief: ZIP "+s.zip+(s.city?", "+s.city:"")+", "+r.st+"**\n\nMedicare's directory lists no Corner clinicians in "+S.name+". This is the ZIP with the most people on Medicaid or uninsured."
-    :"**Panel-fill brief: Corner at "+s.addr+", "+s.city+" "+s.zip+"**\n\n"+plu(s.n,"Corner clinician")+" listed here (Medicare directory, "+CORNER.as_of+")."+(s.hub?" Many clinicians share this office address, so it may not be a walk-in clinic.":""));
+  out.push(s.none?"**Panel-fill brief: ZIP "+s.zip+(s.city?", "+s.city:"")+", "+r.st+"**\n\nCorner's website lists no practice in "+S.name+". This is the ZIP with the most people on Medicaid or uninsured."
+    :"**Panel-fill brief: "+s.practice+", "+s.city+" "+s.zip+"**\n\nA Corner practice at "+s.addr+" with "+plu(s.n,"provider")+" (Corner's website, "+CORNER.as_of+")."+((s.ins||[]).length?" Lists in network: "+s.ins.join(", ")+".":""));
   out.push("**1. Patients within "+BRIEF_MILES+" miles** ("+plu(Z.length,"ZIP code")+", measured from the centre of "+s.zip+")\n\n- Under 65 on Medicaid: **"+fmt(Math.round(mcd))+"**; uninsured: **"+fmt(Math.round(un))+"**; covered through work: "+fmt(Math.round(emp))+"\n- Adults with no checkup in the past year: about **"+fmt(Math.round(noChk))+"** (CDC estimate)\n\n"+
     chatMdTable(["ZIP","Town","Medicaid or uninsured","No checkup","Doctors / NPs / PAs here"],Z.slice(0,5).map(x=>[x.z,x.v[7]||"",fmt(x.need),x.L&&x.L[1]!=null?fmt(Math.round(x.L[0]*x.L[1]/100)):"n/a",x.L?nz(x.L[5])+" / "+nz(x.L[6])+" / "+nz(x.L[7]):"n/a"])));
   const W=d.doctors.filter(p=>p.is_winddown&&p._ll&&milesBetween(s.lat,s.lon,p._ll[0],p._ll[1])<=BRIEF_MILES).sort((a,b)=>nz(b.benes_base)-nz(a.benes_base));
@@ -2408,7 +2410,7 @@ function chatMdPanel(r){
       (jl.length||en?"\n- Apply: "+jl.concat(en?[en]:[]).join("; "):""));
     const pb=payBrief(c); if(pb) out.push("**5. What a visit pays**\n\n"+pb); }
   const O=cornerIn(r.st).filter(x=>x!==s&&!x.hub);
-  out.push("Not held: Corner's own patient counts and insurer contracts. Sites are placed at ZIP centre."+(O.length?" Other Corner sites in "+r.st+": "+[...new Set(O.map(x=>x.city+" "+x.zip))].slice(0,8).join(", ")+". Type \"panel brief\" and a ZIP for another.":" Type \"panel brief\" and a ZIP for another place."));
+  out.push("Not held: Corner's own patient counts. Distances are from the ZIP centre."+(O.length?" "+(O.length+(s.none?0:1))+" Corner practices in "+r.st+", including "+[...new Set(O.map(x=>x.city+" "+x.zip))].slice(0,6).join(", ")+". Type \"panel brief\" and a ZIP for another.":" Type \"panel brief\" and a ZIP for another place."));
   return out.join("\n\n");
 }
 
@@ -2433,8 +2435,9 @@ function chatMdInsurerBrief(r){
     "- Visits billed at hospital rates: "+(fb.length?fb.map(x=>briefCty(x.county)+" "+x.percent_facility_billing+"%").join("; ")+" (state "+R.fac24+"%)":"not held")+"\n- Its negotiated rates are not held.");
   const by=new Map(); cornerIn(r.st).forEach(s=>{ const c=d.byFips.get(((d.raw.zipcov||{})[s.zip]||[])[6]); if(!c) return; const o=by.get(c.name)||[0,0]; o[0]++; o[1]+=s.n; by.set(c.name,o); });
   const cs=[...by].map(([n,o])=>({n,o,x:IC.find(q=>q.county===n)})).filter(q=>q.x).sort((a,b)=>b.x.medicare_advantage_members-a.x.medicare_advantage_members);
-  out.push("**"+(P.rated_members?5:4)+". Where Corner already is**\n\n"+(cs.length?cs.slice(0,4).map(q=>"- "+q.n+": "+q.o[0]+" Corner address"+(q.o[0]===1?"":"es")+", "+fmt(q.x.medicare_advantage_members)+" "+i.name+" members ("+q.x.share_of_county_medicare_advantage_percent+"% of the county)").join("\n")+"\n- From Medicare's clinician directory, "+CORNER.as_of+"."
-    :"Medicare's directory lists no Corner clinicians in this insurer's "+S.name+" counties."));
+  out.push("**"+(P.rated_members?5:4)+". Where Corner already is**\n\n"+(cs.length?cs.slice(0,4).map(q=>"- "+q.n+": "+q.o[0]+" Corner practice"+(q.o[0]===1?"":"s")+", "+fmt(q.x.medicare_advantage_members)+" "+i.name+" members ("+q.x.share_of_county_medicare_advantage_percent+"% of the county)").join("\n")+"\n- "+(()=>{ const A=cornerIn(r.st), b=cornerBrand(i.name), k=b?A.filter(x=>(x.ins||[]).includes(b)).length:0;
+        return b?k+" of "+A.length+" Corner practices in "+r.st+" list "+b+" as in network (the brand, not confirmed for its Medicare Advantage plans)":"No Corner practice lists "+i.name+" as in network; the site names only Aetna, Blue Cross Blue Shield, Cigna, UnitedHealthcare, Medicare and TRICARE"; })()+"\n- From Corner's website, "+CORNER.as_of+"."
+    :"Corner's website lists no practice in this insurer's "+S.name+" counties."));
   const C=((r.contacts||{}).contacts||[])[0], j=joinLine(i.name,r.st);
   if(C||j) out.push("**"+(P.rated_members?6:5)+". Who to call**\n\n"+(C?"- "+[C.contact,C.phone,C.email].filter(Boolean).join(", ")+" (contract "+C.contract+", CMS directory"+(C.say_with_it?"; "+C.say_with_it:"")+")":"")+(j?(C?"\n":"")+"- "+j:""));
   const O=d.insurers.filter(x=>x!==i).sort((a,b)=>b.members-a.members).slice(0,5).map(x=>x.name);
@@ -3312,7 +3315,7 @@ function chatStarters(){
     ["ins", i?"Insurer brief: "+i.name+" in "+s:"Insurer brief for "+s,
      (i?fmt(i.members)+" members. ":"")+"Where their care is short, what rides on star ratings, visit costs, who to call",
      ()=>chatBrief("insurer",{st})],
-    ["np", site?"Panel-fill brief: Corner in "+site.city+" "+site.zip:z?"Panel-fill brief: ZIP "+z+", "+st:"Panel-fill brief for "+s,
+    ["np", site?"Panel-fill brief: "+site.practice+", "+site.city:z?"Panel-fill brief: ZIP "+z+", "+st:"Panel-fill brief for "+s,
      "Patients within 5 miles, doctors winding down, referral sources, plans to join, what a visit pays",
      ()=>chatBrief("panel",{st})]
   ];
@@ -3575,7 +3578,7 @@ const CHAT_INSTANT={
   insurer_counties:{q:r=>r.name+" in "+SUMMARY.states[r._st].name+": most exposed counties", step:"From Medicare Advantage enrollment", md:chatMdInsurerCounties},
   nearby:{q:r=>"What is near "+r.name+", "+r._st+"?", step:"From the map", md:chatMdNearby},
   ranking:{q:()=>D.name+": full ranking by "+view().title.toLowerCase(), step:"From the list on the left", md:chatMdRanking, files:chatRankingFiles},
-  panel:{q:r=>r.site.none?"Panel-fill brief: ZIP "+r.site.zip:"Panel-fill brief: Corner in "+r.site.city+" "+r.site.zip, step:"Worked out in advance", md:chatMdPanel},
+  panel:{q:r=>r.site.none?"Panel-fill brief: ZIP "+r.site.zip:"Panel-fill brief: "+r.site.practice+", "+r.site.city+" "+r.site.zip, step:"Worked out in advance", md:chatMdPanel},
   insurer_brief:{q:r=>"Insurer brief: "+r.ins.name+" in "+SUMMARY.states[r.st].name, step:"Worked out in advance", md:chatMdInsurerBrief},
   about:{q:()=>"What is this tool?", step:"From the site", md:chatMdAbout},
   howto:{q:()=>"How do I use it?", step:"From the site", md:chatMdHowTo},

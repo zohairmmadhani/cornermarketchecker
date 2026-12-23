@@ -1,4 +1,7 @@
-"""Corner Health's own sites, from Medicare's public clinician directory.
+"""Corner Health's own sites, from its website, checked against Medicare's clinician directory.
+
+The website list (pipeline/corner_web_sites.json, refreshed by fetch_corner_web.py) is the
+main source. The Medicare directory is used as a cross-check:
 
 The directory (Doctors and Clinicians national file) lists every clinician enrolled in
 Medicare with the group they bill under and each practice address. We keep the addresses
@@ -31,18 +34,25 @@ def main():
             key = (nice(r["adr_ln_1"]), nice(r["adr_ln_2"]), r["City/Town"].title(), r["State"], r["ZIP Code"][:5], r["Telephone Number"])
             sites[key].add(r["NPI"]); everyone.add(r["NPI"])
     cen = {r["zcta"]: (r["lat"], r["lon"]) for r in pl.read_parquet(RAW / "zcta_centroids.parquet").iter_rows(named=True)}
-    rows = []
-    for (a1, a2, city, st, z, ph), who in sites.items():
-        lat, lon = cen.get(z, (None, None))
-        rows.append({"addr": a1 + (", " + a2 if a2 else ""), "city": city, "st": st, "zip": z, "phone": ph or None, "n": len(who),
+    num = lambda a: (re.match(r"\D*(\d+)", a) or [None, ""])[1]
+    cms = {(k[4], num(k[0])): len(v) for k, v in sites.items()}
+    web = json.loads((Path(__file__).with_name("corner_web_sites.json")).read_text())
+    rows, seen = [], set()
+    for w in web["sites"]:
+        k = (w["zip"], num(w["addr"])); seen.add(k)
+        lat, lon = cen.get(w["zip"], (None, None))
+        rows.append({"practice": w["practice"], "addr": w["addr"], "city": w["city"], "st": w["st"], "zip": w["zip"], "n": w["n"], "ins": w["ins"],
                      "lat": round(lat, 4) if lat else None, "lon": round(lon, 4) if lon else None,
-                     "hub": len(who) >= 10})      # one office address shared by many clinicians, not a neighbourhood clinic
-    rows.sort(key=lambda r: (r["st"], -r["n"], r["city"]))
-    out = {"org": org, "clinicians": len(everyone), "sites": rows,
-           "as_of": datetime.date.fromtimestamp(os.path.getmtime(src)).strftime("%B %Y"),
-           "source": "CMS Doctors and Clinicians national file: addresses listed under the group's Medicare enrolment. Placed at ZIP centre."}
+                     "cms": k in cms})          # the same address is also on the group's Medicare enrolment
+    rows.sort(key=lambda r: (r["st"], -r["n"], r["city"], r["practice"]))
+    only = [k for k in cms if k not in seen]
+    out = {"org": org, "clinicians": web["providers"], "sites": rows, "as_of": web["as_of"],
+           "medicare_directory": {"addresses": len(cms), "clinicians": len(everyone), "also_on_website": len(cms) - len(only), "not_on_website": len(only),
+                                  "as_of": datetime.date.fromtimestamp(os.path.getmtime(src)).strftime("%B %Y")},
+           "source": "Corner Health's website: each provider's booking page gives the practice, its address and the insurers it lists as in network. "
+                     "Checked against the CMS Doctors and Clinicians file; addresses found only there are left out as possibly out of date. Placed at ZIP centre."}
     OUT.write_text(json.dumps(out, separators=(",", ":")))
-    print(f"corner sites: {len(rows)} addresses, {len(everyone)} clinicians -> {OUT}")
+    print(f"corner sites: {len(rows)} website addresses, {web['providers']} providers; Medicare directory {len(cms)} addresses, {len(only)} not on the website -> {OUT}")
 
 
 if __name__ == "__main__":
