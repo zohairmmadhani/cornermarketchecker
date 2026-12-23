@@ -1431,7 +1431,7 @@ const CHAT_COUNTY_FILTERS={
   only_in_current_map_view:{type:"boolean",description:"Only counties that are at least partly inside the part of the map the person is looking at (always the state on the map)."}
 };
 const CHAT_DOCTOR_SORTS=["steepest_patient_loss","most_medicare_patients","fewest_pcps_nearby","oldest"];
-const CHAT_COUNTY_SORTS=["most_medicare_advantage_members","highest_share_under_65_on_medicaid","most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
+const CHAT_COUNTY_SORTS=["most_need_beyond_reach_of_a_corner_practice","most_medicare_advantage_members","highest_share_under_65_on_medicaid","most_winding_down","most_solo_doctors_age_66_plus","fewest_pcps_per_10k_residents","most_medicare_patients_attached","most_winding_down_with_thin_supply",
   "most_practices_absorbed","most_solo_doctors_joining_large_groups","most_medicare_patients_at_sites_no_longer_listed","highest_facility_billing_share",
   "most_dsnp_members","fewest_wellness_visits_per_100","most_er_visits_per_1000","most_urgent_care_per_100k","highest_share_of_visits_by_nurse_practitioners",
   "most_jobs","fastest_job_growth","most_jobs_per_employed_resident","highest_share_covered_through_an_employer","highest_share_uninsured_under_65",
@@ -1556,6 +1556,8 @@ What this is for. Corner Health opens primary-care clinics led by nurse practiti
 7. What a visit pays: Medicare's fee schedule for each county's pricing area (office visits, wellness visits, chronic care management), the nurse-practitioner rate at 85%, the cost of the same visit billed through a hospital outpatient department, and each state's Medicaid fees as a share of Medicare. Negotiated Medicare Advantage and employer rates are not held.
 8. Adults missing care, and who practises in each ZIP code: CDC estimates of adults with no routine checkup, diabetes and high blood pressure by ZIP code and county; and the doctors, nurse practitioners, physician assistants and urgent-care centres in each ZIP code.
 9. Who to contact: each state's Medicaid provider-enrolment page and phone, each insurer's join-the-network page and phone, the contact each Medicare Advantage insurer listed with Medicare, employer plan head offices and community health centres.
+
+Corner's own practices. get_county and get_state carry corner_practices_and_need_beyond_their_reach: Corner's practices there (from its website) and how many residents under 65 on Medicaid or uninsured live more than 5 miles from every one of them, with the largest ZIP codes beyond reach. Use it for "where is Corner not reaching", "where should the next practice go" and "how well do our practices cover X"; search_counties sorted by most_need_beyond_reach_of_a_corner_practice ranks a state's counties on it. Give the count with the county's total and percentage, say once that reach is measured from ZIP centres, and never read it as a verdict on a practice. In a state where Corner has no practice every county is wholly beyond reach: say that in a clause and rank by plain need.
 
 Where to find things fast. Every get_county and get_state result opens with quick_facts: ready-made lines for what a visit pays, adults missing care, clinicians in the top-need ZIP codes, where to enrol with Medicaid, insurer network pages and the county's Medicaid plans. get_quick_facts returns the same lines alone, for any county, ZIP codes or insurers, and is the quickest lookup I have: use it for any question about money, need, competition in a ZIP code or who to contact, and for follow-ups. Match the question to the line:
 - "Is it worth it", "what will I earn", "why would a plan pay", "what does care cost", leaving a salaried job: quote what_a_visit_pays.
@@ -2394,17 +2396,29 @@ let chatLastState=null;
 let CORNER=null, cornerP=null;
 // Per county: people under 65 on Medicaid or uninsured living in ZIP codes whose centre is more than 5 miles from every Corner practice.
 const CORNER_GAP=new Map();
-function cornerGap(c){
-  if(!CORNER||!D||isUS()||!(D.raw&&D.raw.zipcov)) return null;
-  let M=CORNER_GAP.get(D.state);
-  if(!M){ M=new Map(); const A=cornerIn(D.state);
-    Object.entries(D.raw.zipcov).forEach(([z,v])=>{ if(v[8]==null||!v[6]) return; const n=chatNeedPeople(v); if(!n) return;
+function cornerGapMap(d){
+  if(!CORNER||!d||!(d.raw&&d.raw.zipcov)) return null;
+  let M=CORNER_GAP.get(d.state);
+  if(!M){ M=new Map(); const A=cornerIn(d.state);
+    Object.entries(d.raw.zipcov).forEach(([z,v])=>{ if(v[8]==null||!v[6]) return; const n=chatNeedPeople(v); if(!n) return;
       const o=M.get(v[6])||{out:0,all:0,sites:0,zips:[]}; o.all+=n;
       if(!A.some(s=>milesBetween(s.lat,s.lon,v[8],v[9])<=BRIEF_MILES)){ o.out+=n; o.zips.push([z,v[7]||'',n]); } M.set(v[6],o); });
-    A.forEach(s=>{ const o=M.get((D.raw.zipcov[s.zip]||[])[6]); if(o) o.sites++; });
-    M.forEach(o=>o.zips.sort((a,b)=>b[2]-a[2])); CORNER_GAP.set(D.state,M); }
-  return M.get(c.fips)||null;
+    A.forEach(s=>{ const o=M.get((d.raw.zipcov[s.zip]||[])[6]); if(o) o.sites++; });
+    M.forEach(o=>o.zips.sort((a,b)=>b[2]-a[2])); CORNER_GAP.set(d.state,M); }
+  return M;
 }
+const cornerGapOf=c=>{ const M=cornerGapMap(STATES_DONE.get(c._st)); return M?M.get(c.fips)||null:null; };
+function cornerGap(c){ return !D||isUS()?null:cornerGapOf(c); }
+// The same figure worded for the chat: one county, or a state's total with its largest gaps.
+const CORNER_GAP_HOW="A ZIP code counts as within reach when its centre is within "+5+" miles of a Corner practice (Corner's website). People are residents under 65 on Medicaid or uninsured.";
+function chatCornerGap(c){ const g=cornerGapOf(c); if(!g||!g.all) return null;
+  return {corner_practices_in_county:g.sites, residents_under_65_on_medicaid_or_uninsured:g.all, of_which_more_than_5_miles_from_any_corner_practice:g.out,
+    percent_beyond_reach:Math.round(g.out/g.all*100), largest_zip_codes_beyond_reach:g.zips.slice(0,4).map(z=>({zip:z[0],town:z[1],on_medicaid_or_uninsured:z[2]})), zip_codes_beyond_reach_total:g.zips.length, how_measured:CORNER_GAP_HOW}; }
+function chatCornerGapState(d){ const M=cornerGapMap(d); if(!M) return null; let out=0, all=0; M.forEach(o=>{out+=o.out; all+=o.all;}); if(!all) return null;
+  const n=cornerIn(d.state).length, top=d.counties.map(c=>[c,M.get(c.fips)]).filter(x=>x[1]&&x[1].out>0).sort((a,b)=>b[1].out-a[1].out).slice(0,5);
+  return {corner_practices_in_state:n, residents_under_65_on_medicaid_or_uninsured:all, of_which_more_than_5_miles_from_any_corner_practice:out, percent_beyond_reach:Math.round(out/all*100),
+    counties_with_most_people_beyond_reach:top.map(([c,g])=>({county:c.name, beyond_reach:g.out, percent_of_county_need:Math.round(g.out/g.all*100), corner_practices:g.sites, largest_zip_beyond_reach:g.zips[0]?g.zips[0][0]+" "+g.zips[0][1]+" ("+fmt(g.zips[0][2])+")":null})),
+    note:n?undefined:"Corner's website lists no practice in "+d.name+", so every county is wholly beyond reach.", how_measured:CORNER_GAP_HOW}; }
 function cornerLoad(){ return cornerP||(cornerP=fetch("data/corner_sites.json").then(r=>r.json()).then(j=>{CORNER=j;}).catch(()=>{CORNER={sites:[]};})); }
 const milesBetween=(a,b,c,e)=>Math.hypot((c-a)*69,(e-b)*69*Math.cos(a*Math.PI/180));
 const cornerIn=st=>((CORNER&&CORNER.sites)||[]).filter(s=>s.st===st&&s.lat!=null);
@@ -2513,6 +2527,7 @@ function chatMdFootprint(r){
     (F.miss.length?"\n- Highest-need ZIP codes with no Corner practice:\n\n"+chatMdTable(["ZIP","Town","Medicaid or uninsured","Clinicians per 10,000 adults"],F.miss.slice(0,5).map(z=>[z,F.zc[z][7]||"",fmt(chatNeedPeople(F.zc[z])),F.cl(z)==null?"n/a":F.cl(z).toFixed(1)])):""));
   out.push("**3. Against supply**\n\n- "+of(F.inLow)+" sit in counties below the state doctor rate"+(F.low.length?" ("+F.low.map(x=>briefCty(x.c.name)+" "+x.c.per10k).join(", ")+")":"")+
     (F.thin!=null?"\n- "+of(F.thin)+" sit in ZIP codes with fewer clinicians per adult than the state's middle ZIP ("+F.med.toFixed(1)+" per 10,000)":"")+
+    ((g=>g?"\n- **"+fmt(g.of_which_more_than_5_miles_from_any_corner_practice)+"** of "+fmt(g.residents_under_65_on_medicaid_or_uninsured)+" people on Medicaid or uninsured ("+g.percent_beyond_reach+"%) live more than 5 miles from a Corner practice; most in "+g.counties_with_most_people_beyond_reach.slice(0,3).map(x=>briefCty(x.county)+" "+fmt(x.beyond_reach)).join(", "):"")(chatCornerGapState(d)))+
     (F.noSite.length?"\n- Largest below-rate counties with no Corner practice: "+F.noSite.slice(0,3).map(c=>briefCty(c.name)+" ("+fmt(c.residents)+" residents, "+c.per10k+" per 10,000, "+fmt(c.ma_members||chatMA(c))+" Medicare Advantage members)").join("; "):""));
   out.push("**4. Against insurers** (Medicare Advantage members in Corner's counties)\n\n"+chatMdTable(["Insurer","Members","Corner practices listing it"],F.I.map(i=>[i.name,fmt(i.m),i.b?i.k+" of "+N:"none"]))+
     "\n\nCorner's website lists insurers by brand, not by plan, so a listing does not confirm the Medicare Advantage product.");
@@ -2690,9 +2705,9 @@ const CHAT_SORT_SIGNALS={most_practices_absorbed:["practices_absorbed_by_a_large
   most_members_in_plans_under_4_stars:["star_ratings_and_bonus"], most_bonus_money_tied_to_reaching_4_stars:["star_ratings_and_bonus"],
   fewest_doctors_per_required_network_minimum:["medicare_network_rule"], insurer_sells_next_door_but_not_here:["insurers_selling_next_door_not_here"],
   most_clinicians_in_cost_and_quality_doctor_groups:["cost_and_quality_doctor_groups_here"], highest_medicare_payment_per_member:["star_ratings_and_bonus"]};
-function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
+function chatCountyRowFor(sort){ const ks=CHAT_SORT_SIGNALS[sort]; return c=>{ const r=chatCountyRow(c); if(sort==="most_need_beyond_reach_of_a_corner_practice"){ const g=chatCornerGap(c); if(g){ delete g.how_measured; r.corner_practices_and_need_beyond_their_reach=g; } } if(ks){ const s=chatCountySignals(c); ks.forEach(k=>r[k]=s[k]); } return r; }; }
 const chatMA=c=>c.insurers.reduce((s,i)=>s+(i.members||0),0);
-const CHAT_COUNTY_SORT={most_medicare_advantage_members:(a,b)=>(b.ma_members||chatMA(b))-(a.ma_members||chatMA(a)), highest_share_under_65_on_medicaid:(a,b)=>(sg(b,'cov_mcd')??-1)-(sg(a,'cov_mcd')??-1),
+const CHAT_COUNTY_SORT={most_need_beyond_reach_of_a_corner_practice:(a,b)=>((cornerGapOf(b)||{}).out||0)-((cornerGapOf(a)||{}).out||0), most_medicare_advantage_members:(a,b)=>(b.ma_members||chatMA(b))-(a.ma_members||chatMA(a)), highest_share_under_65_on_medicaid:(a,b)=>(sg(b,'cov_mcd')??-1)-(sg(a,'cov_mcd')??-1),
   most_winding_down:SORTS.counties.wd, most_solo_doctors_age_66_plus:SORTS.counties.risk,
   fewest_pcps_per_10k_residents:SORTS.counties.supply, most_medicare_patients_attached:SORTS.counties.pat,
   most_winding_down_with_thin_supply:(a,b)=>b.wd_thin-a.wd_thin||b.winding_down-a.winding_down,
@@ -2719,6 +2734,7 @@ async function chatCountyRows(a){
   if(inView&&isUS()&&inView.all) throw new Error("The map shows the whole country; leave out only_in_current_map_view, or name a state.");
   if(inView) a=Object.assign({},a,{state:chatViewState(inView)});
   const ds=await chatStates(a), q=chatLc(a.name_contains);
+  if(a.sort_by==="most_need_beyond_reach_of_a_corner_practice") await cornerLoad();
   let rows=[]; ds.forEach(d=>rows=rows.concat(d.counties));
   if(inView&&!inView.all){ const keep=new Set(inView.counties.map(c=>c._id)); rows=rows.filter(c=>keep.has(c._id)); }
   rows=rows.filter(c=>(!q||chatLc(c.name).includes(q)) && (a.maximum_pcps_per_10k_residents==null||(c.per10k!=null&&c.per10k<=a.maximum_pcps_per_10k_residents)) &&
@@ -2785,7 +2801,7 @@ function chatStateMedians(d){
   chatMedMemo.set(d.state,r); return r;
 }
 async function chatCounty(a){
-  await chatExtra();
+  await Promise.all([chatExtra(), cornerLoad()]);
   const d=(await chatStates({state:a.state}))[0], c=chatFindCounty(d,a.county);
   if(!c) return {found:false, message:"I hold no county called \""+a.county+"\" in "+d.name+".", counties_i_hold:d.counties.map(x=>x.name).slice(0,60)};
   const wd=c.doctors.filter(p=>p.is_winddown).sort((a,b)=>((b.benes_base||0)-(b.benes_latest||0))-((a.benes_base||0)-(a.benes_latest||0)));   // most Medicare patients lost first
@@ -2794,6 +2810,7 @@ async function chatCounty(a){
     doctors_winding_down:wd.slice(0,8).map(chatDoctorBrief), doctors_winding_down_listed:Math.min(8,wd.length), doctors_winding_down_total:wd.length,
     zip_codes_with_2_or_more_winding_down:c.zips.slice(0,6).map(z=>({zip:z.zip, city:titlecase(z.city), doctors_winding_down:z.n})),
     yardsticks:chatStateMedians(d),
+    corner_practices_and_need_beyond_their_reach:chatCornerGap(c)||undefined,
     prewritten_brief:sg(c,'brief')||null, where_it_stands:chatStands(c),
     zip_codes_with_most_need:Object.entries(d.raw.zipcov||{}).filter(([,v])=>v[6]===c.fips&&v[0]>=1000).sort(CHAT_ZIP_SORT.most_need).slice(0,4).map(([z,v])=>chatZipRow(d,z,v)),
     zip_codes_in_county_total:Object.values(d.raw.zipcov||{}).filter(v=>v[6]===c.fips).length,
@@ -2853,13 +2870,14 @@ async function chatDoctor(a){
 async function chatState(a){
   const d=(await chatStates({state:a.state}))[0], row=chatStateRow(d.state,true);
   d.insurers.forEach(chatSeen);
-  await chatExtra(); const sp=((SUMMARY.states[d.state]||{}).signals||{});
+  await Promise.all([chatExtra(), cornerLoad()]); const sp=((SUMMARY.states[d.state]||{}).signals||{});
   const big=chatBigCounty(d.state);
   return Object.assign({quick_facts:big?Object.assign({place:"State-wide lines; the pay line uses "+big.name+"'s pricing area"},chatQuick(big),{adults_missing_care:undefined,clinicians_in_top_need_zip_codes:undefined,medicaid_plans:undefined,join_insurer_networks:d.insurers.slice().sort(SORTS.insurers.mem).slice(0,3).map(i=>joinLine(i.name,d.state)).filter(Boolean)}):undefined},row,{medicaid_pays_percent_of_medicare_for_primary_care:sp.pay&&sp.pay.mcd_pc!=null?Math.round(sp.pay.mcd_pc*100)+"% (KFF index, "+(PAYM().medicaid_index_year||"")+"; all services "+Math.round(nz(sp.pay.mcd_all)*100)+"%)":undefined,
     adults_missing_care_cdc:phFacts(sp.ph,d.state)||undefined, medicaid_provider_enrolment:mcdEnrol(d.state),
     prewritten_brief:(d.raw.pre||{}).brief||null, counties_by_medicare_class_rural_and_extreme_access:chatRuralLine(d), counties_below_shortage_line:d.counties.filter(c=>c.residents>0&&c.per10k!=null&&c.per10k<SHORTAGE).length, summary:d.sum.lede, medicaid:chatStateMedicaid(d), counties_that_stand_out:chatStandOuts(d),
     counties_with_most_winding_down:d.counties.slice().sort(SORTS.counties.wd).filter(c=>c.at_risk>0).slice(0,5).map(c=>chatSlimRow(chatCountyRow(c),["worked_out_against_state_rate"])),
     ranked_lists_checked_in_code:chatStateRanked(d),
+    corner_practices_and_need_beyond_their_reach:chatCornerGapState(d)||undefined,
     largest_insurers:d.insurers.slice().sort(SORTS.insurers.mem).slice(0,5).map(chatInsurerRow)});
 }
 function chatStateRanked(d){
@@ -3809,7 +3827,7 @@ function chatSetBusy(b){
 // is told what every county, state and insurer record holds and must look again, then rewrite.
 const CHAT_NOT_HELD=/[^.\n|]*(n[o’']t (in|part of|held in|available in|included in|shown in|listed in) (the|this|my|our) (data|view|record|county record|state record|file|list|lookup|tool|map)|is ?n[o’']t held|are ?n[o’']t held|not held|(data|tool|map|file|record|view|lookup)s? (does not|doesn[’']t|do not|don[’']t|did not|didn[’']t|has no|have no|holds? no|gives? no|shows? no|lists? no|names? no) |no [a-z -]{3,40} (in|is in|are in|on) (the|this) (data|record|file|view)|cut off|can[’']t confirm|cannot confirm|could ?n[o’']t (retrieve|find|pull|get)|was ?n[o’']t (returned|available)|i (do not|don[’']t) have|not available (here|in)|(isn[’']t|aren[’']t|is not|are not) (published|available|recorded|listed|named|shown))[^.\n|]*/gi;
 const CHAT_NEVER_HELD=/price|payment rate|rates? (paid|insurers pay)|contract|network|wait|salar|lease|rent\b|claims|commercial|website|email|per-site|volume|closure reason|why it closed|phone|address|by county for (each|this) (plan|insurer)|in this county are not published|each plan's members/i;
-const CHAT_HELD="Every county record (get_county) holds: residents; primary-care doctors, nurse practitioners and physician assistants; doctors short of the state rate; wellness and emergency visits with the state rate; under-65 cover by employer, Medicaid and uninsured as percentages and head-counts; Medicare Advantage members by insurer, traditional Medicare patients, special-needs-plan (D-SNP) members; star ratings and each insurer's members under 4 stars with its ceiling; every Medicaid plan serving the county (all_plans_in_one_line); largest employer plans with town, people covered and phone; workplace and occupational clinics by ZIP; community health centre sites with address and phone; hospitals, urgent care, rural clinics, nursing homes; sites that left Medicare; shortage-area status; Medicare's network minimum; limited-English share; income; jobs; growth in residents and in residents 65+; doctors winding down with address and phone; ZIP codes with cover, income and health centres (get_zip_codes). Every state (get_state) holds the same as rates and totals plus all its Medicaid plans. Every insurer (get_insurer) holds its members by county, members under 4 stars, ceiling, weak measures and thin-doctor counties. Never held: prices or payment rates, contract terms, which providers an insurer has contracted, wait times, each Medicaid plan's members in one county outside Florida (Florida counties do hold them: plan_members_living_in_this_county), and why a site closed.";
+const CHAT_HELD="Every county record (get_county) holds: Corner's practices there and the need beyond 5 miles of them; residents; primary-care doctors, nurse practitioners and physician assistants; doctors short of the state rate; wellness and emergency visits with the state rate; under-65 cover by employer, Medicaid and uninsured as percentages and head-counts; Medicare Advantage members by insurer, traditional Medicare patients, special-needs-plan (D-SNP) members; star ratings and each insurer's members under 4 stars with its ceiling; every Medicaid plan serving the county (all_plans_in_one_line); largest employer plans with town, people covered and phone; workplace and occupational clinics by ZIP; community health centre sites with address and phone; hospitals, urgent care, rural clinics, nursing homes; sites that left Medicare; shortage-area status; Medicare's network minimum; limited-English share; income; jobs; growth in residents and in residents 65+; doctors winding down with address and phone; ZIP codes with cover, income and health centres (get_zip_codes). Every state (get_state) holds the same as rates and totals plus all its Medicaid plans. Every insurer (get_insurer) holds its members by county, members under 4 stars, ceiling, weak measures and thin-doctor counties. Never held: prices or payment rates, contract terms, which providers an insurer has contracted, wait times, each Medicaid plan's members in one county outside Florida (Florida counties do hold them: plan_members_living_in_this_county), and why a site closed.";
 async function chatAsk(text){
   text=(text||"").trim();
   if(!text||chatBusy) return;
