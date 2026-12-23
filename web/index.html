@@ -2367,6 +2367,105 @@ function chatQuick(c){
 }
 const chatCtySeen=new Map();   // every county handed to the AI, so the add-on lines can find the one an answer is about
 let chatLastState=null;
+/* ---------- two pre-built briefs: one per insurer, one per place ---------- */
+let CORNER=null, cornerP=null;
+function cornerLoad(){ return cornerP||(cornerP=fetch("data/corner_sites.json").then(r=>r.json()).then(j=>{CORNER=j;}).catch(()=>{CORNER={sites:[]};})); }
+const milesBetween=(a,b,c,e)=>Math.hypot((c-a)*69,(e-b)*69*Math.cos(a*Math.PI/180));
+const cornerIn=st=>((CORNER&&CORNER.sites)||[]).filter(s=>s.st===st&&s.lat!=null);
+const BRIEF_MILES=5;
+function briefState(){ return (!isUS()&&D&&D.state&&SUMMARY.states[D.state])?D.state:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]); }
+function briefNear(d, s){ return Object.entries(d.raw.zipcov||{}).filter(([z,v])=>v[8]!=null&&v[0]>=200&&milesBetween(s.lat,s.lon,v[8],v[9])<=BRIEF_MILES); }
+// The Corner site in a state with the most people on Medicaid or uninsured within reach (shared office addresses left out).
+function briefSite(d){ const L=cornerIn(d.state).filter(s=>!s.hub); if(!L.length) return null;
+  return L.map(s=>[s,briefNear(d,s).reduce((t,[,v])=>t+chatNeedPeople(v),0)]).sort((a,b)=>b[1]-a[1])[0][0]; }
+function briefTopZip(d){ const t=Object.entries(d.raw.zipcov||{}).filter(([,v])=>v[0]>=1000&&v[8]!=null).sort(CHAT_ZIP_SORT.most_need)[0]; return t?t[0]:null; }
+function briefInsurer(d){ return d.insurers.slice().sort((a,b)=>b.members-a.members)[0]||null; }
+const briefMoney=v=>v>=1e9?"$"+(v/1e9).toFixed(1)+" billion":v>=1e6?"$"+(v/1e6).toFixed(1).replace(/\.0$/,"")+" million":"$"+fmt(Math.round(v));
+const briefCty=n=>(n||"").replace(/ (County|Parish|Borough)$/,"");
+
+function chatMdPanel(r){
+  const d=STATES_DONE.get(r.st), s=r.site, S=SUMMARY.states[r.st]; if(!d||!s) return "I hold no data for that place.";
+  const zc=d.raw.zipcov||{}, zl=d.raw.ziploc||{}, c=d.byFips.get((zc[s.zip]||[])[6])||null;
+  const Z=briefNear(d,s).map(([z,v])=>({z,v,need:chatNeedPeople(v),L:zl[z]})).sort((a,b)=>b.need-a.need);
+  const sum=f=>Z.reduce((t,x)=>t+nz(f(x)),0);
+  const mcd=sum(x=>x.v[0]*nz(x.v[2])/100), un=sum(x=>x.v[0]*nz(x.v[3])/100), emp=sum(x=>x.v[0]*nz(x.v[1])/100), noChk=sum(x=>x.L&&x.L[1]!=null?x.L[0]*x.L[1]/100:0);
+  const out=[];
+  out.push(s.none?"**Panel-fill brief: ZIP "+s.zip+(s.city?", "+s.city:"")+", "+r.st+"**\n\nMedicare's directory lists no Corner clinicians in "+S.name+". This is the ZIP with the most people on Medicaid or uninsured."
+    :"**Panel-fill brief: Corner at "+s.addr+", "+s.city+" "+s.zip+"**\n\n"+plu(s.n,"Corner clinician")+" listed here (Medicare directory, "+CORNER.as_of+")."+(s.hub?" Many clinicians share this office address, so it may not be a walk-in clinic.":""));
+  out.push("**1. Patients within "+BRIEF_MILES+" miles** ("+plu(Z.length,"ZIP code")+", measured from the centre of "+s.zip+")\n\n- Under 65 on Medicaid: **"+fmt(Math.round(mcd))+"**; uninsured: **"+fmt(Math.round(un))+"**; covered through work: "+fmt(Math.round(emp))+"\n- Adults with no checkup in the past year: about **"+fmt(Math.round(noChk))+"** (CDC estimate)\n\n"+
+    chatMdTable(["ZIP","Town","Medicaid or uninsured","No checkup","Doctors / NPs / PAs here"],Z.slice(0,5).map(x=>[x.z,x.v[7]||"",fmt(x.need),x.L&&x.L[1]!=null?fmt(Math.round(x.L[0]*x.L[1]/100)):"n/a",x.L?nz(x.L[5])+" / "+nz(x.L[6])+" / "+nz(x.L[7]):"n/a"])));
+  const W=d.doctors.filter(p=>p.is_winddown&&p._ll&&milesBetween(s.lat,s.lon,p._ll[0],p._ll[1])<=BRIEF_MILES).sort((a,b)=>nz(b.benes_base)-nz(a.benes_base));
+  out.push("**2. Patients losing their doctor**\n\n"+(W.length?plu(W.length,"solo doctor")+" age 66+ winding down within "+BRIEF_MILES+" miles, with "+fmt(W.reduce((t,p)=>t+nz(p.benes_base),0))+" traditional-Medicare patients at the start:\n\n"+
+      W.slice(0,5).map(p=>"- "+p.name+", "+p.city+(p.phone?", "+phoneFmt(p.phone):"")+": "+fmt(nz(p.benes_base))+" patients, now "+(p.benes_latest!=null?fmt(p.benes_latest):"none billed")).join("\n")
+    :"No solo doctor winding down within "+BRIEF_MILES+" miles."+(c&&c.winding_down?" "+c.name+" has "+c.winding_down+" in all.":"")));
+  const seen=new Set(), H=[]; Z.forEach(x=>(d.raw.chc&&d.raw.chc[x.z]||[]).forEach(q=>{ const k=(q[2]||q[0]).toLowerCase(); if(!seen.has(k)){ seen.add(k); H.push(q); } }));
+  H.sort((a,b)=>nz(b[5])-nz(a[5])); const uc=sum(x=>x.L?x.L[8]:0);
+  out.push("**3. Referral sources**\n\n- Community health-centre sites: "+(H.length?H.length+". "+H.slice(0,3).map(q=>q[0]+(q[4]?" "+phoneFmt((""+q[4]).replace(/\D/g,"").slice(0,10)):"")).join("; "):"none listed")+"\n- Urgent-care centres: "+uc+(c&&sg(c,'er')!=null?"\n- Emergency visits in "+c.name+": "+fmt(sg(c,'er'))+" per 1,000 Medicare patients (state "+fmt(((S.signals||{}).rates||{}).er)+")":""));
+  if(c){ const I=c.insurers.slice().sort((a,b)=>b.members-a.members).slice(0,3), P=mcdPlans(c).filter(x=>x.group==="general"&&!/^multiple /i.test(x.plan));
+    const here=(sg(c,'mcdc')||[]).length>0; if(here) P.sort((a,b)=>nz(mcdHere(c,b.plan))-nz(mcdHere(c,a.plan)));
+    const jl=I.map(i=>joinLine(i.name,r.st)).filter(Boolean), en=enrolLine(r.st);
+    out.push("**4. Plans to be in network with** ("+c.name+")\n\n- Medicare Advantage: "+(I.length?I.map(i=>i.name+" "+fmt(i.members)+" ("+i.share+"%)").join("; "):"none held")+
+      "\n- Medicaid: "+(P.length?P.length+" general plan"+(P.length===1?"":"s")+". "+P.slice(0,3).map(x=>x.plan+(here&&mcdHere(c,x.plan)!=null?" "+fmt(mcdHere(c,x.plan)):"")).join("; ")+(P.length>3?"; and "+(P.length-3)+" more":""):"plans by county not held")+
+      (jl.length||en?"\n- Apply: "+jl.concat(en?[en]:[]).join("; "):""));
+    const pb=payBrief(c); if(pb) out.push("**5. What a visit pays**\n\n"+pb); }
+  const O=cornerIn(r.st).filter(x=>x!==s&&!x.hub);
+  out.push("Not held: Corner's own patient counts and insurer contracts. Sites are placed at ZIP centre."+(O.length?" Other Corner sites in "+r.st+": "+[...new Set(O.map(x=>x.city+" "+x.zip))].slice(0,8).join(", ")+". Type \"panel brief\" and a ZIP for another.":" Type \"panel brief\" and a ZIP for another place."));
+  return out.join("\n\n");
+}
+
+function chatMdInsurerBrief(r){
+  const d=STATES_DONE.get(r.st), i=r.ins, S=SUMMARY.states[r.st]; if(!d||!i) return "I hold no data for that insurer.";
+  const P=((d.raw.pre||{}).ins||{})[i.name]||{}, IC=chatInsurerCounties(d,i), R=(S.signals||{}).rates||{}, out=[];
+  const rank=d.insurers.slice().sort((a,b)=>b.members-a.members).findIndex(x=>x.name===i.name)+1;
+  out.push("**Insurer brief: "+i.name+" in "+S.name+"**\n\n"+fmt(i.members)+" Medicare Advantage members, "+(rank===1?"the":chatOrd(rank))+" largest of "+d.insurers.length+" held. Leads in "+(n=>n+(n===1?" county":" counties"))(IC.filter(x=>x.its_rank_in_county===1).length)+".");
+  const short=(P.its_largest_counties_that_are_short_of_doctors||[]).slice(0,3);
+  out.push("**1. Members where care is short**\n\n- "+(P.share_of_its_members_living_in_counties_below_the_state_doctor_rate_percent!=null?P.share_of_its_members_living_in_counties_below_the_state_doctor_rate_percent+"% of its members live in counties below the state doctor rate ("+R.pcps_per_10k+" per 10,000)":"Share in low-supply counties: not held")+(short.length?"\n"+short.map(x=>"- "+x).join("\n"):""));
+  const wd=IC.filter(x=>x.medicare_patients_with_doctors_winding_down>0).sort((a,b)=>b.medicare_patients_with_doctors_winding_down-a.medicare_patients_with_doctors_winding_down);
+  const gone=IC.reduce((t,x)=>t+nz(x.medicare_patients_at_sites_no_longer_listed),0);
+  out.push("**2. Why now**\n\n- Solo doctors winding down in its counties: "+(wd.length?wd.slice(0,3).map(x=>briefCty(x.county)+" "+fmt(x.medicare_patients_with_doctors_winding_down)+" patients").join("; "):"none")+
+    (gone?"\n- Primary-care sites no longer listed in its counties had "+fmt(gone)+" Medicare patients":"")+"\n- These are traditional-Medicare counts, a sign of local strain, not this insurer's members.");
+  if(P.rated_members){ const u=nz(P.members_in_plans_under_4_stars), pc=Math.round(u/P.rated_members*100);
+    out.push("**3. Star ratings**\n\n"+(u?"- **"+fmt(u)+"** of "+fmt(P.rated_members)+" rated members ("+pc+"%) are in plans under 4 stars ("+fmt(nz(P.of_which_at_3_5_stars))+" at 3.5)\n- Ceiling on extra Medicare payment at 4 stars: **"+briefMoney(nz(P.ceiling_on_extra_payment_at_4_stars_dollars_a_year))+" a year**"+
+        ((P.counties_with_most_members_under_4_stars||[]).length?"\n- Where: "+P.counties_with_most_members_under_4_stars.slice(0,3).map(x=>x.replace(/ County/,"")).join("; "):"")
+      :"- All "+fmt(P.rated_members)+" rated members are in plans at 4 stars or more, so no bonus rides on a rating rise here.")+
+      ((P.primary_care_measures_at_2_stars_or_fewer_by_members_affected||[]).length?"\n- Weak primary-care scores: "+P.primary_care_measures_at_2_stars_or_fewer_by_members_affected.slice(0,3).join("; "):"")); }
+  const fb=IC.filter(x=>x.medicare_advantage_members>=1000&&x.percent_facility_billing!=null).sort((a,b)=>b.percent_facility_billing-a.percent_facility_billing).slice(0,3), big=chatBigCounty(r.st), f=big?payFacts(big):null;
+  out.push("**"+(P.rated_members?4:3)+". Cost of a visit**\n\n"+(f?"- Medicare pays "+usd(npRate(f.v14))+" for a standard visit with an NP, "+usd(f.v14)+" with a physician"+(f.fac_total!=null?", "+usd(f.fac_total)+" at a hospital clinic":"")+" ("+f.area+")\n":"")+
+    "- Visits billed at hospital rates: "+(fb.length?fb.map(x=>briefCty(x.county)+" "+x.percent_facility_billing+"%").join("; ")+" (state "+R.fac24+"%)":"not held")+"\n- Its negotiated rates are not held.");
+  const by=new Map(); cornerIn(r.st).forEach(s=>{ const c=d.byFips.get(((d.raw.zipcov||{})[s.zip]||[])[6]); if(!c) return; const o=by.get(c.name)||[0,0]; o[0]++; o[1]+=s.n; by.set(c.name,o); });
+  const cs=[...by].map(([n,o])=>({n,o,x:IC.find(q=>q.county===n)})).filter(q=>q.x).sort((a,b)=>b.x.medicare_advantage_members-a.x.medicare_advantage_members);
+  out.push("**"+(P.rated_members?5:4)+". Where Corner already is**\n\n"+(cs.length?cs.slice(0,4).map(q=>"- "+q.n+": "+q.o[0]+" Corner address"+(q.o[0]===1?"":"es")+", "+fmt(q.x.medicare_advantage_members)+" "+i.name+" members ("+q.x.share_of_county_medicare_advantage_percent+"% of the county)").join("\n")+"\n- From Medicare's clinician directory, "+CORNER.as_of+"."
+    :"Medicare's directory lists no Corner clinicians in this insurer's "+S.name+" counties."));
+  const C=((r.contacts||{}).contacts||[])[0], j=joinLine(i.name,r.st);
+  if(C||j) out.push("**"+(P.rated_members?6:5)+". Who to call**\n\n"+(C?"- "+[C.contact,C.phone,C.email].filter(Boolean).join(", ")+" (contract "+C.contract+", CMS directory"+(C.say_with_it?"; "+C.say_with_it:"")+")":"")+(j?(C?"\n":"")+"- "+j:""));
+  const O=d.insurers.filter(x=>x!==i).sort((a,b)=>b.members-a.members).slice(0,5).map(x=>x.name);
+  out.push("Not held: which clinicians are in its network. Membership shows where members live."+(O.length?" Type \"insurer brief\" and a name for another: "+O.join(", ")+".":""));
+  return out.join("\n\n");
+}
+// Loads what a brief needs, then shows it as an instant answer.
+async function chatBrief(kind, a){
+  a=a||{}; const st=a.st||briefState();
+  try{ await Promise.all([loadState(st), chatExtra(), cornerLoad()]); }catch(e){ toast("Could not load that state's data."); return; }
+  const d=STATES_DONE.get(st); if(!d) return;
+  if(kind==="panel"){
+    let s=a.zip?(cornerIn(st).find(x=>x.zip===a.zip&&!x.hub)||cornerIn(st).find(x=>x.zip===a.zip)):briefSite(d);
+    if(!s){ const z=a.zip&&(d.raw.zipcov||{})[a.zip]&&d.raw.zipcov[a.zip][8]!=null?a.zip:briefTopZip(d); if(!z) return; const v=d.raw.zipcov[z]; s={zip:z, lat:v[8], lon:v[9], city:v[7]||"", st, n:0, none:true}; }
+    chatInstant("panel",{st, site:s});
+  } else {
+    const i=a.name?chatFindInsurer(d,a.name)[0]:briefInsurer(d); if(!i){ toast("I hold no insurer by that name in "+d.name+"."); return; }
+    chatInstant("insurer_brief",{st, ins:i, contacts:await chatContacts(st,i.name)});
+  }
+}
+// "panel brief 85213" and "insurer brief Humana" typed in the box go straight to the pre-built answers.
+async function chatBriefTyped(text){
+  let m=text.match(/^panel(?:[- ]fill)? brief(?: for)?(?: zip)?\s*(\d{5})?\.?$/i);
+  if(m){ await cornerLoad(); const z=m[1], hit=z&&CORNER.sites.find(s=>s.zip===z); let st=hit?hit.st:briefState();
+    if(z&&!hit){ const d0=STATES_DONE.get(st); if(!(d0&&(d0.raw.zipcov||{})[z])){ for(const [k,d] of STATES_DONE) if((d.raw.zipcov||{})[z]){ st=k; break; } } }
+    await chatBrief("panel",{st, zip:z}); return true; }
+  m=text.match(/^insurer brief(?: for|:)?\s*(.*?)(?:\s+in\s+([A-Za-z ]+))?\.?$/i);
+  if(m){ await chatBrief("insurer",{name:(m[1]||"").trim()||undefined, st:(m[2]&&chatStateCode(m[2]))||undefined}); return true; }
+  return false;
+}
 function chatBigCounty(st){ const d=STATES_DONE.get(st); return d?d.counties.slice().sort((a,b)=>nz(b.residents)-nz(a.residents))[0]:null; }
 async function chatQuickFacts(a){
   await chatExtra(); const d=(await chatStates({state:a.state}))[0], out={};
@@ -3206,27 +3305,17 @@ function chatFinish(turn, t){
 /* ---------- welcome, starters and context chips ---------- */
 // Five opening questions: an overview, the two decisions the tool serves, a comparison and an export.
 function chatStarters(){
-  // Four starters, each opening on a figure from the state on screen (or the first Corner market while the whole country is shown).
-  const st=(!isUS()&&D&&D.state&&SUMMARY.states[D.state])?D.state:(SUMMARY.corner_active?.[0]||SUMMARY.state_list[0]);
-  if(!STATES_DONE.get(st)&&!chatStarters.asked){ chatStarters.asked=1; loadState(st).then(()=>chatWelcomeRefresh()).catch(()=>{}); }   // fill in the figures once that state's file arrives
-  const S=SUMMARY.states[st], s=S.name, g=S.signals||{}, d=STATES_DONE.get(st), big=d?chatBigCounty(st):null, f=big?payFacts(big):null;
-  const m=v=>"$"+(v>=1e9?(v/1e9).toFixed(1)+" billion":Math.round(v/1e6)+" million"), mcd=g.pay&&g.pay.mcd_pc!=null?Math.round(g.pay.mcd_pc*100):null;
-  let z=null;
-  if(d&&d.raw.ziploc){ const top=Object.entries(d.raw.zipcov||{}).filter(([k,v])=>v[0]>=1000&&d.raw.ziploc[k]).sort(CHAT_ZIP_SORT.most_need).slice(0,12)
-      .map(([k])=>[k,d.raw.ziploc[k]]).sort((a,b)=>nz(a[1][5])-nz(b[1][5])||nz(b[1][0])-nz(a[1][0]))[0]; if(top) z={zip:top[0], adults:top[1][0], docs:nz(top[1][5])}; }
+  // Two pre-built briefs for the state on screen (or the first Corner market while the whole country is shown).
+  const st=briefState(), s=SUMMARY.states[st].name, d=STATES_DONE.get(st);
+  if((!d||!CORNER)&&!chatStarters.asked){ chatStarters.asked=1; Promise.all([loadState(st),cornerLoad()]).then(()=>chatWelcomeRefresh()).catch(()=>{}); }
+  const i=d?briefInsurer(d):null, site=d&&CORNER?briefSite(d):null, z=d&&CORNER&&!site?briefTopZip(d):null;
   return [
-    ["ins", g.bonus_gap>0?"Up to "+m(g.bonus_gap)+" a year rides on 4 stars in "+s:"Who has money riding on 4 stars in "+s+"?",
-     g.m_low>0?fmt(g.m_low)+" Medicare Advantage members are in plans rated under 4. Which insurers, and where":"Members in plans rated under 4 stars, by insurer and county",
-     "Which Medicare Advantage insurers in "+s+" have the most members in plans rated under 4 stars? For the top three give the members, the ceiling on extra payment at 4 stars, the primary-care quality scores they are weakest on, and the counties where those members live and primary care is short. Say how strong this is against other states. Facts only, no pitch."],
-    ["ins", f&&f.fac_total!=null?"Same visit: "+usd(npRate(f.v14))+" with an NP, "+usd(f.fac_total)+" at a hospital clinic":"The same visit costs far more at a hospital clinic",
-     "Where insurers in "+s+" are paying the hospital price",
-     "Where are insurers in "+s+" paying hospital prices for ordinary primary care? Show what Medicare pays for a standard office visit with a nurse practitioner, with a physician and at a hospital outpatient clinic, then the counties with the highest share of visits billed at facility rates against the state rate, and the practices absorbed by hospital-named groups. Say what is not held about negotiated rates."],
-    ["np", z?"ZIP "+z.zip+": "+fmt(z.adults)+" adults, "+(z.docs?plu(z.docs,"doctor"):"no doctors")+" billing Medicare visits":"Where is need highest and competition thinnest?",
-     "The "+s+" ZIP codes with the most need and the fewest clinicians. Zoom the map to focus on one area",
-     "I help nurse practitioners build their practices. Where in "+s+" is the need highest and the competition thinnest? If the map is zoomed in, answer for that area. Show the ZIP codes with the most people on Medicaid or uninsured, with adults who had no checkup, the doctors, nurse practitioners and physician assistants practising there, and health-centre sites. Say which one to open in, where the first patients come from, and the first three steps."],
-    ["np", f?"Medicare pays an NP "+usd(npRate(f.v14))+" a visit"+(mcd!=null?"; Medicaid pays "+mcd+"% of Medicare":""):"What is an NP paid per visit in "+s+"?",
-     "What each visit type pays in "+s+", which plans to join first, and where to enrol",
-     "I help nurse practitioners set up billing. How does a practice in "+s+" get paid? Show what Medicare pays an NP for an office visit, a wellness visit and chronic care management, what Medicaid pays against Medicare, which Medicare Advantage insurers and Medicaid plans to join first with their join-the-network pages, and where to enrol with Medicare and the state Medicaid agency. Say what is not held."]
+    ["ins", i?"Insurer brief: "+i.name+" in "+s:"Insurer brief for "+s,
+     (i?fmt(i.members)+" members. ":"")+"Where their care is short, what rides on star ratings, visit costs, who to call",
+     ()=>chatBrief("insurer",{st})],
+    ["np", site?"Panel-fill brief: Corner in "+site.city+" "+site.zip:z?"Panel-fill brief: ZIP "+z+", "+st:"Panel-fill brief for "+s,
+     "Patients within 5 miles, doctors winding down, referral sources, plans to join, what a visit pays",
+     ()=>chatBrief("panel",{st})]
   ];
 }
 // Questions about whichever record is open on the left. A chip shows only when the
@@ -3286,13 +3375,13 @@ function chatWelcome(){
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
   const S=chatStarters();
-  [["ins","Working with insurers"],["np","Working with nurse practitioners"]].forEach(([g,label])=>{
+  [["ins","Partnerships: insurers"],["np","Patient growth: filling NP panels"]].forEach(([g,label])=>{
     const lab=document.createElement("div"); lab.className="chat-lab"; lab.textContent=label; d.appendChild(lab);
     const chips=document.createElement("div"); chips.className="chat-starters";
     S.filter(x=>x[0]===g).forEach(([,title,sub,q])=>{
       const b=document.createElement("button"); b.type="button";
       b.innerHTML="<b>"+esc(title)+"</b><span>"+esc(sub)+"</span>";
-      b.onclick=()=>chatAsk(q); chips.appendChild(b);
+      b.onclick=()=>typeof q==="function"?q():chatAsk(q); chips.appendChild(b);
     });
     d.appendChild(chips);
   });
@@ -3487,6 +3576,8 @@ const CHAT_INSTANT={
   insurer_counties:{q:r=>r.name+" in "+SUMMARY.states[r._st].name+": most exposed counties", step:"From Medicare Advantage enrollment", md:chatMdInsurerCounties},
   nearby:{q:r=>"What is near "+r.name+", "+r._st+"?", step:"From the map", md:chatMdNearby},
   ranking:{q:()=>D.name+": full ranking by "+view().title.toLowerCase(), step:"From the list on the left", md:chatMdRanking, files:chatRankingFiles},
+  panel:{q:r=>r.site.none?"Panel-fill brief: ZIP "+r.site.zip:"Panel-fill brief: Corner in "+r.site.city+" "+r.site.zip, step:"Worked out in advance", md:chatMdPanel},
+  insurer_brief:{q:r=>"Insurer brief: "+r.ins.name+" in "+SUMMARY.states[r.st].name, step:"Worked out in advance", md:chatMdInsurerBrief},
   about:{q:()=>"What is this tool?", step:"From the site", md:chatMdAbout},
   howto:{q:()=>"How do I use it?", step:"From the site", md:chatMdHowTo},
   sources:{q:()=>"Where does the data come from?", step:"From the source list", md:chatMdSources},
@@ -3632,6 +3723,7 @@ const CHAT_HELD="Every county record (get_county) holds: residents; primary-care
 async function chatAsk(text){
   text=(text||"").trim();
   if(!text||chatBusy) return;
+  if(/^(panel|insurer)[- ]/i.test(text)&&await chatBriefTyped(text)) return;
   chatOpen(true); chatShowHist(false);
   if(!chatConv) chatNewConv();
   const conv=chatConv;
