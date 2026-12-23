@@ -198,8 +198,12 @@ body.chat-over.chat-front #chatPanel{z-index:680}
 details.more{margin-top:8px;font-size:12.5px}details.more summary{cursor:pointer;color:var(--accent,inherit);font-weight:600}.hc{padding:6px 0;border-bottom:1px solid var(--line,rgba(128,128,128,.2));line-height:1.4}
 .leaflet-tooltip.st-tt{background:var(--panel,#0f1f33);color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:normal}
 .leaflet-tooltip.st-tt:before{display:none}
-.st-tip{min-width:250px;font-size:12px}.st-h{font-weight:700;font-size:14px;margin-bottom:6px}
-.st-r{display:flex;justify-content:space-between;gap:14px;padding:2px 0;color:var(--muted)}.st-r span{flex:1}.st-r b{color:var(--fg);white-space:nowrap}
+.st-tip{min-width:300px;font-size:12px}.st-h{font-weight:700;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:12px}.st-h small{font-weight:500;font-size:11.5px;color:var(--faint)}
+.st-r{display:grid;grid-template-columns:1fr 62px 50px;align-items:center;gap:8px;padding:2.5px 0;color:var(--muted);white-space:normal}.st-r b{color:var(--fg);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.st-r b.bad{color:var(--crit)}.st-r b.good{color:var(--ok)}
+.cmp-r.mini{font-style:normal;font-size:10.5px;padding:1px 0;white-space:nowrap}
+.st-k{margin-top:7px;font-size:10.5px;color:var(--faint);white-space:normal}.st-k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}.st-k i.bad{background:var(--crit)}.st-k i.good{background:var(--ok);margin-left:8px}
+.sub .bad{color:var(--crit)}.sub .good{color:var(--ok)}
 .st-f{margin-top:7px;color:var(--accent);font-weight:600}
 .d-note{font-size:11.5px;color:var(--faint);margin-top:9px;line-height:1.45}
 .dw-ask{margin-top:11px;width:100%;border:1px solid var(--accent);background:none;color:var(--accent-ink);border-radius:10px;padding:9px 10px;
@@ -862,7 +866,7 @@ async function selectState(st,keepOpen){
   el('stCardBtn').style.display=st==='US'?'none':'';
   const logo=el('logo');logo.textContent=m.c;logo.style.background=m.col;logo.title=m.label;
   el('countLine').innerHTML=`${esc(s.name)}: <b>${fmt(s.winddown)}</b> solo doctors winding down &middot; about <b>${short(s.est_patients_at_risk)}</b> patients (estimate)`+
-    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> steep drop or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors 66+</span>`;
+    `<span class="c-x"> &middot; <b>${fmt(s.steep_stopped)}</b> of them lost 40%+ of patients or stopped &middot; <b>${fmt(s.vulnerable)}</b> solo doctors aged 66+</span>`;
   drawLayers(); applyFilter(); renderRail(); renderLegend(); fitState();
   if(typeof chatWelcomeRefresh==='function') chatWelcomeRefresh();
 }
@@ -886,20 +890,24 @@ function focusLL(ll,zoom){
 let stLayer=null, ST_GEO=null;
 function stateTip(st){
   const S=SUMMARY.states[st]; if(!S) return '';
-  const R=(S.signals||{}).rates||{}, g=S.signals||{}, row=(a,b)=>b==null||b===''?'':`<div class="st-r"><span>${a}</span><b>${b}</b></div>`;
-  return `<div class="st-tip"><div class="st-h">${esc(S.name)}</div>`+
-    row('Residents',fmt(S.population))+
-    row('Primary-care doctors per 10,000',S.pcp_per_10k)+
-    row('Wellness visits per 100 (traditional Medicare)',R.awv24)+
-    row('Emergency visits per 1,000',R.er!=null?fmt(R.er):null)+
-    row('Under 65 on Medicaid',R.cov_mcd!=null?R.cov_mcd+'%':null)+
-    row('Under 65 uninsured',R.cov_none!=null?R.cov_none+'%':null)+
-    row('Medicare patients in Medicare Advantage',R.ma_rate!=null?R.ma_rate+'%':null)+
-    row('Of those, in plans under 4 stars',R.pct_low!=null?R.pct_low+'%':null)+
-    row('Visits billed by nurse practitioners',R.np24!=null?R.np24+'%':null)+
-    row('Solo doctors winding down',fmt(S.winddown))+
+  const R=(S.signals||{}).rates||{}, U=usRates(), pop=S.population;
+  // label, shown value, raw value, US value, which direction is worse
+  const row=(a,b,v,u,dir)=>{ if(b==null||b==='') return ''; const o=cmpOf(v,u,dir,'US');
+    return `<div class="st-r"><span>${a}</span>${o.r?`<i class="cmp-r mini ${o.cls}">${o.r}</i>`:'<i></i>'}<b class="${o.cls}">${b}</b></div>`; };
+  const pc=v=>v!=null?v+'%':null;
+  return `<div class="st-tip"><div class="st-h">${esc(S.name)}<small>${fmt(pop)} residents</small></div>`+
+    row('Primary-care doctors per 10,000',S.pcp_per_10k,S.pcp_per_10k,U.pcps_per_10k,'low')+
+    row('Wellness visits per 100 (traditional Medicare)',R.awv24,R.awv24,U.awv24,'low')+
+    row('Emergency visits per 1,000',R.er!=null?fmt(R.er):null,R.er,U.er,'high')+
+    row('Under 65 on Medicaid',pc(R.cov_mcd),R.cov_mcd,U.cov_mcd,'high')+
+    row('Under 65 uninsured',pc(R.cov_none),R.cov_none,U.cov_none,'high')+
+    row('Medicare patients in Medicare Advantage',pc(R.ma_rate),R.ma_rate,U.ma_rate,'')+
+    row('Of those, in plans under 4 stars',pc(R.pct_low),R.pct_low,U.pct_low,'high')+
+    row('Visits billed by nurse practitioners',pc(R.np24),R.np24,U.np24,'')+
+    row('Solo doctors aged 66+ winding down',fmt(S.winddown),pop?S.winddown/pop*1e6:null,U.wd_per_m,'high')+
     row('Their Medicare patients',fmt(S.medicare_at_risk))+
     row('Nurse practitioners practise without a doctor agreement',S.fpa?'Yes':'No')+
+    `<div class="st-k"><i class="bad"></i>worse than US <i class="good"></i>better &middot; winding down is compared per resident</div>`+
     `<div class="st-f">Click to open ${esc(S.name)}</div></div>`;
 }
 function drawStates(){
@@ -1007,13 +1015,14 @@ function rowHtml(v,r,i){
   const dy=SUMMARY.data_years||{};
   let sub,chips;
   if(v.kind==='counties'){
-    sub=`${fmt(r.residents)} residents · ${r.per10k??'—'} PCPs/10k`;
-    chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit">${r.steep} down 40%+</span>`:'')+
-      (r.wd_thin?`<span class="chip warn">${r.wd_thin} with few PCPs nearby</span>`:'');
+    const sr=stRate(r,'pcps_per_10k'), o=cmpOf(r.per10k,sr,'low',r._st||'state');
+    sub=`${fmt(r.residents)} residents · <span class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} PCPs/10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
+    chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit" title="Solo doctors aged 66 or over whose Medicare patient count fell 40% or more, or who stopped billing Medicare">${r.steep} aged 66+ with patients down 40%+</span>`:'')+
+      (r.wd_thin?`<span class="chip warn" title="Winding-down doctors with under 20 primary-care doctors within 4 miles">${r.wd_thin} with few other doctors nearby</span>`:'');
   }else if(v.kind==='doctors'){
     sub=`${esc(r.city)} · ${esc(r.specialty)}`;
     chips=`<span class="chip ${BAND_CLS[r.decline_band]||''}">${esc(r.band_label||'No Medicare data')}</span>`+
-      (r.thin_local_supply?'<span class="chip warn">under 20 PCPs within 4 mi</span>':'');
+      (r.thin_local_supply?'<span class="chip warn">under 20 other doctors within 4 miles</span>':'');
   }else{
     sub=`${fmt(r.members)} Medicare Advantage members in ${esc(D.name)}`;
     chips=r.counties.length?`<span class="chip ok">${esc(r.counties[0].county.replace(/ County$/,''))}: ${fmt(r.counties[0].members)} members</span>`:'';
@@ -1125,6 +1134,45 @@ function gapsHtml(c){
   if(pf) L.push(`<b>What a visit pays (Medicare ${pf.year}):</b> ${usd(npRate(pf.v14))} to an NP for a standard office visit (${usd(pf.v14)} to a physician); ${usd(npRate(pf.awv))} for an annual wellness visit.${pf.fac_total!=null?` Billed through a hospital outpatient department the same visit costs ${usd(pf.fac_total)}.`:''}${pf.mcd!=null?` Medicaid here pays about ${Math.round(pf.mcd*100)}% of Medicare.`:''}`);
   if(ph&&ph[1]!=null) L.push(`<b>About ${fmt(Math.round(ph[0]*ph[1]/100))} adults had no checkup in the past year</b> (${ph[1]}%${pst[1]!=null?`, state ${pst[1]}%`:''}; CDC estimate).`);
   return L.length?`<div class="sec"><h4>Worked out for this county</h4>${opps(L)}<details class="more"><summary>About these numbers</summary><div class="d-note">Sums against the state's rate, not forecasts. Wellness visits count where the clinician practises, so residents seen in a neighbouring county are missed. Visit counts are traditional Medicare only.</div></details></div>`:'';
+}
+// One comparison: how many times the base figure, and whether that is worse (red) or better (green).
+// dir: 'low' = a low number is worse, 'high' = a high number is worse, '' = neither.
+function cmpOf(v,s,dir,base){
+  if(v==null||s==null||!s) return {cls:'',r:''};
+  const x=v/s; if(Math.abs(x-1)<=0.1) return {cls:'',r:'&asymp; '+base};
+  return {cls:dir?((dir==='low'?x<1:x>1)?'bad':'good'):'', r:(x>=10?Math.round(x):Math.round(x*10)/10)+'&times; '+base};
+}
+const cmpChip=(v,s,dir,base)=>{ const o=cmpOf(v,s,dir,base); return o.r?`<i class="cmp-r mini ${o.cls}">${o.r}</i>`:''; };
+// National yardsticks for the state pop-up and state summary.
+function usRates(){
+  if(usRates.v) return usRates.v;
+  const n=SUMMARY.national||{}, R=Object.assign({},n.rates||{}), S=Object.values(SUMMARY.states), sum=f=>S.reduce((a,s)=>a+(+f(s)||0),0);
+  const low=sum(s=>(s.signals||{}).m_low), rated=sum(s=>(s.signals||{}).m_rated), pop=sum(s=>s.population);
+  if(rated) R.pct_low=Math.round(1000*low/rated)/10;
+  R.wd_per_m=pop?n.winddown_total/pop*1e6:null; R.wd_share=n.vulnerable_total?Math.round(1000*n.winddown_total/n.vulnerable_total)/10:null;
+  return usRates.v=R;
+}
+// A state's figures beside the national ones, in the same rows as a county against its state.
+function stateCmpHtml(s){
+  const R=(s.signals||{}).rates||{}, U=usRates(), rows=[];
+  const n1=v=>v==null?'—':(Math.abs(v)>=100?fmt(Math.round(v)):(Math.round(v*10)/10).toLocaleString());
+  const add=(v,u,label,dir,unit,pre)=>{ if(v==null) return; pre=pre||''; const o=cmpOf(v,u,dir,'US');
+    rows.push(`<div class="cmp-row"><span class="cmp-v ${o.cls}">${pre}${n1(v)}${unit||''}</span><span class="cmp-r ${o.cls}">${o.r||'&mdash;'}</span><span class="cmp-l">${label}${u!=null?` <small>(US ${pre}${n1(u)}${unit||''})</small>`:''}</span></div>`); };
+  add(s.pcp_per_10k,U.pcps_per_10k,'primary-care doctors per 10k','low');
+  add(R.awv24,U.awv24,'wellness visits per 100 Medicare patients','low');
+  add(R.er,U.er,'ER visits per 1,000 Medicare patients','high');
+  add(R.fac24,U.fac24,'of visits billed at facility rates','high','%');
+  add(R.cov_mcd,U.cov_mcd,'under-65s on Medicaid','high','%');
+  add(R.cov_none,U.cov_none,'under-65s uninsured','high','%');
+  add(R.income,U.income,'median household income','low','','$');
+  add(R.pct_low,U.pct_low,'Medicare Advantage members in plans under 4 stars','high','%');
+  add(s.vulnerable?Math.round(1000*s.winddown/s.vulnerable)/10:null,U.wd_share,'of solo doctors aged 66+ are winding down','high','%');
+  add(R.np24,U.np24,'primary-care visits by NPs','','%');
+  add(R.ma_rate,U.ma_rate,'Medicare patients in Medicare Advantage','','%');
+  add(R.lep,U.lep,'households with limited English','','%');
+  if(!rows.length) return '';
+  return `<div class="sec"><h4>Compared with the United States</h4><div class="cmp">${rows.join('')}</div>
+    <div class="cmp-key"><span><i style="background:var(--crit)"></i>worse than US</span><span><i style="background:var(--ok)"></i>better</span><span><i style="background:var(--faint)"></i>about the same or neutral</span></div></div>`;
 }
 function cmpHtml(c){
   const S=SUMMARY.states[c._st]||{}, R=(S.signals||{}).rates||{}, st=c._st, rows=[];
@@ -1281,9 +1329,10 @@ function stateHtml(d){
   const rows=v.rows(d).slice().sort(v.sort), show=rows.slice(0,300);
   return `<div class="d-eye">State &middot; ${esc(m.label)}</div><h2 class="d-name">${esc(d.name)}</h2>
     <div class="d-line"><b>${fmt(s.population)}</b> residents &middot; <b>${fmt(s.active_pcps)}</b> PCPs &middot; <b>${s.pcp_per_10k??'—'}</b> per 10k (US ${usPer??'—'})</div>
-    <div class="tiles">${tile(fmt(s.winddown),`solo doctors winding down (${shr(s.winddown,n.winddown_total)} of US)`,'crit')}${tile(fmt(s.vulnerable),`solo doctors 66+`)}${tile(fmt(s.medicare_at_risk),`their Medicare patients`)}</div>
+    <div class="tiles">${tile(fmt(s.winddown),`solo doctors aged 66+ winding down (${shr(s.winddown,n.winddown_total)} of US)`,'crit')}${tile(fmt(s.vulnerable),`solo doctors aged 66+`)}${tile(fmt(s.medicare_at_risk),`their Medicare patients`)}</div>
     <div class="d-note">${shr(s.winddown,s.vulnerable)} of solo doctors 66+ are winding down (US ${shr(n.winddown_total,n.vulnerable_total)}); ${fmt(s.tier_a)} have under 20 PCPs within 4 miles.</div>
     <div class="dw-btns"><button type="button" class="dw-ask" data-ask="1">&#10022; Ask</button><button type="button" class="dw-ask alt" data-instant="state_brief">State brief</button><button type="button" class="dw-ask alt" data-instant="findings">What the data shows</button><button type="button" class="dw-ask alt" data-instant="stars">Insurers and stars</button><button type="button" class="dw-ask alt" data-zoom="1">Zoom</button></div>
+    ${isUS()?'':stateCmpHtml(s)}
     <div class="sec"><h4>${esc(v.title)} &middot; ${fmt(rows.length)} ${KIND[v.kind][rows.length===1?0:1]}</h4>
       ${rows.length?`<ol class="st-list">${show.map(r=>`<li>${lk(r._id,r.name)}<span class="st-big">${v.big(r,dy)}</span></li>`).join('')}</ol>`:'<div class="d-note">Nothing listed.</div>'}
       ${rows.length>show.length?`<div class="d-note">First ${show.length} of ${fmt(rows.length)}. <button type="button" class="go" data-instant="ranking">Full ranking in chat &#10022;</button></div>`:''}</div>`;
