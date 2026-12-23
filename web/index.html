@@ -94,6 +94,7 @@ header h1{font-size:19px;white-space:nowrap}
 .legendbox .bar{height:9px;border-radius:5px;margin-top:8px}
 .legendbox .ln{color:var(--muted);font-size:11.5px;margin-top:6px}
 .legendbox .cap{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);margin-top:10px;padding-top:9px;border-top:1px solid var(--line)}
+.cpin{display:block;width:10px;height:10px;margin:2px;background:var(--accent);border:1.5px solid #fff;transform:rotate(45deg);box-shadow:0 0 0 1px rgba(0,0,0,.45);cursor:pointer}
 .legendbox .lchk{display:flex;align-items:center;gap:7px;margin-top:6px;color:var(--muted);cursor:pointer}
 .legendbox .lchk input{accent-color:var(--accent);margin:0}
 .legendbox .lrow{display:flex;align-items:center;gap:7px;margin-top:5px;color:var(--muted)}
@@ -728,6 +729,7 @@ const map=L.map('map',{zoomControl:false,attributionControl:false,minZoom:3,maxZ
 L.control.zoom({position:'bottomright'}).addTo(map);
 map.createPane('cty').style.zIndex=350;
 map.createPane('pins').style.zIndex=450;
+map.createPane('corner').style.zIndex=460;
 map.createPane('st').style.zIndex=400;
 let ctyLayer,pinLayer; const pinById=new Map();
 
@@ -925,6 +927,22 @@ function drawLayers(){
       l.on('click',()=>{const c=D.byFips.get(q.GEOID); if(c) openRec(c._id);});
     }}).addTo(map);
   pinLayer=L.layerGroup([],{pane:'pins'}).addTo(map);
+  drawCorner();
+}
+// Corner's own practices (from its website) as diamonds, in the state view only.
+let cornerLayer=null;
+function drawCorner(){
+  if(cornerLayer){ map.removeLayer(cornerLayer); cornerLayer=null; }
+  if(!D||isUS()) return;
+  if(!CORNER){ cornerLoad().then(()=>{ drawCorner(); renderLegend(); }); return; }
+  const st=D.state, A=cornerIn(st); if(!A.length) return;
+  cornerLayer=L.layerGroup([],{pane:'corner'}).addTo(map);
+  A.forEach(s=>{
+    const m=L.marker([s.lat,s.lon],{pane:'corner',icon:L.divIcon({className:'',html:'<i class="cpin"></i>',iconSize:[14,14],iconAnchor:[7,7]}),keyboard:false});
+    m.bindTooltip(`<b>${esc(s.practice)}</b><br>Corner practice &middot; ${esc(s.city)} ${esc(s.zip)} &middot; ${plu(s.n,'provider')}${(s.ins||[]).length?'<br>Lists: '+esc(s.ins.join(', ')):''}${s.exact?'':'<br>Placed at ZIP centre'}<br><i>Click for its panel-fill brief</i>`,{direction:'top',offset:[0,-6]});
+    m.on('click',e=>{ L.DomEvent.stopPropagation(e); chatBrief("panel",{st, site:s}); });
+    cornerLayer.addLayer(m);
+  });
 }
 function applyFilter(){
   pinLayer.clearLayers(); pinById.clear();
@@ -947,7 +965,7 @@ function renderLegend(){
   el('legend').innerHTML=`<div class="lt">${esc(k.what)}</div><div class="bar" style="background:${bar}"></div>`+
     `<div class="ends"><span>${esc(k.lo)}</span><span>${esc(k.hi)}</span></div>`+
     `<div class="ln">${onDots?'Dots: redder = higher on the list.':''}${onDots&&v.dots.size?` Size = Medicare patients, ${dy.partb_base||''}; grey = no count.`:''}${v.shade&&v.shade.zero?' Unshaded = none.':(v.shade&&D.counties.some(c=>v.shade.val(c)==null)?' Unshaded = no data.':'')}</div>`+
-    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers; click to open it.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors 66+'}</div>`);
+    (isUS()?`<div class="ln" style="margin-top:8px">Hover a state for its numbers; click to open it.</div>`:`<div class="lchk" style="cursor:default;margin-top:9px"><span class="key" style="background:${onDots?rampColor(.6):'var(--dot)'}"></span>${v.dots.show===isWd?'Dots: solo doctors winding down':'Dots: solo doctors 66+'}</div>`+((n=>n?`<div class="lchk" style="cursor:default"><i class="cpin" style="flex:none;cursor:default"></i>Diamonds: ${plu(n,'Corner practice')}</div>`:'')(CORNER?cornerIn(D.state).length:0)));
 }
 function setView(k){
   VIEW=VIEWS[k]&&!VIEWS[k].off?k:'c_wd'; LS.set('view',VIEW); shownRows=60; el('railSearch').value=''; el('viewSelect').value=VIEW;
@@ -2394,7 +2412,7 @@ function chatMdPanel(r){
   const out=[];
   out.push(s.none?"**Panel-fill brief: ZIP "+s.zip+(s.city?", "+s.city:"")+", "+r.st+"**\n\nCorner's website lists no practice in "+S.name+". This is the ZIP with the most people on Medicaid or uninsured."
     :"**Panel-fill brief: "+s.practice+", "+s.city+" "+s.zip+"**\n\nA Corner practice at "+s.addr+" with "+plu(s.n,"provider")+" (Corner's website, "+CORNER.as_of+")."+((s.ins||[]).length?" Lists in network: "+s.ins.join(", ")+".":""));
-  out.push("**1. Patients within "+BRIEF_MILES+" miles** ("+plu(Z.length,"ZIP code")+", measured from the centre of "+s.zip+")\n\n- Under 65 on Medicaid: **"+fmt(Math.round(mcd))+"**; uninsured: **"+fmt(Math.round(un))+"**; covered through work: "+fmt(Math.round(emp))+"\n- Adults with no checkup in the past year: about **"+fmt(Math.round(noChk))+"** (CDC estimate)\n\n"+
+  out.push("**1. Patients within "+BRIEF_MILES+" miles** ("+plu(Z.length,"ZIP code")+", measured from "+(s.exact?"the practice":"the centre of "+s.zip)+")\n\n- Under 65 on Medicaid: **"+fmt(Math.round(mcd))+"**; uninsured: **"+fmt(Math.round(un))+"**; covered through work: "+fmt(Math.round(emp))+"\n- Adults with no checkup in the past year: about **"+fmt(Math.round(noChk))+"** (CDC estimate)\n\n"+
     chatMdTable(["ZIP","Town","Medicaid or uninsured","No checkup","Doctors / NPs / PAs here"],Z.slice(0,5).map(x=>[x.z,x.v[7]||"",fmt(x.need),x.L&&x.L[1]!=null?fmt(Math.round(x.L[0]*x.L[1]/100)):"n/a",x.L?nz(x.L[5])+" / "+nz(x.L[6])+" / "+nz(x.L[7]):"n/a"])));
   const W=d.doctors.filter(p=>p.is_winddown&&p._ll&&milesBetween(s.lat,s.lon,p._ll[0],p._ll[1])<=BRIEF_MILES).sort((a,b)=>nz(b.benes_base)-nz(a.benes_base));
   out.push("**2. Patients losing their doctor**\n\n"+(W.length?plu(W.length,"solo doctor")+" age 66+ winding down within "+BRIEF_MILES+" miles, with "+fmt(W.reduce((t,p)=>t+nz(p.benes_base),0))+" traditional-Medicare patients at the start:\n\n"+
@@ -2411,7 +2429,7 @@ function chatMdPanel(r){
       (jl.length||en?"\n- Apply: "+jl.concat(en?[en]:[]).join("; "):""));
     const pb=payBrief(c); if(pb) out.push("**5. What a visit pays**\n\n"+pb); }
   const O=cornerIn(r.st).filter(x=>x!==s&&!x.hub);
-  out.push("Not held: Corner's own patient counts. Distances are from the ZIP centre."+(O.length?" "+(O.length+(s.none?0:1))+" Corner practices in "+r.st+", including "+[...new Set(O.map(x=>x.city+" "+x.zip))].slice(0,6).join(", ")+". Type \"panel brief\" and a ZIP for another.":" Type \"panel brief\" and a ZIP for another place."));
+  out.push("Not held: Corner's own patient counts."+(s.exact?"":" Distances are from the ZIP centre.")+(O.length?" "+(O.length+(s.none?0:1))+" Corner practices in "+r.st+", including "+[...new Set(O.map(x=>x.city+" "+x.zip))].slice(0,6).join(", ")+". Type \"panel brief\" and a ZIP for another.":" Type \"panel brief\" and a ZIP for another place."));
   return out.join("\n\n");
 }
 
@@ -2483,7 +2501,7 @@ function chatMdFootprint(r){
   out.push("**5. What is coming**\n\n- "+(F.W.length?plu(F.W.length,"solo doctor")+" age 66+ winding down within "+BRIEF_MILES+" miles of a Corner practice, with "+fmt(F.W.reduce((t,p)=>t+nz(p.benes_base),0))+" traditional-Medicare patients at the start":"No solo doctor winding down within "+BRIEF_MILES+" miles of a Corner practice")+
     (()=>{ const g=F.C.filter(x=>sg(x.c,'p65_growth')!=null).sort((a,b)=>sg(b.c,'p65_growth')-sg(a.c,'p65_growth'))[0]; return g?"\n- Fastest-growing 65+ population among Corner's counties: "+briefCty(g.c.name)+", +"+sg(g.c,'p65_growth')+"% from 2020 to 2025":""; })());
   const O={}; CORNER.sites.forEach(s=>{ if(s.st!==r.st) O[s.st]=(O[s.st]||0)+1; });
-  out.push("Not held: Corner's patient counts or contracts. Practices are placed at their ZIP centre. Clinician counts are those billing 50+ Medicare office visits from the ZIP in 2024."+
+  out.push("Not held: Corner's patient counts or contracts. "+(A.every(s=>s.exact)?"":A.filter(s=>!s.exact).length+" of "+N+" practices are placed at their ZIP centre. ")+"Clinician counts are those billing 50+ Medicare office visits from the ZIP in 2024."+
     (Object.keys(O).length?" Also "+Object.entries(O).sort((a,b)=>b[1]-a[1]).map(([k,v])=>SUMMARY.states[k].name+" ("+v+")").join(", ")+": type \"footprint brief\" and a state.":""));
   return out.join("\n\n");
 }
@@ -2494,7 +2512,7 @@ async function chatBrief(kind, a){
   const d=STATES_DONE.get(st); if(!d) return;
   if(kind==="footprint"){ chatInstant("footprint",{st}); return; }
   if(kind==="panel"){
-    let s=a.zip?(cornerIn(st).find(x=>x.zip===a.zip&&!x.hub)||cornerIn(st).find(x=>x.zip===a.zip)):briefSite(d);
+    let s=a.site||(a.zip?(cornerIn(st).find(x=>x.zip===a.zip&&!x.hub)||cornerIn(st).find(x=>x.zip===a.zip)):briefSite(d));
     if(!s){ const z=a.zip&&(d.raw.zipcov||{})[a.zip]&&d.raw.zipcov[a.zip][8]!=null?a.zip:briefTopZip(d); if(!z) return; const v=d.raw.zipcov[z]; s={zip:z, lat:v[8], lon:v[9], city:v[7]||"", st, n:0, none:true}; }
     chatInstant("panel",{st, site:s});
   } else {

@@ -37,12 +37,16 @@ def main():
     num = lambda a: (re.match(r"\D*(\d+)", a) or [None, ""])[1]
     cms = {(k[4], num(k[0])): len(v) for k, v in sites.items()}
     web = json.loads((Path(__file__).with_name("corner_web_sites.json")).read_text())
+    # Street-level points from the Census geocoder, saved beside this script; an address it could not match sits at its ZIP centre.
+    gp = Path(__file__).with_name("corner_geocodes.json")
+    geo = json.loads(gp.read_text()) if gp.exists() else {}
     rows, seen = [], set()
     for w in web["sites"]:
         k = (w["zip"], num(w["addr"])); seen.add(k)
-        lat, lon = cen.get(w["zip"], (None, None))
+        exact = geo.get(w["zip"] + "|" + w["addr"])
+        lat, lon = exact or cen.get(w["zip"], (None, None))
         rows.append({"practice": w["practice"], "addr": w["addr"], "city": w["city"], "st": w["st"], "zip": w["zip"], "n": w["n"], "ins": w["ins"],
-                     "lat": round(lat, 4) if lat else None, "lon": round(lon, 4) if lon else None,
+                     "lat": round(lat, 5) if lat else None, "lon": round(lon, 5) if lon else None, "exact": bool(exact),
                      "cms": k in cms})          # the same address is also on the group's Medicare enrolment
     rows.sort(key=lambda r: (r["st"], -r["n"], r["city"], r["practice"]))
     only = [k for k in cms if k not in seen]
@@ -50,7 +54,8 @@ def main():
            "medicare_directory": {"addresses": len(cms), "clinicians": len(everyone), "also_on_website": len(cms) - len(only), "not_on_website": len(only),
                                   "as_of": datetime.date.fromtimestamp(os.path.getmtime(src)).strftime("%B %Y")},
            "source": "Corner Health's website: each provider's booking page gives the practice, its address and the insurers it lists as in network. "
-                     "Checked against the CMS Doctors and Clinicians file; addresses found only there are left out as possibly out of date. Placed at ZIP centre."}
+                     "Checked against the CMS Doctors and Clinicians file; addresses found only there are left out as possibly out of date. "
+                     "Placed at the street address (Census geocoder) where it matched, otherwise at the ZIP centre."}
     OUT.write_text(json.dumps(out, separators=(",", ":")))
     print(f"corner sites: {len(rows)} website addresses, {web['providers']} providers; Medicare directory {len(cms)} addresses, {len(only)} not on the website -> {OUT}")
 
