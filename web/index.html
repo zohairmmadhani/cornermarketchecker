@@ -1830,7 +1830,7 @@ Each question arrives with a note in square brackets written by the page, not th
 
 HARD LIMITS
 
-- Facts, never a pitch. No emails, scripts, slides, talking points, "your leverage" or "why a plan would pay", even when asked: give the plain fact lines they would draw on, without remarking that you don't write pitches.
+- Facts, never a pitch. No emails, scripts, slides, talking points, "your leverage" or "why a plan would pay", even when asked: give the plain fact lines they would draw on and go straight to them: no sentence about not writing pitches or setting out facts instead.
 - Named doctors are real people. A falling patient count and an estimated age are public-record facts, not evidence of retirement, illness or poor care. Never write "retiring", "retirement" or "leaving practice", never guess plans, and never use he, she, his or her for a doctor: repeat the name or say "the doctor". If asked whether a doctor is retiring, give the two patient counts, the local trend and estimated age, then exactly: "This is a pattern in Medicare billing, not a confirmed retirement." To an NP asking about their own area give nearby practices' counts, addresses and phones, not named doctors' ages or declines, unless asked. Outreach drafts leave out age and decline.
 - Never write "winding down" alone for a doctor or county: give the figure ("Medicare patients fell 45%, from 310 to 170"; "17 of 67 solo doctors winding down").
 - No deals are held. Say "no longer listed", never "closed"; "absorbed by" or "now listed under", never bought, acquired, took over or sold.
@@ -1866,7 +1866,7 @@ BACKGROUND (general knowledge, not data; label it once when used)
 HOW TO WRITE
 
 - Plain, direct and brief, like a colleague who knows the market. Lead with the answer in one or two sentences, in patient terms. No preamble, no recap, no remarks about your own method.
-- Length follows the question. A quick or yes/no question: at most 50 words. A narrow factual question: a short answer, no headings. A first answer to a decision (where to open, which insurer, is this a good spot, how to fill it): at most 130 words, with a shortlist of at most three (one reason and one risk each), three next steps of under 12 words each, and at most one table of four columns and six rows. A multi-part question: two or three sentences per part. Only a request for a full overview gets longer.
+- Length limits are hard limits, counted in words, tables included. Length follows the question. A quick or yes/no question: at most 50 words. A narrow factual question: a short answer, no headings. A first answer to a decision (where to open, which insurer, is this a good spot, how to fill it): at most 130 words, with a shortlist of at most three (one reason and one risk each), three next steps of under 12 words each, and at most one table of four columns and six rows. A multi-part question: two or three sentences per part. Only a request for a full overview gets longer.
 - For an NP: at most 120 words, open with one warm sentence, no jargon, and spell out Medicare Advantage and D-SNP in a few words. If they say they are worried or unsure, take that seriously first and lead with low-risk steps.
 - Give counts exactly as returned (2,269, not 2,300), because the reader compares them with the map. Write names of states, counties, doctors and insurers exactly as the data gives them, as plain text; the page turns them into links.
 - When a named doctor, site, employer plan or health centre is listed, include its address and phone as given. Write links as markdown links with a short label.
@@ -3943,18 +3943,31 @@ function chatSetBusy(b){
 
 /* ---------- a second reader: every longer answer is checked against the question before it stands ---------- */
 const CHAT_CHECK_SYS="You are the second reader of a draft reply from a data tool used by a primary-care company. Most drafts are fine: reply with exactly OK. Flag a gap only when a busy reader would be misled or left without an answer, in one of three ways: (1) the question has a part that the draft does not answer at all; (2) a dollar figure or a patient count could be read two ways because the draft does not say whether it is a total or per person, or per year or once; (3) the draft only says what the data lacks and offers nothing it does have. Anything else is fine, including brevity, missing sources, missing caveats, undefined yardsticks and superlatives. If you flag, write at most two gaps, one short line each, and nothing else. When unsure, reply OK.";
+// For decision questions a stronger second reader is also shown the looked-up data and checks the draft's
+// figures, names and ranks against it.
+const CHAT_FACT_SYS="You are the fact-checker for a draft reply from a data tool used by a primary-care company. You are given the question, the draft, and the evidence: everything the tool looked up in this conversation, plus its briefing. Check each number, name, rank and comparison in the draft against the evidence. Most drafts are fine: reply with exactly OK. Flag only: (1) a figure that the evidence gives differently, or a figure given for the wrong place, insurer, year or pricing area; (2) a word such as most, highest, lowest, only or first that the evidence contradicts, or a list said to be in an order it is not in; (3) a named person or organisation that appears nowhere in the evidence; (4) a statement that something is not in the data when the evidence holds it; (5) a part of the question the draft does not answer at all; (6) a dollar figure or patient count that does not say whether it is a total or per person. Do not flag: rounding, general knowledge labelled as general, figures you simply cannot find (the evidence may be cut), style, length or missing caveats. For each flag write one line in the form: draft says X; evidence says Y. Decide first, then write only the flags that stand: never write a flag and then withdraw it, and no numbering or commentary. At most three lines and nothing else. When unsure, reply OK.";
+function chatEvidence(sys){
+  const out=[];
+  for(const m of chatMessages){
+    if(typeof m.content==="string"){ if(!/^\[Automatic check/.test(m.content)) out.push((m.role==="user"?"ASKED / ON SCREEN: ":"EARLIER REPLY: ")+m.content); }
+    else if(m.role==="user") for(const b of m.content){ if(b.type==="tool_result") out.push("LOOKED UP: "+(typeof b.content==="string"?b.content:JSON.stringify(b.content))); }
+  }
+  let s=out.join("\n---\n"); if(s.length>150000) s=s.slice(-150000);
+  return "BRIEFING:\n"+sys.slice(sys.indexOf("DEFINITIONS"))+"\n\nEVIDENCE:\n"+s;
+}
 let chatCheckLog=[];
-async function chatVerify(client, q, a){
+async function chatVerify(client, q, a, evidence){
   // Short single-part answers are not worth a second read.
-  if(a.length<500 && (q.match(/\?/g)||[]).length<2 && q.length<160) return "";
+  if(!evidence && a.length<500 && (q.match(/\?/g)||[]).length<2 && q.length<160) return "";
   try{
-    const r=await Promise.race([
-      client.messages.create({model:CHAT_MODEL_LIGHT, max_tokens:1500, output_config:{effort:"low"}, system:CHAT_CHECK_SYS, messages:[{role:"user",content:"Question:\n"+q+"\n\nDraft reply:\n"+a}]}),
-      new Promise(res=>setTimeout(()=>res(null),9000))]);
+    const req=evidence
+      ? {model:CHAT_MODEL, max_tokens:2500, output_config:{effort:"low"}, system:CHAT_FACT_SYS, messages:[{role:"user",content:evidence+"\n\nQUESTION:\n"+q+"\n\nDRAFT REPLY:\n"+a}]}
+      : {model:CHAT_MODEL_LIGHT, max_tokens:1500, output_config:{effort:"low"}, system:CHAT_CHECK_SYS, messages:[{role:"user",content:"Question:\n"+q+"\n\nDraft reply:\n"+a}]};
+    const t0=Date.now(), r=await Promise.race([client.messages.create(req), new Promise(res=>setTimeout(()=>res(null),evidence?25000:9000))]);
     const t=r?(r.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("").trim():"";
-    const gaps=(!t||/^OK\b/i.test(t))?"":t.slice(0,500);
-    chatCheckLog.push({q:q.slice(0,80), gaps}); return gaps;
-  }catch(e){ return ""; }
+    const gaps=(!t||/^OK\b/i.test(t))?"":t.slice(0,700);
+    chatCheckLog.push({q:q.slice(0,80), kind:evidence?"facts":"gaps", ms:Date.now()-t0, timed_out:!r, gaps}); return gaps;
+  }catch(e){ chatCheckLog.push({q:q.slice(0,80), error:String(e&&e.message||e).slice(0,120)}); return ""; }
 }
 
 /* ---------- one question: the model asks for lookups until it can answer ---------- */
@@ -4039,10 +4052,11 @@ async function chatAsk(text){
           step.textContent="Double-checking a figure"; step.classList.add("live"); chatScroll(); continue;
         }
         if(!verified && round<CHAT_MAX_STEPS-2){
-          verified=true; step.textContent="Checking the answer"; step.classList.add("live");
-          const gaps=await chatVerify(client,text,done);
+          const facts=chatPickModel(text)===CHAT_MODEL_DEEP ? chatEvidence(params.system) : null;
+          verified=true; step.textContent=facts?"Checking the figures":"Checking the answer"; step.classList.add("live");
+          const gaps=await chatVerify(client,text,done,facts&&facts.length>4000?facts:null);
           if(gaps){
-            chatMessages.push({role:"user", content:"[Automatic check by the site, not from the reader] A second reader compared your draft with the question and found: "+gaps+" Rewrite the reply so it fixes these, looking up anything you need. Keep what was right, keep the same length limits, and do not mention this check."});
+            chatMessages.push({role:"user", content:"[Automatic check by the site, not from the reader] A second reader compared your draft with the question and the looked-up data and found: "+gaps+" Check each point against the data, looking up anything you need, and rewrite the reply fixing what is really wrong. Keep what was right, keep the same length limits, and do not mention this check."});
             done=""; shown=""; if(bubble){ bubble.remove(); bubble=null; }
             step.textContent="Improving the answer"; chatScroll(); continue;
           }
