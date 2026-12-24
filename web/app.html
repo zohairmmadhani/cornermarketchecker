@@ -109,10 +109,13 @@ header h1{font-size:19px;white-space:nowrap}
 /* ---------- left list (rail) ---------- */
 .card{background:var(--surface);border:1px solid var(--line);box-shadow:var(--shadow)}
 #railGrip{position:absolute;top:0;right:-5px;bottom:0;width:11px;cursor:col-resize;z-index:5;touch-action:none}
+#dwGrip{position:absolute;top:0;right:0;bottom:0;width:9px;cursor:col-resize;z-index:5;touch-action:none}
+#dwGrip:after{content:"";position:absolute;top:50%;right:2px;width:3px;height:44px;margin-top:-22px;border-radius:3px;background:var(--line);transition:background .15s}
+#dwGrip:hover:after,body.rail-drag #dwGrip:after{background:var(--accent)}
 #railGrip:after{content:"";position:absolute;top:50%;left:4px;width:3px;height:44px;margin-top:-22px;border-radius:3px;background:var(--line);transition:background .15s}
 #railGrip:hover:after,body.rail-drag #railGrip:after{background:var(--accent)}
 body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col-resize}
-@media (max-width:860px){#railGrip{display:none}}
+@media (max-width:860px){#railGrip,#dwGrip{display:none}}
 #rail{position:fixed;left:14px;top:calc(var(--hdrh) + 10px);bottom:14px;width:var(--railset,384px);z-index:640;border-radius:16px;
   display:flex;flex-direction:column;overflow:hidden}
 #rail>.inner{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -150,9 +153,9 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
   padding:9px 8px;cursor:pointer}
 .row:hover{background:var(--fill)}
 .row.on{background:var(--accent-wash)}
-.row .rk{font-size:12px;color:var(--faint);padding-top:4px;text-align:right}
+.row .rk{font-size:12px;line-height:19.2px;color:var(--faint);text-align:right}
 .row .nm{font-size:16px;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.row .sub{font-size:12px;color:var(--faint);margin-top:1px}
+.row .sub{font-size:12px;color:var(--faint);margin-top:1px}.row .sub,.row .also{text-wrap:pretty}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
 .chip{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--fill);color:var(--muted);white-space:nowrap}
 .chip.crit{background:var(--crit-wash);color:var(--crit)}
@@ -161,7 +164,7 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
 .chip.ok{background:var(--accent-wash);color:var(--accent-ink)}
 .row .big span,.row .big .sig{text-wrap:balance}
 .row .also{display:block;font-size:11.5px;line-height:1.35;color:var(--muted);margin-top:2px}
-.row .big{text-align:right;align-self:start;max-width:140px}
+.row .big{text-align:right;align-self:start;max-width:128px}
 .row .big b{display:block;font-size:17px;line-height:1.1}
 .leaflet-tooltip .sig{font-style:normal}.leaflet-tooltip .sig.bad{color:var(--crit)}.leaflet-tooltip .sig.good{color:var(--ok)}
 .row .big .sig{display:block;font-style:normal;font-size:11px;line-height:1.25;margin-top:2px;color:var(--faint)}.row .big .sig.bad{color:var(--crit)}.row .big .sig.good{color:var(--ok)}
@@ -181,7 +184,7 @@ body.rail-mini #railMini:hover{color:var(--fg);background:var(--fill)}
 #railMini .rm-t{writing-mode:vertical-rl;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
 
 /* ---------- open record (attached to the list's right edge) ---------- */
-#detail{position:fixed;left:calc(14px + var(--railw));top:calc(var(--hdrh) + 10px);bottom:14px;width:410px;z-index:650;
+#detail{position:fixed;left:calc(14px + var(--railw));top:calc(var(--hdrh) + 10px);bottom:14px;width:var(--dwset,410px);z-index:650;
   border-radius:0 16px 16px 0;border-left:none;display:flex;flex-direction:column;overflow:hidden;
   transform:translateX(-28px);opacity:0;visibility:hidden;transition:transform .22s ease,opacity .18s,visibility .22s}
 #detail.open{transform:none;opacity:1;visibility:visible}
@@ -210,11 +213,11 @@ details.more{margin-top:8px;font-size:12.5px}details.more summary{cursor:pointer
 .st-r b.bad{color:var(--crit)}.st-r b.good{color:var(--ok)}
 .cmp-r.mini{font-style:normal;font-size:10.5px;padding:1px 0;white-space:nowrap}
 .st-k{margin-top:7px;font-size:10.5px;color:var(--faint);white-space:normal}.st-k i{display:inline-block;width:8px;height:8px;border-radius:2px;margin:0 4px 0 0;vertical-align:-1px}.st-k i.bad{background:var(--crit)}.st-k i.good{background:var(--ok);margin-left:8px}
-.kfs{display:flex;flex-direction:column;gap:0}.kf{display:grid;grid-template-columns:86px 1fr;gap:0 12px;align-items:baseline;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--muted)}
-.kf:last-child{border-bottom:0}.kf b{font-size:15px;font-weight:700;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.kf b.bad{color:var(--crit)}.kf b.good{color:var(--ok)}.kf small{color:var(--faint);font-size:11.5px}
+.kfs{display:flex;flex-direction:column;gap:0}.kf{display:grid;grid-template-columns:86px 1fr;gap:0 12px;align-items:start;padding:8px 2px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.4;color:var(--muted)}
+.kf:last-child{border-bottom:0}.kf b{line-height:18.2px;font-size:15px;font-weight:700;color:var(--fg);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:break-word}.kf b.bad{color:var(--crit)}.kf b.good{color:var(--ok)}.kf small{color:var(--faint);font-size:11.5px}
 .kfs.lead{border:1px solid var(--line);border-radius:12px;background:var(--fill);padding:4px 12px}.kfs.lead .kf{grid-template-columns:96px 1fr;padding:10px 0}.kfs.lead .kf b{font-size:19px}.kfs.lead .kf span{color:var(--fg)}
 .sec h4.sm{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin-bottom:2px}
-details.more.all{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}details.more.all>summary{font-size:13.5px}
+details.more.all{width:auto;margin:16px 0 0;padding:12px 0 0;border:0;border-top:1px solid var(--line);border-radius:0;font-weight:400;font-size:13px;color:inherit;text-align:left;cursor:auto}details.more.all>summary{font-size:13.5px}
 .listwhy{font-size:12px;line-height:1.4;color:var(--muted);margin:6px 0 12px}.listwhy:empty{display:none}
 .sub .bad{color:var(--crit)}.sub .good{color:var(--ok)}
 .st-f{margin-top:7px;color:var(--accent);font-weight:600}
@@ -446,6 +449,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
 
 <!-- OPEN RECORD: a county, a doctor or an insurer -->
 <section id="detail" class="card" aria-label="Open record">
+  <div id="dwGrip" title="Drag to resize this panel. Double-click to reset." role="separator" aria-orientation="vertical"></div>
   <button class="closex" id="detailClose" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
   <div class="dscroll" id="detailInner"></div>
 </section>
@@ -1216,7 +1220,7 @@ function countyFacts(c){
   const low=(s.stars||[]).filter(r=>r[3]>0).sort((a,b)=>nz(b[6])-nz(a[6]));
   if(low.length) add('insurers',.2,low.length,`${low.length===1?'insurer has':'insurers have'} members under 4 stars: ${low.slice(0,3).map(r=>`${esc(r[0])} (${fmt(r[3])}${r[6]?`; up to ${money(r[6])}`:''})`).join(', ')}${low.length>3?` and ${low.length-3} more`:''}`,'');
   const ss=starShort(s.stars); if(ss) add('insurers',.3+(ss.r[3]>=5000?.15:0),ss.short+(ss.short===1?' point':' points'),`short of 4 stars on ${esc(ss.m.name)} for ${esc(ss.r[0])}&rsquo;s ${fmt(ss.r[3])} members in under-4-star plans <small>(score ${Math.round(ss.v)}, bar ${ss.m.cut4}; a clinic visit counts toward it)</small>`,'bad');
-  if((s.gap||[]).length){ const g=s.gap[0]; add('insurers',.7,esc(g[0]),`sells Medicare Advantage in ${g[1]} of ${g[2]} neighbouring counties but not here <small>(about ${fmt(g[4])} members, ${money(g[5])} a year at its share there)</small>`,''); }
+  if((s.gap||[]).length){ const g=s.gap[0]; add('insurers',.7,`${g[1]} of ${g[2]}`,`neighbouring counties have ${esc(g[0])}&rsquo;s Medicare Advantage plans, but not this one <small>(about ${fmt(g[4])} members, ${money(g[5])} a year at its share there)</small>`,''); }
   if((s.ma_in||[]).length||(s.ma_out||[]).length) add('insurers',.35,`${(s.ma_in||[]).length} in, ${(s.ma_out||[]).length} out`,`insurers entering and leaving for 2027${(s.ma_in||[]).length?`; entering: ${s.ma_in.slice(0,2).map(esc).join(', ')}`:''}${(s.ma_out||[]).length?`; leaving: ${s.ma_out.slice(0,2).map(esc).join(', ')}`:''}`,'');
   if(c.insurers.length) add('insurers',.3,c.insurers[0].share+'%',`of Medicare Advantage members here are with ${c.insurers[0]._id?lk(c.insurers[0]._id,c.insurers[0].name):esc(c.insurers[0].name)}${c.insurers[1]?`; then ${c.insurers.slice(1,3).map(i=>`${esc(i.name)} ${i.share}%`).join(', ')}`:''}`,'');
   if(s.dsnp) add('insurers',.2,fmt(s.dsnp),'members of plans for people on both Medicare and Medicaid','');
@@ -1517,6 +1521,14 @@ function railResize(){
     const move=ev=>set(ev.clientX-14), up=()=>{ document.body.classList.remove('rail-drag'); g.removeEventListener('pointermove',move); g.removeEventListener('pointerup',up); g.removeEventListener('pointercancel',up); };
     g.addEventListener('pointermove',move); g.addEventListener('pointerup',up); g.addEventListener('pointercancel',up); });
   g.addEventListener('dblclick',()=>{ root.removeProperty('--railset'); LS.set('railw',0); dock(); });
+  // The open record drags the same way, from its right edge.
+  const dg=el('dwGrip'), d=el('detail'), DMIN=340, DMAX=()=>Math.max(DMIN,Math.min(760,window.innerWidth-d.getBoundingClientRect().left-220));
+  const dset=w=>{ w=Math.round(Math.max(DMIN,Math.min(DMAX(),w))); root.setProperty('--dwset',w+'px'); LS.set('dww',w); dock(); if(map) map.invalidateSize({pan:false}); };
+  const dsaved=+LS.get('dww',0); if(dsaved>=DMIN) root.setProperty('--dwset',dsaved+'px');
+  dg.addEventListener('pointerdown',e=>{ e.preventDefault(); dg.setPointerCapture(e.pointerId); document.body.classList.add('rail-drag');
+    const left=d.getBoundingClientRect().left, move=ev=>dset(ev.clientX-left+4), up=()=>{ document.body.classList.remove('rail-drag'); dg.removeEventListener('pointermove',move); dg.removeEventListener('pointerup',up); dg.removeEventListener('pointercancel',up); };
+    dg.addEventListener('pointermove',move); dg.addEventListener('pointerup',up); dg.addEventListener('pointercancel',up); });
+  dg.addEventListener('dblclick',()=>{ root.removeProperty('--dwset'); LS.set('dww',0); dock(); });
 }
 function wire(){
   railResize();
