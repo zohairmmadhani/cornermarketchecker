@@ -58,6 +58,24 @@ PC_MEASURES = {
 }
 
 
+# How a primary-care clinic touches each measure (CMS 2027 Star Ratings Technical Notes):
+#   visit  = the score is a reading, test or follow-up contact recorded for the member, which a clinic visit produces
+#   starts = the clinic orders or prescribes; the score moves when the screening, eye exam or pharmacy fill happens
+#   survey = a sample of members is asked how easy care was to get; a clinic helps only indirectly
+PC_HOW = {"C12": "visit", "C13": "visit", "C14": "visit", "C19": "visit", "C20": "visit", "C08": "visit",
+          "C01": "starts", "C02": "starts", "C11": "starts", "C18": "starts",
+          "C21": "survey", "C22": "survey", "C26": "survey"}
+HOW_TEXT = {"visit": "a clinic visit counts", "starts": "clinic orders it, counts once done", "survey": "member survey"}
+
+
+def measure_note(k: str, rate, cut) -> str:
+    """'blood pressure controlled: 78 against a 4-star bar of 84, 6 points short (a clinic visit counts)'."""
+    s = PC_MEASURES[k][0]
+    if rate is not None and cut is not None and cut - rate >= 0.5:
+        return f"{s} {rate:.0f}, {cut - rate:.0f} short of the 4-star bar of {cut:.0f} ({HOW_TEXT[PC_HOW[k]]})"
+    return s + f" ({HOW_TEXT[PC_HOW[k]]})"
+
+
 def fetch() -> None:
     os.makedirs(A_DIR, exist_ok=True)
     for name, url in FILES.items():
@@ -154,7 +172,26 @@ def star_tables():
     for r in rows[h + 1:]:
         if r and re.match(r"^[A-Z]\d{4}", r[0].strip()):
             meas[r[0].strip()] = {k: _num(r[i]) for k, i in idx.items() if i < len(r) and _num(r[i]) is not None}
-    return s26, s27, meas
+    # each contract's score on those measures, and the score that earns 4 stars
+    n = next(x for x in z7.namelist() if "Measure Data" in x and x.endswith(".csv"))
+    rows = list(csv.reader(z7.read(n).decode("latin-1").splitlines()))
+    h = next(i for i, r in enumerate(rows) if any(c.startswith("C01:") for c in r))
+    idx = {c[:3]: i for i, c in enumerate(rows[h]) if c[:3] in PC_MEASURES}
+    pct = lambda v: _num(str(v).replace("%", ""))
+    rate = {}
+    for r in rows[h + 1:]:
+        if r and re.match(r"^[A-Z]\d{4}", r[0].strip()):
+            rate[r[0].strip()] = {k: pct(r[i]) for k, i in idx.items() if i < len(r) and pct(r[i]) is not None}
+    n = next(x for x in z7.namelist() if "Part C Cut Points" in x and x.endswith(".csv"))
+    rows = list(csv.reader(z7.read(n).decode("latin-1").splitlines()))
+    h = next(i for i, r in enumerate(rows) if any(c.startswith("C01:") for c in r))
+    four = next(r for r in rows if r and r[0].strip().lower().startswith("4star"))
+    cut4 = {}
+    for i, c in enumerate(rows[h]):
+        m = re.search(r">=\s*([\d.]+)", four[i]) if c[:3] in PC_MEASURES and i < len(four) else None
+        if m:
+            cut4[c[:3]] = float(m.group(1))
+    return s26, s27, meas, rate, cut4
 
 
 def aco_presence(zip2fips: dict) -> dict:
@@ -203,7 +240,7 @@ def main() -> None:
           f"primary-care limit); payment rates for {len(rb):,}")
 
     # --- stars, members and the bonus line ---
-    s26, s27, meas = star_tables()
+    s26, s27, meas, mrate, cut4 = star_tables()
     e26 = _cpsc(os.path.join(C.RAW_DIR, "cpsc.zip"))
     e25 = _cpsc(os.path.join(A_DIR, "cpsc_2025_12.zip"))
     # Evidence: did higher-rated contracts gain members over the year their 2026 rating was on show?
@@ -237,7 +274,9 @@ def main() -> None:
     for contract, f, n, _, payer in e26.iter_rows():
         if s27.get(contract) is None:
             continue
-        p = per.setdefault(f, {}).setdefault(payer, {"m": 0, "sw": 0.0, "low": 0, "half": 0, "ms": {}, "mw": {}})
+        p = per.setdefault(f, {}).setdefault(payer, {"m": 0, "sw": 0.0, "low": 0, "half": 0, "ms": {}, "mw": {}, "rs": {}, "rw": {}})
+        for k, v in mrate.get(contract, {}).items():
+            p["rs"][k] = p["rs"].get(k, 0) + n * v; p["rw"][k] = p["rw"].get(k, 0) + n
         p["m"] += n; p["sw"] += n * s27[contract]
         if s27[contract] < 4:
             p["low"] += n
@@ -250,7 +289,9 @@ def main() -> None:
     for f, d in per.items():
         bonus = rb.get(f, {}).get("bonus", 0)
         for payer, p in d.items():
-            a = nat.setdefault(payer, {"m": 0, "low": 0, "half": 0, "usd": 0, "counties": 0, "ms": {}, "mw": {}})
+            a = nat.setdefault(payer, {"m": 0, "low": 0, "half": 0, "usd": 0, "counties": 0, "ms": {}, "mw": {}, "rs": {}, "rw": {}})
+            for k in p["rs"]:
+                a["rs"][k] = a["rs"].get(k, 0) + p["rs"][k]; a["rw"][k] = a["rw"].get(k, 0) + p["rw"][k]
             a["m"] += p["m"]; a["low"] += p["low"]; a["half"] += p["half"]; a["usd"] += p["low"] * bonus
             a["counties"] += p["low"] > 0
             for k in p["ms"]:
@@ -259,9 +300,10 @@ def main() -> None:
         for payer, p in sorted(d.items(), key=lambda kv: -kv[1]["m"])[:8]:
             avg = {k: p["ms"][k] / p["mw"][k] for k in p["ms"] if p["mw"][k] >= 0.5 * p["m"]}
             weak = sorted((k for k, v in avg.items() if v <= 2.5), key=lambda k: (-PC_MEASURES[k][1], avg[k]))[:4]
-            rows.append([payer, p["m"], round(p["sw"] / p["m"], 2), p["low"], p["half"], weak, p["low"] * bonus])
+            rows.append([payer, p["m"], round(p["sw"] / p["m"], 2), p["low"], p["half"], weak, p["low"] * bonus,
+                         {k: round(p["rs"][k] / p["rw"][k], 1) for k in weak if p["rw"].get(k)}])
         cc = c(f)
-        cc["stars"] = rows       # [insurer, rated members, average stars, members under 4, members at 3.5, weak measures, bonus $ at stake]
+        cc["stars"] = rows       # [insurer, rated members, average stars, members under 4, members at 3.5, weak measures, bonus $ at stake, {weak measure: its members' average score}]
         cc["m_low"] = sum(p["low"] for p in d.values())
         cc["m_half"] = sum(p["half"] for p in d.values())
         cc["m_rated"] = sum(p["m"] for p in d.values())
@@ -277,8 +319,14 @@ def main() -> None:
                              "percent_under_4_stars": round(100 * a["low"] / a["m"], 1), "of_which_at_3_5_stars": a["half"],
                              "counties_with_such_members": a["counties"], "ceiling_on_extra_payment_at_4_stars_dollars_a_year": a["usd"],
                              "weakest_primary_care_measures": [f"{PC_MEASURES[k][0]} ({avg[k]:.1f} stars, weight {PC_MEASURES[k][1]})"
-                                                               for k in sorted(avg, key=lambda k: avg[k])[:4]]})
-    measures_nat = sorted(({"measure": PC_MEASURES[k][0], "weight": PC_MEASURES[k][1], "member_weighted_average_stars": round(v[0] / v[1], 2)}
+                                                               for k in sorted(avg, key=lambda k: avg[k])[:4]],
+                             "weak_measures_a_clinic_visit_counts_toward": [
+                                 measure_note(k, a["rs"][k] / a["rw"][k], cut4[k])
+                                 for k in sorted((k for k in avg if PC_HOW[k] == "visit" and a["rw"].get(k) and k in cut4
+                                                  and cut4[k] - a["rs"][k] / a["rw"][k] >= 0.5),
+                                                 key=lambda k: (-PC_MEASURES[k][1], avg[k]))[:4]]})
+    measures_nat = sorted(({"measure": PC_MEASURES[k][0], "weight": PC_MEASURES[k][1], "member_weighted_average_stars": round(v[0] / v[1], 2),
+                            "score_that_earns_4_stars": cut4.get(k), "how_a_clinic_touches_it": HOW_TEXT[PC_HOW[k]]}
                            for k, v in mall.items() if v[1]), key=lambda r: r["member_weighted_average_stars"])
     print(f"[step11] members in contracts under 4 stars x county bonus: ${n_gap/1e9:.1f} billion a year")
 
@@ -365,7 +413,7 @@ def main() -> None:
         if st in states and "net_custom" in d:
             states[st]["net_custom"] = states[st].get("net_custom", 0) + 1
     json.dump({"counties": counties, "states": states, "evidence": evidence, "insurers": insurers[:25], "measures_national": measures_nat,
-               "measures": {k: {"name": v[0], "weight": v[1]} for k, v in PC_MEASURES.items()},
+               "measures": {k: {"name": v[0], "weight": v[1], "cut4": cut4.get(k), "how": PC_HOW[k]} for k, v in PC_MEASURES.items()},
                "meta": {"network_year": "2027", "rate_year": "2027", "stars_year": "2027", "members": "December 2026"}},
               open(OUT, "w"))
     print(f"[step11] wrote incentives.json: {len(counties):,} counties, {len(states)} states")

@@ -105,6 +105,17 @@ def groups(rows, key, labels):
     return out
 
 
+HOW_TEXT = {"visit": "a clinic visit counts", "starts": "clinic orders it, counts once done", "survey": "member survey"}
+
+
+def mnote(M: dict, k: str, rate) -> str:
+    """A weak measure with its score, the 4-star bar, the points short and how a clinic touches it."""
+    s, cut = M[k]["name"], M[k].get("cut4")
+    if rate is not None and cut is not None and cut - rate >= 0.5:
+        return f"{s} {rate:.0f}, {cut - rate:.0f} short of the 4-star bar of {cut:.0f} ({HOW_TEXT[M[k]['how']]})"
+    return s + (f" ({HOW_TEXT[M[k]['how']]})" if M[k].get("how") else "")
+
+
 def main() -> None:
     summ = json.loads((WEB / "summary.json").read_text())
     files = sorted((WEB / "states").glob("*.json"))
@@ -214,7 +225,7 @@ def main() -> None:
             if weak:
                 M = summ["incentives"]["measures"]
                 I.append("Primary-care quality scores at 2 stars or fewer: " + "; ".join(
-                    f"{r[0]}: {', '.join(M[k]['name'] for k in r[5])}" for r in weak) + ".")
+                    f"{r[0]}: {', '.join(mnote(M, k, (r[7] if len(r) > 7 else {}).get(k)) for k in r[5])}" for r in weak) + ".")
         if q.get("net_min"):
             calc["doctors_per_required_network_minimum"] = q["per_min"]
             np_counts = bool(q.get("hpsa"))
@@ -387,6 +398,9 @@ def main() -> None:
                     a["cty"].append([nm(q), r[3], r[6]])
                 for k in r[5]:
                     a["weak"][k] = a["weak"].get(k, 0) + r[1]
+                    v = (r[7] if len(r) > 7 else {}).get(k)
+                    if v is not None:
+                        w = a.setdefault("wr", {}).setdefault(k, [0.0, 0]); w[0] += v * r[1]; w[1] += r[1]
                 if thin:
                     a["thin"].append([nm(q), r[1], q.get("active_pcps") or 0, q["net_min"], bool(q.get("hpsa"))])
         M = summ["incentives"]["measures"]
@@ -396,7 +410,7 @@ def main() -> None:
                 "rated_members": a["rated"], "members_in_plans_under_4_stars": a["low"], "of_which_at_3_5_stars": a["half"],
                 "ceiling_on_extra_payment_at_4_stars_dollars_a_year": a["usd"],
                 "counties_with_most_members_under_4_stars": [f"{c}: {fmt(n)} members (ceiling {money(u)})" for c, n, u in sorted(a["cty"], key=lambda x: -x[1])[:6]],
-                "primary_care_measures_at_2_stars_or_fewer_by_members_affected": [f"{M[k]['name']} (weight {M[k]['weight']}): {fmt(n)} members" for k, n in sorted(a["weak"].items(), key=lambda kv: -kv[1])[:5]],
+                "primary_care_measures_at_2_stars_or_fewer_by_members_affected": [f"{mnote(M, k, (lambda w: w[0] / w[1] if w and w[1] else None)(a.get('wr', {}).get(k)))}; weight {M[k]['weight']}; {fmt(n)} members" for k, n in sorted(a["weak"].items(), key=lambda kv: ({"visit": 0, "starts": 1, "survey": 2}.get(M[kv[0]].get("how"), 3), -kv[1]))[:5]],
                 "counties_where_it_has_members_and_doctors_are_under_twice_medicares_minimum": [
                     f"{c}: {fmt(n)} members; {d} doctor{'' if d == 1 else 's'} against a minimum of {m}{'; shortage area, so nurse practitioners can count' if hp else ''}" for c, n, d, m, hp in sorted(a["thin"], key=lambda x: -x[1])[:6]],
                 "share_of_its_members_living_in_counties_below_the_state_doctor_rate_percent": round(100 * a["lo_sup"] / a["rated"]) if a["rated"] else None,
