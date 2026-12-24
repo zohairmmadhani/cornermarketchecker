@@ -35,6 +35,7 @@ import polars as pl
 
 import config as C
 from step5_payers import normalize_payer
+import reference
 from step10_access import A_DIR, _landscape, _norm_county, _rc
 
 OUT = os.path.join(C.PROC_DIR, "incentives.json")
@@ -230,10 +231,25 @@ def main() -> None:
     counties: dict = {}
     c = lambda f: counties.setdefault(f, {})
 
-    net, ssa = network(name2fips)
+    # Connecticut: Medicare still reports by the 8 old counties; the map uses the 9 planning regions.
+    ct_old = {("CT", _norm_county(n)): f for n, f in (("Fairfield", "09001"), ("Hartford", "09003"), ("Litchfield", "09005"),
+              ("Middlesex", "09007"), ("New Haven", "09009"), ("New London", "09011"), ("Tolland", "09013"), ("Windham", "09015"))}
+    net, ssa = network({**name2fips, **ct_old})
+    rb = rates(ssa)
+    e26 = _cpsc(os.path.join(C.RAW_DIR, "cpsc.zip"))
+    old_m = dict(e26.filter(pl.col("fips").is_in(list(ct_old.values()))).group_by("fips").agg(pl.col("enr").sum()).iter_rows())
+    acc = {}
+    for old, region, share in reference.ct_county_to_region().iter_rows():
+        w = share * old_m.get(old, 0)
+        if w and old in rb:
+            a = acc.setdefault(region, [0.0, 0.0, 0.0]); a[0] += w; a[1] += w * rb[old]["rate"]; a[2] += w * rb[old]["bonus"]
+    for old in ct_old.values():       # the network rule is set per old county, so it is not carried to regions
+        net.pop(old, None); rb.pop(old, None)
+    for region, a in acc.items():     # payment rate: the old counties' rates, weighted by the members each sends to the region
+        rb[region] = {"rate": round(a[1] / a[0]), "bonus": round(a[2] / a[0])}
+    e26r = reference.ct_regionize(e26, "fips", "enr")
     for f, v in net.items():
         c(f).update(v)
-    rb = rates(ssa)
     for f, v in rb.items():
         c(f).update(v)
     print(f"[step11] network rules for {len(net):,} counties ({sum(1 for v in net.values() if 'net_wider' in v)} with a widened "
@@ -241,7 +257,6 @@ def main() -> None:
 
     # --- stars, members and the bonus line ---
     s26, s27, meas, mrate, cut4 = star_tables()
-    e26 = _cpsc(os.path.join(C.RAW_DIR, "cpsc.zip"))
     e25 = _cpsc(os.path.join(A_DIR, "cpsc_2025_12.zip"))
     # Evidence: did higher-rated contracts gain members over the year their 2026 rating was on show?
     t25 = dict(e25.group_by("contract").agg(pl.col("enr").sum()).iter_rows())
@@ -271,8 +286,8 @@ def main() -> None:
           f"4+ {evidence['4_stars_or_more']['percent_change']}%")
 
     per = {}
-    for contract, f, n, _, payer in e26.iter_rows():
-        if s27.get(contract) is None:
+    for contract, f, n, _, payer in e26r.iter_rows():
+        if s27.get(contract) is None or not n:
             continue
         p = per.setdefault(f, {}).setdefault(payer, {"m": 0, "sw": 0.0, "low": 0, "half": 0, "ms": {}, "mw": {}, "rs": {}, "rw": {}})
         for k, v in mrate.get(contract, {}).items():
