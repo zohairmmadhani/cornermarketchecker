@@ -78,6 +78,11 @@ header h1{font-size:19px;white-space:nowrap}
 .iconbtn{border:1px solid var(--line);background:var(--fill);color:var(--fg);border-radius:9px;height:34px;padding:0 11px;
   font-size:13px;cursor:pointer;white-space:nowrap;flex:none}
 .iconbtn:hover{border-color:var(--accent)}
+.iconbtn.sq{width:34px;padding:0;display:inline-flex;align-items:center;justify-content:center}
+/* map zoom buttons follow the theme instead of Leaflet's white boxes */
+.leaflet-bar{border:1px solid var(--line) !important;border-radius:9px !important;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.25) !important}
+.leaflet-bar a,.leaflet-bar a:hover{background:var(--panel,var(--bg));color:var(--fg);border-bottom:1px solid var(--line);width:34px;height:34px;line-height:34px;font-size:18px;font-weight:400}
+.leaflet-bar a:hover{color:var(--accent)}.leaflet-bar a:last-child{border-bottom:0}.leaflet-bar a.leaflet-disabled{background:var(--panel,var(--bg));color:var(--faint)}
 #chatBtn{border-color:var(--accent);color:var(--accent-ink);font-weight:700;background:none}
 #railToggle{display:none}
 .m-txt{display:none}
@@ -155,8 +160,9 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
 .chip.warn{background:var(--warn-wash);color:var(--warn)}
 .chip.cau{background:var(--cau-wash);color:var(--cau)}
 .chip.ok{background:var(--accent-wash);color:var(--accent-ink)}
-.row .also{display:block;font-size:11px;line-height:1.35;color:var(--muted);margin-top:3px}
-.row .big{text-align:right;align-self:center;max-width:132px}
+.row .big span,.row .big .sig{text-wrap:balance}
+.row .also{display:block;font-size:11.5px;line-height:1.35;color:var(--muted);margin-top:2px}
+.row .big{text-align:right;align-self:start;max-width:140px}
 .row .big b{display:block;font-size:17px;line-height:1.1}
 .leaflet-tooltip .sig{font-style:normal}.leaflet-tooltip .sig.bad{color:var(--crit)}.leaflet-tooltip .sig.good{color:var(--ok)}
 .row .big .sig{display:block;font-style:normal;font-size:11px;line-height:1.25;margin-top:2px;color:var(--faint)}.row .big .sig.bad{color:var(--crit)}.row .big .sig.good{color:var(--ok)}
@@ -266,16 +272,17 @@ details.more.all{margin-top:16px;border-top:1px solid var(--line);padding-top:12
 .chat-rz:hover{background:linear-gradient(270deg,transparent,var(--accent-wash))}
 #chatPanel.max .chat-rz{display:none}
 /* One left edge for everything in the chat: header text, answers, chips and the input all start 16px in. */
-.chat-head{display:flex;align-items:baseline;gap:6px;padding:10px 8px 9px 8px;border-bottom:1px solid var(--line)}
+.chat-head{display:flex;align-items:center;gap:2px;padding:9px 10px;border-bottom:1px solid var(--line)}
 #chatPanel.max .chat-head{padding-left:max(8px,calc(50% - 408px));padding-right:max(8px,calc(50% - 408px))}
 #chatPanel.max #chatCtx{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
-.chat-head b{font-size:13.5px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.chat-head b{font-size:14px;font-weight:600;margin-left:6px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
 .chat-head button{background:none;border:1px solid transparent;color:var(--muted);border-radius:8px;
-  height:30px;min-width:30px;padding:0 8px;cursor:pointer;font-size:12.5px;font-weight:700;white-space:nowrap;flex:none}
+  height:32px;min-width:32px;padding:0 9px;cursor:pointer;font-size:14px;font-weight:500;line-height:1;white-space:nowrap;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.chat-head button svg{display:block;flex:none}
+#chatMax,#chatClose{width:32px;padding:0}
 .chat-head button:hover{color:var(--fg);background:var(--fill)}
 .chat-head button:disabled{opacity:.35;cursor:default}
-#chatTxtDn{font-size:11.5px}
-#chatTxtUp{font-size:15px}
 #chatLog{flex:1;overflow-y:auto;padding:16px 16px 10px;display:flex;flex-direction:column;gap:12px;font-size:14px;line-height:1.55;
   user-select:text;-webkit-user-select:text}
 #chatPanel.max #chatLog{padding-left:max(16px,calc(50% - 400px));padding-right:max(16px,calc(50% - 400px))}
@@ -416,7 +423,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
   <button class="iconbtn" id="chatBtn" title="Ask questions about the data in plain English">&#10022; <span class="btn-txt">Ask the data</span><span class="m-txt">Ask</span></button>
   <button class="iconbtn" id="exportBtn" title="Every solo doctor age 66+ in this state, as a spreadsheet">&darr; CSV</button>
   <button class="iconbtn" id="srcBtn" title="Where every number comes from, with dates">&#9432; <span class="btn-txt">Sources</span></button>
-  <button class="iconbtn" id="themeBtn" title="Light or dark">◐</button>
+  <button class="iconbtn sq" id="themeBtn" title="Light or dark" aria-label="Light or dark"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor" stroke="none"/></svg></button>
 </header>
 
 <!-- LEFT LIST: state, one "Rank by" picker, ranked rows -->
@@ -440,7 +447,7 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
 
 <!-- OPEN RECORD: a county, a doctor or an insurer -->
 <section id="detail" class="card" aria-label="Open record">
-  <button class="closex" id="detailClose" title="Close">&times;</button>
+  <button class="closex" id="detailClose" title="Close" aria-label="Close"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
   <div class="dscroll" id="detailInner"></div>
 </section>
 
@@ -453,13 +460,13 @@ body.no-chat #chatCtx,body.no-chat .chat-form,body.no-chat #chatNew,body.no-chat
 <div id="chatPanel" role="dialog" aria-label="Ask the data">
   <div class="chat-rz" title="Drag to make the chat wider or narrower"></div>
   <div class="chat-head">
-    <button id="chatHistBtn" title="Your earlier conversations">&#9776; Chats</button>
+    <button id="chatHistBtn" title="Your earlier conversations"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"/></svg>Chats</button>
     <b id="chatTitle">Ask the data</b>
     <button id="chatNew" title="Start a new conversation. This one stays saved under Chats.">+ New</button>
     <button id="chatTxtDn" title="Smaller text in the chat" aria-label="Smaller text">A&minus;</button>
     <button id="chatTxtUp" title="Larger text in the chat" aria-label="Larger text">A+</button>
-    <button id="chatMax" title="Make the chat window large">&#8689;</button>
-    <button id="chatClose" title="Close the chat window">&times;</button>
+    <button id="chatMax" title="Make the chat window large" aria-label="Make the chat window large"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
+    <button id="chatClose" title="Close the chat window" aria-label="Close the chat window"><svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg></button>
   </div>
   <div id="chatHist">
     <div class="chat-hist-top">
@@ -591,7 +598,7 @@ const ALSO={
   i_bonus:c=>[sg(c,'m_rated')?`${fmt(nz(sg(c,'m_low')))} of ${fmt(sg(c,'m_rated'))} members in plans under 4 stars`:'', (sg(c,'gap')||[]).length?`sells next door, not here: ${esc(sg(c,'gap')[0][0])}`:'', (sg(c,'ma_in')||[]).length||(sg(c,'ma_out')||[]).length?`${(sg(c,'ma_in')||[]).length} entering, ${(sg(c,'ma_out')||[]).length} leaving for 2027`:''],
   c_np:c=>{const a=(sg(c,'aco')||[]).reduce((t,r)=>t+nz(r[2]),0), m=calcOf(c).mix||[]; return [a?`${fmt(a)} clinicians in cost-and-quality groups`:'', m[0]?`${short(m[0])} covered through work`:'', sg(c,'hp_n')?`${plu(sg(c,'hp_n'),'large employer plan')}`:''];}
 };
-const alsoHtml=c=>{const f=ALSO[VIEW]; if(!f)return ''; const L=f(c).filter(Boolean); return L.length?`<span class="also">${L.join(' &middot; ')}</span>`:'';};
+const alsoHtml=c=>{const f=ALSO[VIEW]; if(!f)return ''; const L=f(c).filter(Boolean); return L.map(t=>`<span class="also">${t}</span>`).join('');};
 const VIEWS={
   // One layer for both facts: counties are ranked and coloured by the Medicare patients affected,
   // and each row shows the doctor count beside it.
@@ -629,11 +636,11 @@ const VIEWS={
     shade:{val:c=>sg(c,'dsnp'),zero:true,what:'Dual-eligible plan (D-SNP) members',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_awv:{kind:'counties',group:'Patients and plans',label:'Patients not getting care',title:'Patients not getting care: wellness and emergency visits',
     rows:D=>D.counties.filter(c=>sg(c,'awv24')!=null), sort:(a,b)=>nz(sg(a,'awv24'))-nz(sg(b,'awv24')),
-    big:c=>`<b>${sg(c,'awv24')}</b><span>wellness visits per 100 Medicare patients${sg(c,'awv22')!=null?` (2022: ${sg(c,'awv22')})`:''}</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer visits a year across the county&rsquo;s patients</span>`:''}`,
+    big:c=>`<b>${sg(c,'awv24')}</b><span>wellness visits per 100 patients</span>${vsSt(sg(c,'awv24'),stRate(c,'awv24'),true)}${calcOf(c).awv_gap>0?`<span>${fmt(calcOf(c).awv_gap)} fewer a year</span>`:''}`,
     shade:{val:c=>sg(c,'awv24'),low:true,what:'Wellness visits per 100 Medicare patients',lo:'more visits',hi:'fewer visits'}, dots:{show:isWd}},
   c_er:{kind:'counties',group:'Patients and plans',label:'Emergency visits, against the state rate',title:'ER visits per 1,000 Medicare patients, 2024',
     rows:D=>D.counties.filter(c=>sg(c,'er')!=null), sort:(a,b)=>nz(sg(b,'er'))-nz(sg(a,'er')),
-    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>emergency visits per 1,000 Medicare patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more visits a year across the county&rsquo;s patients</span>`:''}`,
+    big:c=>`<b>${fmt(sg(c,'er'))}</b><span>emergency visits per 1,000 patients</span>${vsSt(sg(c,'er'),stRate(c,'er'),false)}${calcOf(c).er_x>0?`<span>${fmt(calcOf(c).er_x)} more a year</span>`:''}`,
     shade:{val:c=>sg(c,'er'),what:'ER visits per 1,000 Medicare patients',lo:'fewer',hi:'more'}, dots:{show:isWd}},
   c_uc:{off:true,kind:'counties',group:'Patients and plans',label:'Urgent-care centres per 100k residents',title:'Urgent-care centres per 100,000 residents',
     rows:D=>D.counties.filter(c=>sg(c,'uc')>0), sort:(a,b)=>nz(sg(b,'uc_per100k'))-nz(sg(a,'uc_per100k')),
@@ -1088,7 +1095,7 @@ function rowHtml(v,r,i){
   let sub,chips;
   if(v.kind==='counties'){
     const sr=stRate(r,'pcps_per_10k'), o=cmpOf(r.per10k,sr,'low',r._st||'state');
-    sub=`${fmt(r.residents)} residents · <span class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} doctors per 10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
+    sub=`${fmt(r.residents)} residents<span style="display:block" class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} doctors per 10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
     chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit" title="Solo doctors aged 66 or over whose Medicare patient count fell 40% or more, or who stopped billing Medicare">${r.steep} aged 66+ with patients down 40%+</span>`:'')+
       (r.wd_thin?`<span class="chip warn" title="Winding-down doctors with under 20 primary-care doctors within 4 miles">${r.wd_thin} with few other doctors nearby</span>`:'');
   }else if(v.kind==='doctors'){
@@ -4138,7 +4145,7 @@ function chatApplySize(){
   const p=document.getElementById("chatPanel"), s=LS.get("chatSize",null);
   p.style.width=(s && s.w && !chatPhone())?Math.min(s.w,window.innerWidth-24)+"px":"";
   p.classList.toggle("max",!!LS.get("chatMax",false));
-  document.getElementById("chatMax").innerHTML=p.classList.contains("max")?"&#8690;":"&#8689;";
+  document.getElementById("chatMax").innerHTML=p.classList.contains("max")?"<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.5 6.5h-4v-4M9.5 6.5 14 2M2.5 9.5h4v4M6.5 9.5 2 14\"/></svg>":"<svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9\"/></svg>";
   document.getElementById("chatMax").title=p.classList.contains("max")?"Shrink the chat":"Make the chat large";
 }
 function initChatResize(){
