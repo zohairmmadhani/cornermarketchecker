@@ -139,7 +139,7 @@ body.rail-mini #railGrip{display:none}body.rail-drag{user-select:none;cursor:col
 .tabs button:hover{color:var(--fg)}
 .tabs button[aria-selected="true"]{background:var(--accent);color:var(--on-accent)}
 .tabnote{font-size:12.5px;color:var(--muted);margin:9px 0 12px;line-height:1.4}
-.listhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.listhead{display:block;border-top:1px solid var(--line);padding-top:14px}.listhead #listCount{display:block;margin-top:4px}
 .listhead h2{font-size:19px}
 .listhead span{font-size:12.5px;color:var(--muted);white-space:nowrap}
 .rankby{margin-top:6px}
@@ -345,7 +345,7 @@ details.more.all{margin-top:16px;border-top:1px solid var(--line);padding-top:12
 .chat-form button#chatMic:hover{color:var(--fg);border-color:var(--accent)}
 .chat-form button#chatMic.on{background:var(--crit);border-color:var(--crit);color:#fff;animation:micpulse 1.2s ease-in-out infinite}
 @keyframes micpulse{0%,100%{box-shadow:0 0 0 0 rgba(220,60,50,.55)}50%{box-shadow:0 0 0 7px rgba(220,60,50,0)}}
-.dw-btns{display:flex;gap:8px}.dw-btns .dw-ask{flex:1}.dw-btns .dw-ask.alt{flex:0 0 auto;width:auto;padding-left:14px;padding-right:14px;border-color:var(--line);color:var(--fg)}
+.dw-btns{display:flex;flex-wrap:wrap;gap:8px}.dw-btns .dw-ask{flex:1 1 auto;margin-top:0;white-space:nowrap}.dw-btns{margin-top:11px}.dw-btns .dw-ask.alt{flex:1 1 auto;width:auto;padding-left:14px;padding-right:14px;border-color:var(--line);color:var(--fg)}
 .more.ask{color:var(--accent-ink);margin-bottom:8px}
 .stbadge #stCardBtn{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--accent-ink);white-space:nowrap}
 .st-list{list-style:decimal;margin:0;padding-left:26px;font-size:13px}
@@ -1094,7 +1094,7 @@ function rowHtml(v,r,i){
   let sub,chips;
   if(v.kind==='counties'){
     const sr=stRate(r,'pcps_per_10k'), o=cmpOf(r.per10k,sr,'low',r._st||'state');
-    sub=`${fmt(r.residents)} residents<span style="display:block" class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} doctors per 10k${o.r&&o.cls?' ('+o.r+')':''}</span>`;
+    sub=`${fmt(r.residents)} residents<span style="display:block" class="${o.cls}"${sr!=null?` title="Primary-care doctors per 10,000 residents; ${esc(r._st||'state')} ${sr}"`:''}>${r.per10k??'—'} doctors per 10k${o.r&&o.cls?' <span style="white-space:nowrap">('+o.r+')</span>':''}</span>`;
     chips=VIEW!=='c_wd'?'':(r.steep?`<span class="chip crit" title="Solo doctors aged 66 or over whose Medicare patient count fell 40% or more, or who stopped billing Medicare">${r.steep} aged 66+ with patients down 40%+</span>`:'')+
       (r.wd_thin?`<span class="chip warn" title="Winding-down doctors with under 20 primary-care doctors within 4 miles">${r.wd_thin} with few other doctors nearby</span>`:'');
   }else if(v.kind==='doctors'){
