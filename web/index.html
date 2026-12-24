@@ -2015,7 +2015,7 @@ function chatScreenNote(){
 async function chatPrefetch(conv, text){
   if(!D) return "";
   await chatExtra();
-  conv.ctx=conv.ctx||new Set();
+  if(!(conv.ctx instanceof Set)) conv.ctx=new Set();
   const got={}, add=async(key,label,fn)=>{ if(conv.ctx.has(key)) return; try{ got[label]=await fn(); conv.ctx.add(key); }catch(e){} };
   if(isUS()){
     await add("national", "whole_country_overview", async()=>chatOverview());
@@ -3684,6 +3684,7 @@ function chatWelcome(){
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
   const S=chatStarters();
+  if(isUS()){ const u=document.createElement("div"); u.className="chat-small"; u.style.margin="12px 0 -4px"; u.textContent="Briefs are built one state at a time. These are for "+SUMMARY.states[briefState()].name+", Corner\u2019s largest market; pick a state on the left for its own."; d.appendChild(u); }
   [["ins","Partnerships: insurers"],["np","Patient growth: filling NP panels"],["fp","Corner's own practices"]].forEach(([g,label])=>{
     const lab=document.createElement("div"); lab.className="chat-lab"; lab.textContent=label; d.appendChild(lab);
     const chips=document.createElement("div"); chips.className="chat-starters";
@@ -3944,7 +3945,7 @@ function chatHistWrite(h){
 function chatSaveConv(){
   if(!chatConv||!chatConv.turns.length) return;
   chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-400);
-  const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(chatConv);
+  const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(Object.assign({},chatConv,{ctx:undefined}));
   chatHistWrite(h.slice(0,CHAT_HIST_MAX)); LS.set("chatCur",chatConv.id);
 }
 function chatNewConv(){ chatConv={id:chatNewConvId(), title:"", ts:Date.now(), turns:[]}; chatMessages=[]; chatOrgIds=new Map(); }
@@ -3952,7 +3953,7 @@ function chatPaintTitle(){ const t=(chatConv&&chatConv.title)||"Ask the data"; d
 function chatLoadConv(id){
   const c=chatHist().find(x=>x.id===id); if(!c||!Array.isArray(c.turns)) return false;
   if(chatStream){ try{ chatStream.abort(); }catch(e){} }
-  chatConv=c; chatOrgIds=new Map(c.orgs||[]); chatMessages=[];
+  chatConv=c; c.ctx=new Set(); chatOrgIds=new Map(c.orgs||[]); chatMessages=[];
   chatLogEl().innerHTML="";
   c.turns.forEach(t=>{
     chatAdd("chat-msg user").textContent=t.q;
@@ -4018,8 +4019,9 @@ function chatLoadSdk(){
   chatSdk.catch(()=>{ chatSdk=null; });
   return chatSdk;
 }
+let chatBusyAt=0;
 function chatSetBusy(b){
-  chatBusy=b;
+  chatBusy=b; if(b) chatBusyAt=Date.now();
   const btn=document.getElementById("chatSend"); btn.innerHTML=b?"&#9632;":"&uarr;"; btn.title=b?"Stop":"Send";
   btn.classList.toggle("stop",b);
 }
@@ -4041,7 +4043,8 @@ async function chatAsk(text){
   chatAdd("chat-msg user").textContent=text;
   const turnStart=chatMessages.length;
   chatSetBusy(true);
-  chatMessages.push({role:"user", content:chatScreenNote()+(await chatPrefetch(conv,text))+text});
+  let pre=""; try{ pre=await chatPrefetch(conv,text); }catch(e){ pre=""; }
+  chatMessages.push({role:"user", content:chatScreenNote()+pre+text});
   const turn=chatAdd("chat-turn");
   const step=document.createElement("div"); step.className="chat-step live"; step.textContent="Thinking"; turn.appendChild(step);
   const steps=[]; chatTurnFiles=[];
@@ -4208,7 +4211,7 @@ function initChat(){
   if(!chatPhone() && window.innerWidth>=1100 && LS.get("chatOpen",true)) chatOpen(true);
   el("chatForm").onsubmit=e=>{
     e.preventDefault();
-    if(chatBusy){ if(chatStream){ try{ chatStream.abort(); }catch(x){} } return; }
+    if(chatBusy){ if(chatStream){ try{ chatStream.abort(); }catch(x){} } else if(Date.now()-chatBusyAt>20000) chatSetBusy(false); return; }
     const t=el("chatInput"), v=t.value; t.value=""; t.style.height=""; chatAsk(v);
   };
   chatMicInit();
