@@ -339,6 +339,12 @@ details.more.all{width:auto;margin:16px 0 0;padding:12px 0 0;border:0;border-top
 .chat-starters button span{display:block;font-size:12px;color:var(--faint);line-height:1.35}
 .chat-starters button:hover{border-color:var(--accent)}
 .chat-small{font-size:12px;color:var(--faint);margin-top:10px}
+.chat-recent{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.chat-recent .chat-hopen{display:block;width:100%;padding:9px 12px;border-bottom:1px solid var(--line)}
+.chat-recent .chat-hopen:last-child{border-bottom:0}
+.chat-recent .chat-hopen:hover{background:var(--fill)}
+.chat-allchats{display:block;width:100%;background:none;border:0;padding:9px 12px;text-align:left;font-size:12.5px;font-weight:600;color:var(--accent);cursor:pointer}
+.chat-allchats:hover{background:var(--fill)}
 .chat-lab{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:14px 0 7px}
 .chat-pills{display:flex;flex-wrap:wrap;gap:6px}
 .chat-pills button{border:1px solid var(--line);background:var(--fill);color:var(--fg);border-radius:999px;padding:6px 11px;font-size:12.5px;cursor:pointer}
@@ -1596,7 +1602,7 @@ function chatPickModel(text){
 }
 const CHAT_MAX_STEPS=10;               // lookups-then-answer rounds per question
 const CHAT_RESULT_CAP=44000;           // characters of data sent back per lookup
-const CHAT_HIST_MAX=40;                // conversations kept in this browser
+const CHAT_HIST_MAX=100;               // conversations kept in this browser
 // Sent to the relay with each question so its log can tell this tool apart.
 const CHAT_TOOL_NAME="corner-market-checker";
 const chatNewConvId=()=>Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
@@ -3600,6 +3606,17 @@ function chatWelcome(){
   [["What is this tool?","about"],["How do I use it?","howto"],["Data sources","sources"]].forEach(([t,k])=>{
     const b=document.createElement("button"); b.type="button"; b.textContent=t; b.onclick=()=>chatInstant(k,null); pills.appendChild(b); });
   d.appendChild(pills);
+  // Earlier conversations are kept in this browser: show the latest here so prior research is one click away.
+  { const past=chatHist().filter(c=>c.turns&&c.turns.length);
+    if(past.length){
+      const lab=document.createElement("div"); lab.className="chat-lab"; lab.textContent="Your recent chats"; d.appendChild(lab);
+      const box=document.createElement("div"); box.className="chat-recent";
+      past.slice(0,3).forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.className="chat-hopen";
+        b.innerHTML="<b>"+esc(chatCap(c.title||"Untitled chat"))+"</b><span>"+esc(chatAgo(c.ts))+" &middot; "+c.turns.length+" question"+(c.turns.length!==1?"s":"")+"</span>";
+        b.onclick=()=>{ if(chatBusy) return; chatLoadConv(c.id); document.getElementById("chatInput").focus(); }; box.appendChild(b); });
+      if(past.length>3){ const a=document.createElement("button"); a.type="button"; a.className="chat-allchats"; a.textContent="See all "+past.length+" chats"; a.onclick=()=>chatShowHist(true); box.appendChild(a); }
+      d.appendChild(box);
+    } }
   const S=chatStarters();
   if(isUS()){ const u=document.createElement("div"); u.className="chat-small"; u.style.margin="12px 0 -4px"; u.textContent="Briefs are built one state at a time. These are for "+SUMMARY.states[briefState()].name+", Corner\u2019s largest market; pick a state on the left for its own."; d.appendChild(u); }
   [["ins","Partnerships: insurers"],["np","Patient growth: filling NP panels"],["fp","Corner's own practices"]].forEach(([g,label])=>{
@@ -3859,13 +3876,16 @@ function chatHistWrite(h){
     catch(e){ if(h.length<=1) return; h=h.slice(0,h.length-1); }
   }
 }
+let chatKeepAsked=false;
 function chatSaveConv(){
   if(!chatConv||!chatConv.turns.length) return;
+  if(!chatKeepAsked){ chatKeepAsked=true; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{}); }catch(e){} }
   chatConv.ts=Date.now(); chatConv.orgs=[...chatOrgIds.entries()].slice(-400);
   const h=chatHist().filter(c=>c.id!==chatConv.id); h.unshift(Object.assign({},chatConv,{ctx:undefined}));
   chatHistWrite(h.slice(0,CHAT_HIST_MAX)); LS.set("chatCur",chatConv.id);
 }
 function chatNewConv(){ chatConv={id:chatNewConvId(), title:"", ts:Date.now(), turns:[]}; chatMessages=[]; chatOrgIds=new Map(); }
+const chatCap=t=>t.charAt(0).toUpperCase()+t.slice(1);
 function chatPaintTitle(){ const t=(chatConv&&chatConv.title)||"Ask the data"; document.getElementById("chatTitle").textContent=t.charAt(0).toUpperCase()+t.slice(1); }
 function chatLoadConv(id){
   const c=chatHist().find(x=>x.id===id); if(!c||!Array.isArray(c.turns)) return false;
@@ -3895,12 +3915,13 @@ function chatPaintHist(){
   h.forEach(c=>{
     const row=document.createElement("div"); row.className="chat-hrow"+(chatConv&&c.id===chatConv.id?" on":"");
     const open=document.createElement("button"); open.type="button"; open.className="chat-hopen";
-    open.innerHTML="<b>"+esc(c.title||"Untitled chat")+"</b><span>"+esc(chatAgo(c.ts))+" &middot; "+c.turns.length+" question"+(c.turns.length!==1?"s":"")+"</span>";
+    open.innerHTML="<b>"+esc(chatCap(c.title||"Untitled chat"))+"</b><span>"+esc(chatAgo(c.ts))+" &middot; "+c.turns.length+" question"+(c.turns.length!==1?"s":"")+"</span>";
     open.onclick=()=>{ if(chatBusy) return; chatLoadConv(c.id); chatShowHist(false); document.getElementById("chatInput").focus(); };
     const del=document.createElement("button"); del.type="button"; del.className="chat-hdel"; del.title="Delete this chat"; del.innerHTML="&times;";
     del.onclick=()=>{ chatHistWrite(chatHist().filter(x=>x.id!==c.id)); if(chatConv&&chatConv.id===c.id&&!chatBusy){ chatNewConv(); chatWelcome(); chatPaintTitle(); } chatPaintHist(); };
     row.appendChild(open); row.appendChild(del); box.appendChild(row);
   });
+  if(h.length){ const n=document.createElement("div"); n.className="chat-small"; n.style.padding="8px 10px"; n.textContent="Saved in this browser on this device, with no time limit (the latest "+CHAT_HIST_MAX+"). Clearing your browsing data removes them."; box.appendChild(n); }
   document.getElementById("chatHistClear").style.display=h.length?"":"none";
 }
 function chatShowHist(on){
